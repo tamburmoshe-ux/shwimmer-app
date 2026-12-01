@@ -271,6 +271,12 @@ main{padding-bottom:24px}
 .brand{display:flex;align-items:baseline;gap:10px;margin-top:2px;color:var(--label)}
 .brand b{font-weight:300;font-size:22px;letter-spacing:.32em}
 .brand span{font-weight:400;font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:var(--sec)}
+.tpage{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(18px + env(safe-area-inset-top)) 0 calc(40px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto}
+.trip-top{display:flex;align-items:center;gap:12px;padding:0 16px}
+.icon.sm{width:40px;height:40px;margin:0;border-radius:10px;box-shadow:none}.icon.sm svg{width:22px;height:22px}
+.tpage .lh,.tpage .ls{margin-left:16px!important;margin-right:16px!important}
+.tpage a.cell{text-decoration:none;color:var(--label)}.tpage .big-btn{margin-top:24px}
+.trip-end{text-align:center;padding:24vh 8px 0}.trip-end .ic{margin:0 auto}.trip-end .ic svg{width:30px!important;height:30px!important}
 </style>
 </head>
 <body>
@@ -298,7 +304,7 @@ function supaApi() {
   const back = () => location.origin + location.pathname;
   const mail = async email => ok(await sb.auth.signInWithOtp({email, options: {shouldCreateUser: true, emailRedirectTo: back()}}));
   const keyOf = t => t === 'rides' ? 'ride_no' : 'id';
-  const strip = {rides: ['ride_code', 'owner_share', 'created_at', 'updated_at', 'created_by'], drivers: ['created_at'], riders: ['created_at'], profiles: ['created_at', 'email', 'is_owner', 'created_by', 'needs_password']};
+  const strip = {rides: ['ride_code', 'owner_share', 'created_at', 'updated_at', 'created_by', 'driver_token', 'driver_started_at', 'driver_finished_at', 'driver_report'], drivers: ['created_at'], riders: ['created_at'], profiles: ['created_at', 'email', 'is_owner', 'created_by', 'needs_password']};
   const ok = ({data, error}) => { if (error) throw error; return data; };
   return {
     async session() { return (await sb.auth.getSession()).data.session; },
@@ -316,6 +322,7 @@ function supaApi() {
       const go = row => id != null ? sb.from(t).update(row).eq(k, id).select().single() : sb.from(t).insert(row).select().single();
       let res = await go(r);
       if (res.error && t === 'riders' && /active/.test(res.error.message || '')) { delete r.active; res = await go(r); }
+      if (res.error && t === 'rides' && /driver_instructions/.test(res.error.message || '')) { delete r.driver_instructions; res = await go(r); }
       return ok(res);
     },
     async del(t, id) { ok(await sb.from(t).delete().eq(keyOf(t), id)); },
@@ -333,7 +340,11 @@ function supaApi() {
     async resendInvite(email) { await mail(email); },
     async invites() { const r = await sb.rpc('my_invites'); return r.error ? [] : r.data || []; },
     async cancelInvite(email) { ok(await sb.rpc('cancel_invite', {p_email: email})); },
-    async setMyPassword(pw) { ok(await sb.auth.updateUser({password: pw})); ok(await sb.rpc('password_is_set')); }
+    async setMyPassword(pw) { ok(await sb.auth.updateUser({password: pw})); ok(await sb.rpc('password_is_set')); },
+    async tripLink(rideNo) { return ok(await sb.rpc('driver_link', {p_ride: rideNo})); },
+    async trip(token) { return ok(await sb.rpc('driver_trip', {p_token: token})); },
+    async tripStart(token) { return ok(await sb.rpc('driver_start', {p_token: token})); },
+    async tripFinish(token, report) { ok(await sb.rpc('driver_finish', {p_token: token, p_report: report})); }
   };
 }
 
@@ -398,6 +409,20 @@ function demoApi() {
     async invites() { return wait([...(D.invites || [])]); },
     async cancelInvite(email) { D.invites = (D.invites || []).filter(i => i.email !== email); return wait(1); },
     async setMyPassword(pw) { if ((pw || '').length < 6) throw new Error('Password must be at least 6 characters'); return wait(1); },
+    async tripLink(rideNo) {
+      const r = D.rides.find(x => x.ride_no === rideNo); if (!r.driver_id) throw new Error('Pick a driver for this ride first');
+      if (r.driver_finished_at) throw new Error('The driver already finished this trip');
+      r.driver_token = r.driver_token || Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join(''); return wait(r.driver_token);
+    },
+    async trip(token) {
+      let r = (token || '').length >= 40 && D.rides.find(x => x.driver_token === token && !x.driver_finished_at);
+      if (!r && (token || '').length >= 40 && !D.done) { r = D.rides.find(x => x.driver_id && x.pickup); r.driver_token = token; r.driver_instructions = r.driver_instructions || 'Flight UA 1520. Wait at arrivals door 4.'; }
+      if (!r) return wait(null);
+      const rd = D.riders.find(x => x.id === r.rider_id), d = D.drivers.find(x => x.id === r.driver_id);
+      return wait({code: code(r.ride_no), at: r.ride_at, pickup: r.pickup, dropoff: r.dropoff, rider: (rd ? rd.name : '').split(' ')[0], driver: (d ? d.name : '').split(' ')[0], note: r.driver_instructions, miles: r.miles, minutes: r.minutes, started: r.driver_started_at || null});
+    },
+    async tripStart(token) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); r.driver_started_at = r.driver_started_at || new Date().toISOString(); return wait(r.driver_started_at); },
+    async tripFinish(token, report) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); Object.assign(r, {driver_finished_at: new Date().toISOString(), driver_report: (report || '').trim() || null, driver_token: null}); D.done = true; return wait(1); },
     places
   };
 }
@@ -851,6 +876,8 @@ function rideForm(r) {
       <div class="fr" id="f_pctrow" style="padding-top:8px;padding-bottom:8px"><div class="seg pseg">${[50, 60, 65, 70, 75, 80].map(p => `<button type="button" data-p="${p}">${p}%</button>`).join('')}</div></div>
       <div class="cell"><span class="grow b">You keep</span><span class="money green b" id="f_keep" style="font-size:20px"></span></div></div>
     <p class="ft" id="f_keepsub"></p>
+    <div class="hd">Note for the driver</div><div class="grp"><label class="fr"><textarea id="f_dnote" placeholder="Flight number, door, sign name… (the driver sees this)">${esc(r.driver_instructions || '')}</textarea></label></div>
+    ${isNew ? '' : tripBox(r)}
     <div class="hd">Payment</div><div class="grp">${tg('f_rpaid', 'Rider paid', r.rider_paid)}<div id="f_dpaidbox">${tg('f_dpaid', 'Driver was paid', r.driver_settled)}</div></div>
     <div class="hd">Notes</div><div class="grp"><label class="fr"><textarea id="f_notes" placeholder="Anything to remember">${esc(r.notes || '')}</textarea></label></div>
     ${isNew ? '' : '<div class="grp danger-zone"><button class="cell center red" id="f_del">Delete Ride</button></div>'}`, isNew ? 'Add' : 'Save');
@@ -859,12 +886,12 @@ function rideForm(r) {
   const update = () => {
     const price = num(g('f_price').value), drv = st.driver;
     g('f_sharerow').hidden = g('f_pctrow').hidden = g('f_dpaidbox').hidden = !drv;
-    if (drv && !shareTouched && price) g('f_share').value = Math.round(price * num(S.settings.driver_percent) / 100);
+    if (drv && !shareTouched && price) g('f_share').value = r2(price * num(S.settings.driver_percent) / 100);
     const share = drv ? num(g('f_share').value) : 0;
     g('f_keep').textContent = money(price - share);
     g('f_keep').className = 'money b ' + (share > price ? 'red' : 'green');
     g('f_keepsub').textContent = share > price ? 'The driver\'s share is more than the price.' : '';
-    bg.querySelectorAll('.pseg button').forEach(c => c.classList.toggle('on', price > 0 && Math.round(price * c.dataset.p / 100) === share));
+    bg.querySelectorAll('.pseg button').forEach(c => c.classList.toggle('on', price > 0 && r2(price * c.dataset.p / 100) === r2(share)));
   };
   const showCalc = msg => {
     const box = g('f_calc');
@@ -928,7 +955,7 @@ function rideForm(r) {
   g('f_share').oninput = () => { shareTouched = true; update(); };
   g('f_tolls').oninput = () => { if (st.miles != null) { priceTouched = priceTouched && num(g('f_price').value) !== st.sug; showCalc(); } };
   g('f_at').onchange = () => { drawAt(); if (st.a && st.b) recalc(); };
-  bg.querySelectorAll('.pseg button').forEach(c => c.onclick = () => { g('f_share').value = Math.round(num(g('f_price').value) * c.dataset.p / 100); shareTouched = true; update(); });
+  bg.querySelectorAll('.pseg button').forEach(c => c.onclick = () => { g('f_share').value = r2(num(g('f_price').value) * c.dataset.p / 100); shareTouched = true; update(); });
   g('sv').onclick = async () => {
     const b = g('sv'); const drv = st.driver || null; const price = num(g('f_price').value), share = drv ? num(g('f_share').value) : 0;
     if (!price) return toast('Enter the price');
@@ -936,14 +963,44 @@ function rideForm(r) {
     b.disabled = true;
     try {
       const rider = st.rider || null;
-      const row = {ride_at: new Date(g('f_at').value || Date.now()).toISOString(), rider_id: rider, driver_id: drv, pickup: g('f_from').value.trim(), dropoff: g('f_to').value.trim(), price, driver_share: share, tolls: num(g('f_tolls').value), miles: st.miles ?? null, minutes: st.minutes ?? null, rider_paid: g('f_rpaid').checked, driver_settled: drv ? g('f_dpaid').checked : true, notes: g('f_notes').value.trim()};
+      const row = {ride_at: new Date(g('f_at').value || Date.now()).toISOString(), rider_id: rider, driver_id: drv, pickup: g('f_from').value.trim(), dropoff: g('f_to').value.trim(), price, driver_share: share, tolls: num(g('f_tolls').value), miles: st.miles ?? null, minutes: st.minutes ?? null, rider_paid: g('f_rpaid').checked, driver_settled: drv ? g('f_dpaid').checked : true, notes: g('f_notes').value.trim(), driver_instructions: g('f_dnote').value.trim() || null};
       if (!isNew) row.ride_no = r.ride_no;
       const saved = await api.save('rides', row);
       S.rides = await api.list('rides'); closeSheet(); render(true); toast(isNew ? `Ride ${saved.ride_code || code(saved.ride_no)} added` : 'Saved');
     } catch (e) { b.disabled = false; fail(e); }
   };
+  if (g('f_trip')) g('f_trip').onclick = () => sendTrip(r);
   if (!isNew) g('f_del').onclick = () => ask(`Ride ${r.ride_code || code(r.ride_no)} will be deleted. This can't be undone.`, 'Delete Ride', async () => { await api.del('rides', r.ride_no); S.rides = await api.list('rides'); closeSheet(); render(true); toast('Ride deleted'); });
   update(); showCalc();
+}
+
+/* ---------------- DRIVER TRIP LINK (office side) ---------------- */
+const tm = d => new Date(d).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
+function tripBox(r) {
+  if (r.driver_finished_at) return `<div class="hd">Driver trip log</div><div class="grp">
+    ${r.driver_started_at ? `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(fmtDate(r.driver_started_at))}</span></div>` : ''}
+    <div class="cell"><span class="grow">Finished</span><span class="green b">${esc(fmtDate(r.driver_finished_at))}</span></div>
+    ${r.driver_report ? `<div class="cell"><span class="grow" style="white-space:pre-wrap">${esc(r.driver_report)}</span></div>` : ''}</div>
+    <p class="ft">The driver's link closed when they tapped Finish.</p>`;
+  if (!r.driver_id) return '';
+  return `<div class="hd">Driver link</div><div class="grp">
+    ${r.driver_started_at ? `<div class="cell"><span class="grow">Driver started</span><span class="sec">${esc(tm(r.driver_started_at))}</span></div>` : ''}
+    <button type="button" class="cell blue b" id="f_trip">${I.msg ? `<span class="ic">${I.msg}</span>` : ''}<span class="grow">Send Trip Link to Driver</span>${chev}</button></div>
+    <p class="ft">The driver sees only this trip, with no prices and no phone numbers. The link stops working when they tap Finish.</p>`;
+}
+async function sendTrip(r) {
+  try {
+    const token = await api.tripLink(r.ride_no);
+    const url = location.origin + location.pathname + '?trip=' + token;
+    const d = S.drivers.find(x => x.id === r.driver_id) || {};
+    const tel = (d.phone || '').replace(/[^\d+]/g, '');
+    const text = `Hi ${(d.name || '').split(' ')[0]}, here is your trip ${r.ride_code || code(r.ride_no)} on ${fmtDate(r.ride_at)}: ${url}`;
+    const acts = [];
+    if (tel) acts.push({label: `Text to ${d.name}`, run: () => { location.href = `sms:${tel}${/iPhone|iPad|Mac/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(text)}`; }});
+    if (navigator.share) acts.push({label: 'Share…', run: () => navigator.share({text}).catch(() => {})});
+    acts.push({label: 'Copy Link', run: async () => { try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (e) { prompt('Copy this link', url); } }});
+    actionSheet(`Trip link for ${d.name || 'the driver'}`, acts);
+  } catch (e) { fail(e); }
 }
 
 function personForm(t, p) {
@@ -1050,6 +1107,39 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && NAV.stack.length) goBack(); });
 
+/* ---------------- DRIVER TRIP PAGE (no login) ---------------- */
+function renderTrip(token) {
+  const root = $('#root');
+  const shell = inner => { root.innerHTML = `<div class="tpage"><div class="trip-top"><div class="icon sm">${CAR}</div><span class="brand"><b>YLS</b><span>Chauffeur Service</span></span></div>${inner}</div>`; };
+  const closed = (title, msg) => shell(`<div class="trip-end"><div class="ic lg">${check}</div><h1 class="lh" style="margin:14px 0 6px;padding:0">${title}</h1><p class="ls" style="margin:0">${msg}</p></div>`);
+  const nav = q => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
+  shell('<div class="empty" style="padding-top:30vh">Loading…</div>');
+  api.trip(token).then(t => {
+    if (!t) return closed('Link closed', 'This trip is finished or the link is no longer active. Contact the office if you need help.');
+    const when = new Date(t.at);
+    shell(`<h1 class="lh" style="padding:0;margin:18px 0 2px">Trip ${esc(t.code)}</h1>
+      <p class="ls" style="margin:0 0 18px">${esc(when.toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'}))} · <b style="color:var(--label)">${esc(tm(when))}</b></p>
+      <div class="grp tripcard">
+        <div class="cell"><span class="grow"><span class="sec f13" style="display:block">Pickup${t.rider ? ' · ' + esc(t.rider) : ''}</span>${esc(t.pickup || 'No address')}</span></div>
+        ${t.pickup ? `<a class="cell blue b" href="${nav(t.pickup)}" target="_blank" rel="noopener"><span class="ic">${I.pin}</span><span class="grow">Navigate to Pickup</span>${chev}</a>` : ''}
+        <div class="cell"><span class="grow"><span class="sec f13" style="display:block">Drop-off</span>${esc(t.dropoff || 'No address')}</span></div>
+        ${t.dropoff ? `<a class="cell blue b" href="${nav(t.dropoff)}" target="_blank" rel="noopener"><span class="ic">${I.pin}</span><span class="grow">Navigate to Drop-off</span>${chev}</a>` : ''}
+      </div>
+      ${t.miles || t.minutes ? `<p class="ft">${t.miles ? esc(t.miles) + ' mi' : ''}${t.miles && t.minutes ? ' · ' : ''}${t.minutes ? 'about ' + esc(t.minutes) + ' min' : ''}</p>` : ''}
+      ${t.note ? `<div class="hd">Note from the office</div><div class="grp"><div class="cell"><span class="grow" style="white-space:pre-wrap">${esc(t.note)}</span></div></div>` : ''}
+      <div class="hd">Trip log</div><div class="grp">
+        ${t.started ? `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(tm(t.started))}</span></div>` : '<button class="cell center blue b" id="t_start">Start Trip</button>'}
+        <label class="fr"><textarea id="t_rep" placeholder="Anything to report? Wait time, extra stops, tolls, parking…"></textarea></label></div>
+      <button class="big-btn" id="t_fin">Finish Trip</button>
+      <p class="ft" style="text-align:center">Tapping Finish sends the trip log to the office and closes this link.</p>`);
+    if ($('#t_start')) $('#t_start').onclick = async () => { try { await api.tripStart(token); toast('Trip started'); renderTripKeep(); } catch (e) { fail(e); } };
+    const renderTripKeep = () => { const v = $('#t_rep').value; renderTrip(token); setTimeout(() => { if ($('#t_rep')) $('#t_rep').value = v; }, 600); };
+    $('#t_fin').onclick = () => actionSheet('Finish this trip? The link will close.', [{label: 'Finish Trip', run: async () => {
+      try { await api.tripFinish(token, $('#t_rep').value); closed('Trip finished', 'Thank you. The office has your trip log. This link is now closed.'); } catch (e) { fail(e); }
+    }}]);
+  }).catch(e => closed('Something went wrong', esc(e.message || String(e))));
+}
+
 function renderSetPassword(err) {
   $('#root').innerHTML = `<div class="login">
     <div class="icon">${CAR}</div>
@@ -1078,6 +1168,8 @@ async function start() {
   catch (e) { fail(e); renderLogin('Could not load your account: ' + (e.message || e)); }
 }
 (async () => {
+  const tripToken = new URLSearchParams(location.search).get('trip');
+  if (tripToken) return renderTrip(tripToken);
   const h = new URLSearchParams(location.hash.slice(1)), linkErr = h.get('error_description') || h.get('error');
   try {
     const ses = await api.session();
