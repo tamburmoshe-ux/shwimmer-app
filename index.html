@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="YLS">
-<title>YLS Chauffeur Service</title>
+<meta name="apple-mobile-web-app-title" content="YL">
+<title>YL Chauffeur Service</title>
 <script>
 /* ====== SETTINGS: fill these in to use the real database and Google ======
    SUPABASE_URL  : Supabase > Project Settings > API > Project URL
@@ -316,8 +316,9 @@ main{padding-bottom:24px}
 .ph-head{text-align:center;padding:22px 16px 0}.ph-head .ph-name{font-size:28px;font-weight:600;margin-top:10px;line-height:1.15}.call a{flex:0 1 96px}
 .selrow.done{opacity:.55}
 .grip{flex:none;width:30px;height:30px;display:grid;place-items:center;color:var(--sec);touch-action:none;cursor:grab;margin-left:2px}.grip svg{width:18px;height:18px}.trip{transition:transform .15s}.trip.dragging{transition:none;position:relative;z-index:6;background:var(--cell);box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:10px}
-.tp-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:12px 0 0}.tp-head h1{font-size:26px;margin:0;font-weight:700}.tp-head span{color:var(--sec);font-size:14px}.tp-head b{color:var(--label)}.tp-sub{margin:0 0 8px;color:var(--sec);font-size:14px}.tp-sub b{color:var(--label)}.grp.tp{margin-bottom:10px}.grp.tp .cell,.grp.tp .fr{min-height:44px;padding-top:6px;padding-bottom:6px}.tp-acts{display:flex;gap:8px}.icbtn{width:36px;height:36px;border-radius:50%;background:var(--fill);color:var(--blue);display:grid;place-items:center}.icbtn svg{width:19px;height:19px}.big-btn.tp-nav{margin:0 0 10px}.tp-dist{opacity:.75;font-weight:400;margin-left:4px}.tpage #t_fin{margin-top:2px}
+.tp-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:12px 16px 0}.tp-head h1{font-size:26px;margin:0;font-weight:700}.tp-head span{color:var(--sec);font-size:14px}.tp-head b{color:var(--label)}.tp-sub{margin:0 16px 8px;color:var(--sec);font-size:14px}.tp-sub b{color:var(--label)}.grp.tp{margin-bottom:10px}.grp.tp .cell,.grp.tp .fr{min-height:44px;padding-top:6px;padding-bottom:6px}.tp-acts{display:flex;gap:8px}.icbtn{width:36px;height:36px;border-radius:50%;background:var(--fill);color:var(--blue);display:grid;place-items:center}.icbtn svg{width:19px;height:19px}.big-btn.tp-nav{margin:0 16px 10px}.tp-dist{opacity:.75;font-weight:400;margin-left:4px}.tpage #t_fin{margin-top:2px}
 .nb.pill.dots{background:var(--fill);color:var(--label);min-width:48px;letter-spacing:1px;font-weight:700}.ph-head{padding:12px 16px 0}.ph-head .av.lg{width:64px;height:64px;font-size:24px}.ph-head .ph-name{font-size:24px;margin-top:6px}.call{margin-top:10px}
+.seg.pmode{margin:8px 16px 6px}
 </style>
 </head>
 <body>
@@ -439,7 +440,7 @@ function supaApi() {
 function demoApi() {
   const uid = () => Math.random().toString(36).slice(2, 10);
   const D = {
-    settings: {id: 1, base_fee: 15, per_mile: 3, per_minute: 0.6, minimum_fare: 35, airport_fee: 10, driver_percent: 70},
+    settings: {id: 1, per_mile: 3, per_hour: 75, driver_percent: 70},
     profiles: [
       {id: 'me', full_name: 'Moshe (you)', email: 'you@example.com', is_owner: true, is_admin: true, can_add_logins: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: true},
       {id: 'p2', full_name: 'Dispatcher Dana', email: 'dana@example.com', is_admin: false, can_add_logins: true, see_rides: true, see_drivers: true, see_riders: true, see_reports: false}
@@ -580,11 +581,11 @@ const Maps = {
     return {miles: Math.round(rt.distanceMeters / 1609.34 * 10) / 10, minutes: Math.ceil(parseInt(rt.duration) / 60)};
   }
 };
-function quote(s, miles, minutes, airport, tolls) {
-  const base = num(s.base_fee) + num(s.per_mile) * miles + num(s.per_minute) * minutes;
-  const fare = Math.max(num(s.minimum_fare), base);
-  const total = Math.round(fare + (airport ? num(s.airport_fee) : 0) + num(tolls));
-  return {total, base, minApplied: base < num(s.minimum_fare)};
+/* Suggested price: by mile or by hour, nothing else. Hours are rounded up to the next quarter hour. */
+function hourRate(s) { return s.per_hour != null ? num(s.per_hour) : Math.round(num(s.per_minute) * 60 * 100) / 100; }
+const billHours = minutes => Math.ceil(num(minutes) / 15) / 4;
+function quote(s, mode, miles, minutes) {
+  return Math.round(mode === 'hour' ? hourRate(s) * billHours(minutes) : num(s.per_mile) * num(miles));
 }
 
 /* ---------------- APPEARANCE ---------------- */
@@ -620,7 +621,7 @@ function fail(e) { console.error(e); toast(e && e.message ? e.message : 'Somethi
 
 async function loadAll() {
   S.loadedAt = Date.now();
-  const jobs = [api.settings().then(s => S.settings = s).catch(() => S.settings = {base_fee: 15, per_mile: 3, per_minute: .6, minimum_fare: 35, airport_fee: 10, driver_percent: 70})];
+  const jobs = [api.settings().then(s => S.settings = s).catch(() => S.settings = {per_mile: 3, per_hour: 75, driver_percent: 70})];
   if (can('drivers') || can('rides')) jobs.push(api.list('drivers').then(d => S.drivers = d).catch(() => S.drivers = []));
   if (can('riders') || can('rides')) jobs.push(api.list('riders').then(d => S.riders = d).catch(() => S.riders = []));
   if (can('rides') || can('reports')) jobs.push(api.list('rides').then(d => S.rides = d));
@@ -681,7 +682,7 @@ function renderLogin(err) {
   $('#root').innerHTML = `<div class="login">
     <div class="icon">${CAR}</div>
     <h1 class="lh">Sign in</h1>
-    <p class="ls"><span class="brand"><b>YLS</b><span>Chauffeur Service</span></span></p>${DEMO ? '<p class="ls f13">Sample mode. Use any email and password.</p>' : ''}
+    <p class="ls"><span class="brand"><b>YL</b><span>Chauffeur Service</span></span></p>${DEMO ? '<p class="ls f13">Sample mode. Use any email and password.</p>' : ''}
     <form id="lf" novalidate>
       <label class="fl"><input id="le" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder=" " required><span>Email</span></label>
       <label class="fl"><input id="lp" type="password" autocomplete="current-password" placeholder=" " required><span>Password</span>
@@ -706,7 +707,7 @@ function render(keepScroll) {
   const y = $('#sc') ? $('#sc').scrollTop : 0;
   const tabs = visibleTabs();
   if (S.tab !== 'settings' && !tabs.some(([k]) => k === S.tab)) S.tab = 'home';
-  const title = S.sub ? SUBS[S.sub] : TITLES[S.tab] || 'YLS';
+  const title = S.sub ? SUBS[S.sub] : TITLES[S.tab] || 'YL';
   const add = S.sub ? null : {drivers: 'drivers', riders: 'riders'}[S.tab];
   const left = S.sub ? backBtn(TITLES[S.tab] || '', 'data-act="back"') : S.tab === 'settings' ? backBtn(TITLES[S.prevTab] || 'Home', 'data-act="back"') : '<span></span>';
   const right = `<span class="nbr">${add ? `<button class="nb" data-act="newperson" data-t="${add}" aria-label="Add"><span class="bk">${I.plus}</span></button>` : ''}${S.tab !== 'settings' && !S.sub ? `<button class="nb prof-btn" data-act="profile" aria-label="Profile and settings"><span class="av sm">${esc(initials(S.me.full_name || S.me.email))}</span></button>` : ''}</span>`;
@@ -863,24 +864,22 @@ const srow = (act, k, color, icon, label, value) => `<button class="cell ico-row
 function viewSettings(m) {
   const me = S.me;
   m.innerHTML = `<div class="grp"><div class="cell prof"><span class="av">${esc(initials(me.full_name))}</span><span class="grow"><span style="display:block;font-size:20px">${esc(me.full_name || '')}</span><span class="sec f15">${esc(me.email || '')}${roleOf(me) ? ' · ' + roleOf(me) : ''}</span></span></div></div>
-    ${canLogins() ? `<div class="grp">${me.is_admin ? srow('sub', 'prices', '#34c759', I.dollar, 'Prices', money(S.settings.base_fee) + ' + ' + money(S.settings.per_mile) + '/mi') : ''}${srow('sub', 'logins', '#007aff', I.people, 'Logins & Access', loginList().length)}</div>` : ''}
+    ${canLogins() ? `<div class="grp">${me.is_admin ? srow('sub', 'prices', '#34c759', I.dollar, 'Prices', money(S.settings.per_mile) + '/mi · ' + money(hourRate(S.settings)) + '/hr') : ''}${srow('sub', 'logins', '#007aff', I.people, 'Logins & Access', loginList().length)}</div>` : ''}
     <div class="grp">${srow('sub', 'look', '', I.look, 'Appearance', LOOKS[getLook()])}</div>
     <div class="grp">${srow('sub', 'maps', '#ff3b30', I.pin, 'Maps & Traffic', C.GOOGLE_KEY ? 'On' : 'Off')}${srow('sub', 'about', '#8e8e93', I.info, 'About', '')}</div>
     <div class="grp danger-zone"><button class="cell center red" data-act="out">Sign Out</button></div>
-    <p class="ft" style="text-align:center;padding-top:16px">YLS Chauffeur Service</p>`;
+    <p class="ft" style="text-align:center;padding-top:16px">YL Chauffeur Service</p>`;
 }
 function viewPrices(m) {
   const s = S.settings;
   const f = (id, l, v, pre, step) => `<label class="fr"><span>${l}</span>${pre === '$' ? '<span class="pre">$</span>' : ''}<input id="${id}" type="number" inputmode="decimal" step="${step || '0.01'}" min="0" value="${esc(v)}" ${pre === '%' ? 'style="flex:0 0 60px"' : ''}>${pre === '%' ? '<span class="pre" style="margin-left:0">%</span>' : ''}</label>`;
-  m.innerHTML = `<div class="hd" style="padding-top:4px">Fare</div><div class="grp">${f('s_base', 'Base fee', s.base_fee, '$')}${f('s_mile', 'Per mile', s.per_mile, '$')}${f('s_min', 'Per minute', s.per_minute, '$')}</div>
-    <p class="ft">Minutes are the drive time with traffic.</p>
-    <div class="hd">Extras</div><div class="grp">${f('s_minf', 'Minimum ride', s.minimum_fare, '$')}${f('s_air', 'Airport extra', s.airport_fee, '$')}</div>
-    <p class="ft">The airport extra is added when the pickup or drop-off is an airport. </p>
+  m.innerHTML = `<div class="hd" style="padding-top:4px">Suggested price</div><div class="grp">${f('s_mile', 'Per mile', s.per_mile, '$')}${f('s_hour', 'Per hour', hourRate(s), '$')}</div>
+    <p class="ft">On each ride you pick By mile or By hour. The suggested price is only a start: you can always change it.</p>
     <div class="hd">Driver</div><div class="grp">${f('s_pct', 'Driver gets', s.driver_percent, '%', '1')}</div>
     <p class="ft">The starting split for a new ride. You can change it on every ride.</p>
-    <div class="grp" style="margin-top:20px"><div class="cell"><span class="grow">20 mi, 35 min ride</span><span class="money b" id="s_ex"></span></div></div>
+    <div class="grp" style="margin-top:20px"><div class="cell"><span class="grow">20 mi ride</span><span class="money b" id="s_ex1"></span></div><div class="cell"><span class="grow">2 hour ride</span><span class="money b" id="s_ex2"></span></div></div>
     <div class="grp" style="margin-top:28px"><button class="cell center blue b" data-act="savesettings">Save Prices</button></div>`;
-  const ex = () => { $('#s_ex').textContent = money(quote({base_fee: $('#s_base').value, per_mile: $('#s_mile').value, per_minute: $('#s_min').value, minimum_fare: $('#s_minf').value}, 20, 35, false, 0).total); };
+  const ex = () => { const t = {per_mile: $('#s_mile').value, per_hour: $('#s_hour').value}; $('#s_ex1').textContent = money(quote(t, 'mile', 20, 0)); $('#s_ex2').textContent = money(quote(t, 'hour', 0, 120)); };
   m.querySelectorAll('input').forEach(i => i.oninput = ex); ex();
 }
 function loginList() { return S.profiles.filter(p => S.me.is_admin || p.id !== S.me.id); }
@@ -909,7 +908,7 @@ function viewMaps(m) {
 }
 function viewAbout(m) {
   const row = (l, v) => `<div class="cell"><span class="grow">${l}</span><span class="sec">${v}</span></div>`;
-  m.innerHTML = `<div class="grp">${row('App', 'YLS Chauffeur Service')}${row('Version', '1.1')}${row('Rides', S.rides.length)}${row('Drivers', S.drivers.length)}${row('Clients', S.riders.length)}${row('Database', DEMO ? 'Sample' : 'Supabase')}</div>
+  m.innerHTML = `<div class="grp">${row('App', 'YL Chauffeur Service')}${row('Version', '1.1')}${row('Rides', S.rides.length)}${row('Drivers', S.drivers.length)}${row('Clients', S.riders.length)}${row('Database', DEMO ? 'Sample' : 'Supabase')}</div>
     <p class="ft">Tip: in Safari tap Share, then Add to Home Screen, to open this like an app.</p>`;
 }
 
@@ -1207,15 +1206,20 @@ function rideForm(r, pre) {
     }
     showQuote();
   };
+  let pmode = localStorage.getItem('yl_pmode') === 'hour' ? 'hour' : 'mile';
   const showQuote = () => {
     const box = g('f_q'), mi = g('f_mi').value, mn = minutes();
-    if (mi === '' && mn == null) { box.innerHTML = '<div class="cell sec f15">Enter the pickup and drop-off to get an estimate and a suggested price.</div>'; return; }
-    const p = pts(), air = p.some(isAirport);
-    const q = quote(S.settings, num(mi), num(mn), air, 0); st.sug = q.total;
-    const notes = [air ? 'airport +' + money(S.settings.airport_fee) : '', q.minApplied ? 'minimum price' : ''].filter(Boolean).join(' · ');
-    box.innerHTML = `<div class="cell"><span class="grow"><span style="display:block">Suggested price</span><span class="sec f13">${esc(notes || 'From your price rules')}</span></span><span class="money b" style="font-size:22px">${money(q.total)}</span></div><button type="button" class="cell center blue" id="f_use">Use ${money(q.total)}</button>`;
-    g('f_use').onclick = () => { g('f_price').value = q.total; priceTouched = true; update(); toast('Price set to ' + money(q.total)); };
-    if (!priceTouched) { g('f_price').value = q.total; update(); }
+    const seg = `<div class="seg pmode" id="f_pmode"><button type="button" data-v="mile" class="${pmode === 'mile' ? 'on' : ''}">By mile</button><button type="button" data-v="hour" class="${pmode === 'hour' ? 'on' : ''}">By hour</button></div>`;
+    const need = pmode === 'mile' ? mi === '' : mn == null;
+    if (need) box.innerHTML = seg + '<div class="cell sec f15">Enter the pickup and drop-off to get a suggested price.</div>';
+    else {
+      const total = quote(S.settings, pmode, mi, mn); st.sug = total;
+      const how = pmode === 'mile' ? `${num(mi)} mi × ${money(S.settings.per_mile)}` : `${billHours(mn)} h × ${money(hourRate(S.settings))}`;
+      box.innerHTML = seg + `<div class="cell"><span class="grow"><span style="display:block">Suggested price</span><span class="sec f13">${esc(how)}</span></span><span class="money b" style="font-size:22px">${money(total)}</span></div><button type="button" class="cell center blue" id="f_use">Use ${money(total)}</button>`;
+      g('f_use').onclick = () => { g('f_price').value = total; priceTouched = true; update(); toast('Price set to ' + money(total)); };
+      if (!priceTouched) { g('f_price').value = total; update(); }
+    }
+    box.querySelectorAll('#f_pmode button').forEach(b => b.onclick = () => { pmode = b.dataset.v; localStorage.setItem('yl_pmode', pmode); showQuote(); });
   };
   ['f_mi', 'f_h', 'f_m'].forEach(id => g(id).oninput = () => { distTouched = true; showQuote(); });
 
@@ -1456,12 +1460,12 @@ async function showInvoiceFor(r) {
 }
 function showInvoice(v, rides) {
   const c = S.riders.find(x => x.id === v.rider_id) || {name: 'Client'};
-  const html = `<div class="invoice" id="invdoc"><div class="inv-top"><div><div class="brand"><b>YLS</b><span>Chauffeur Service</span></div></div><div style="text-align:right"><b>Invoice ${esc(invNo(v))}</b><br><b>${esc(c.name)}</b><br><span class="sec">${esc(new Date(v.created_at).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}))}</span></div></div>
+  const html = `<div class="invoice" id="invdoc"><div class="inv-top"><div><div class="brand"><b>YL</b><span>Chauffeur Service</span></div></div><div style="text-align:right"><b>Invoice ${esc(invNo(v))}</b><br><b>${esc(c.name)}</b><br><span class="sec">${esc(new Date(v.created_at).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}))}</span></div></div>
     <p><span class="sec">Bill to</span><br><b>${esc(c.name)}</b>${c.phone ? '<br>' + esc(c.phone) : ''}</p>
     <table><thead><tr><th>Ride</th><th>Date</th><th>Route</th><th style="text-align:right">Amount</th></tr></thead><tbody>
       ${rides.map(r => `<tr><td>${esc(r.ride_code || code(r.ride_no))}</td><td>${esc(fmtDate(r.ride_at))}</td><td>${esc([short(r.pickup), ...stopsOf(r).map(short), short(r.dropoff)].filter(Boolean).join(' → '))}${num(r.tolls) ? `<br><span class="sec">includes tolls ${money(r.tolls)}</span>` : ''}</td><td style="text-align:right">${money(r.price)}</td></tr>`).join('')}
     </tbody><tfoot><tr><td colspan="3"><b>Total</b></td><td style="text-align:right"><b>${money(v.total)}</b></td></tr></tfoot></table>
-    <p class="sec" style="font-size:13px">Thank you for riding with YLS Chauffeur Service.</p></div>`;
+    <p class="sec" style="font-size:13px">Thank you for riding with YL Chauffeur Service.</p></div>`;
   const L = layer(invName(v), 'Back', `${html}<button class="big-btn" id="inv_print">Print or Save as PDF</button>`);
   L.el.querySelector('#inv_print').onclick = () => { const t0 = document.title; document.title = invName(v); document.body.classList.add('printing'); L.el.classList.add('print-me'); setTimeout(() => { print(); document.title = t0; document.body.classList.remove('printing'); L.el.classList.remove('print-me'); }, 50); };
 }
@@ -1501,7 +1505,7 @@ function exportExcel(rides, label) {
   const t = rides.reduce((a, r) => { const x = rideMath(r); a.p += x.price; a.c += r.rider_paid ? x.price : 0; a.d += x.driverGets; a.k += x.kept; a.o += r.rider_paid ? 0 : x.price; return a; }, {p: 0, c: 0, d: 0, k: 0, o: 0});
   const sum = [['Summary', label], ['Rides', rides.length], ['Total from rides', r2(t.p)], ['Collected from clients', r2(t.c)], ['Owed to you by clients', r2(t.o)], ["Drivers' share (incl. what they paid for clients)", r2(t.d)], ['You kept', r2(t.k)]];
   const blob = xlsx([{name: 'Summary', rows: sum}, {name: 'Rides', rows}]);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `YLS rides ${label}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `YL rides ${label}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   toast('Excel file ready');
 }
 
@@ -1572,8 +1576,14 @@ document.addEventListener('click', async e => {
   else if (a === 'close') goBack();
   else if (a === 'out') actionSheet(`Signed in as ${S.me.email || S.me.full_name}`, [{label: 'Sign Out', danger: true, run: async () => { clearNav(); await api.signOut(); S.me = null; S.tab = 'home'; S.sub = null; renderLogin(); }}]);
   else if (a === 'savesettings') {
-    const s = {base_fee: num($('#s_base').value), per_mile: num($('#s_mile').value), per_minute: num($('#s_min').value), minimum_fare: num($('#s_minf').value), airport_fee: num($('#s_air').value), driver_percent: Math.min(100, num($('#s_pct').value))};
-    try { await api.saveSettings(s); S.settings = {...S.settings, ...s}; toast('Prices saved'); } catch (x) { fail(x); }
+    const s = {per_mile: num($('#s_mile').value), per_hour: num($('#s_hour').value), driver_percent: Math.min(100, num($('#s_pct').value))};
+    try { await api.saveSettings(s); S.settings = {...S.settings, ...s}; toast('Prices saved'); }
+    catch (x) {
+      if (!/per_hour/.test(x.message || '')) return fail(x);
+      /* the per_hour column is added by database/update-v3-hourly.sql; until it is run, save the rest */
+      const {per_hour, ...rest} = s;
+      try { await api.saveSettings(rest); S.settings = {...S.settings, ...rest}; toast('Mile rate and driver % saved. The hour rate needs the database update (update-v3-hourly.sql) first.'); } catch (y) { fail(y); }
+    }
   }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && NAV.stack.length) goBack(); });
@@ -1581,7 +1591,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && NAV.stack.
 /* ---------------- DRIVER TRIP PAGE (no login, one ride only) ---------------- */
 function renderTrip(token) {
   const root = $('#root');
-  const shell = inner => { root.innerHTML = `<div class="tpage"><div class="trip-top"><div class="icon sm">${CAR}</div><span class="brand"><b>YLS</b><span>Chauffeur Service</span></span></div>${inner}</div>`; };
+  const shell = inner => { root.innerHTML = `<div class="tpage"><div class="trip-top"><div class="icon sm">${CAR}</div><span class="brand"><b>YL</b><span>Chauffeur Service</span></span></div>${inner}</div>`; };
   const closed = (title, msg) => shell(`<div class="trip-end"><div class="ic lg">${check}</div><h1 class="lh" style="margin:14px 0 6px;padding:0">${title}</h1><p class="ls" style="margin:0">${msg}</p></div>`);
   const enc = encodeURIComponent;
   const nav = q => `https://www.google.com/maps/dir/?api=1&destination=${enc(q)}&travelmode=driving&dir_action=navigate`;
@@ -1632,7 +1642,7 @@ function renderSetPassword(err) {
   $('#root').innerHTML = `<div class="login">
     <div class="icon">${CAR}</div>
     <h1 class="lh">Welcome${S.me && S.me.full_name ? ', ' + esc(S.me.full_name.split(' ')[0]) : ''}</h1>
-    <p class="ls"><span class="brand"><b>YLS</b><span>Chauffeur Service</span></span></p>
+    <p class="ls"><span class="brand"><b>YL</b><span>Chauffeur Service</span></span></p>
     <p class="ls f15" style="margin-top:-14px">Choose a password. You'll sign in with it and ${esc(S.me.email || 'your email')}.</p>
     <form id="pf" novalidate>
       <label class="fl"><input id="np1" type="password" autocomplete="new-password" placeholder=" "><span>New password</span></label>
