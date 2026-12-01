@@ -31,7 +31,7 @@ check('demo save of share > price rejected', /can't be more than the ride price/
 
 // 3. Invoice All Rides includes paid rides
 await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(600);
-const cl = await p.evaluate(() => { const y = window.__yls; const by = {}; y.S.rides.forEach(r => { if (!r.rider_id) return; const b = by[r.rider_id] ||= {paid: 0, all: 0, sum: 0}; b.all++; b.sum += +r.price || 0; if (r.rider_paid) b.paid++; });
+const cl = await p.evaluate(() => { const y = window.__yls; const by = {}; y.S.rides.forEach(r => { if (!r.rider_id) return; const b = by[r.rider_id] ||= {paid: 0, all: 0, sum: 0, open: 0}; b.all++; if (!r.invoice_id) b.open++; b.sum += +r.price || 0; if (r.rider_paid) b.paid++; });
   const id = Object.keys(by).find(k => by[k].paid > 0 && by[k].paid < by[k].all); const c = y.S.riders.find(x => x.id === id); return {name: c.name, ...by[id]}; });
 await p.click('.tabs [data-k=riders]'); await p.waitForTimeout(300); await p.click(`.cell:has-text("${cl.name}")`); await p.waitForTimeout(500);
 await p.click('#p_billing'); await p.waitForTimeout(400);
@@ -44,7 +44,7 @@ const selSum = await p.textContent('#p_selsum'), selOn = await p.evaluate(() => 
 check('Invoice Selected works with a paid + an unpaid ride', selOn && Number(selSum.replace(/[$,]/g, '')) === sel.sum, `${selSum} (expected $${sel.sum})`);
 await boxes[sel.iPaid].uncheck(); await boxes[sel.iOpen].uncheck(); await p.waitForTimeout(100);
 const btn = await p.textContent('#p_invall');
-check('Invoice All Rides button counts all rides', btn.includes(`(${cl.all},`), btn);
+check('Invoice All Open Rides counts every not-yet-invoiced ride, paid ones included', btn.includes(`Invoice All Open Rides (${cl.open},`), btn + ` (open ${cl.open}, paid ${cl.paid})`);
 await p.click('#p_invall'); await p.waitForTimeout(700);
 const inv = await p.evaluate(() => document.querySelector('.invoice')?.innerText || document.body.innerText);
 const rideLines = (inv.match(/YLS-\d+|#\d+/g) || []).length;

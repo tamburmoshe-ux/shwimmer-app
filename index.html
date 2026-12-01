@@ -314,6 +314,7 @@ main{padding-bottom:24px}
   body.printing .print-me .sh,body.printing .print-me .big-btn{display:none!important}body.printing .print-me .sheet{height:auto!important;overflow:visible!important;box-shadow:none!important;background:#fff!important}
   body.printing .invoice{margin:0}}
 .ph-head{text-align:center;padding:22px 16px 0}.ph-head .ph-name{font-size:28px;font-weight:600;margin-top:10px;line-height:1.15}.call a{flex:0 1 96px}
+.selrow.done{opacity:.55}
 </style>
 </head>
 <body>
@@ -396,8 +397,11 @@ function supaApi() {
     async markAll(col, id, field) { ok(await sb.from('rides').update({[field]: true}).eq(col, id).eq(field, false)); },
     async markRides(nos, patch) { return ok(await sb.from('rides').update(patch).in('ride_no', nos).select()); },
     async createInvoice(riderId, nos, total) {
+      /* a ride can be on one invoice only */
+      const done = ok(await sb.from('rides').select('ride_no, ride_code').in('ride_no', nos).not('invoice_id', 'is', null));
+      if (done.length) throw new Error('Already invoiced: ' + done.map(r => r.ride_code || code(r.ride_no)).join(', '));
       const inv = ok(await sb.from('invoices').insert({rider_id: riderId, ride_nos: nos, total}).select().single());
-      ok(await sb.from('rides').update({invoice_id: inv.id}).in('ride_no', nos));
+      ok(await sb.from('rides').update({invoice_id: inv.id}).in('ride_no', nos).is('invoice_id', null));
       return inv;
     },
     async invoices() { const r = await sb.from('invoices').select('*').order('created_at', {ascending: false}); return r.error ? null : r.data; },
@@ -476,6 +480,8 @@ function demoApi() {
     async markAll(col, id, field) { D.rides.forEach(r => { if (r[col] === id) r[field] = true; }); return wait(1); },
     async markRides(nos, patch) { D.rides.forEach(r => { if (nos.includes(r.ride_no)) Object.assign(r, patch); }); return wait(D.rides.filter(r => nos.includes(r.ride_no)).map(fill)); },
     async createInvoice(riderId, nos, total) {
+      const done = D.rides.filter(r => nos.includes(r.ride_no) && r.invoice_id);
+      if (done.length) throw new Error('Already invoiced: ' + done.map(r => code(r.ride_no)).join(', '));
       const inv = {id: uid(), invoice_no: D.invoices.length + 1, rider_id: riderId, ride_nos: nos, total, created_at: new Date().toISOString()};
       D.invoices.unshift(inv); D.rides.forEach(r => { if (nos.includes(r.ride_no)) r.invoice_id = inv.id; }); return wait(inv);
     },
@@ -1266,7 +1272,7 @@ function personForm(t, p) {
   const total = rs.reduce((a, r) => a + (isC ? num(r.price) : rideMath(r).driverGets), 0);
   const tel = (p.phone || '').replace(/[^\d+]/g, '');
   const addrs = (Array.isArray(p.addresses) ? p.addresses : []).map(a => ({...a}));
-  const unpaid = rs.filter(r => !r.rider_paid), allRs = rs;
+  const unpaid = rs.filter(r => !r.rider_paid);
   const waNum = (() => { const d = tel.replace(/\D/g, ''); return d.length === 10 ? '1' + d : d; })();
   const navRow = (id, icon, title, sub, extra = '') => `<button type="button" class="cell ico-row" id="${id}"><span class="ic">${icon}</span><span class="grow"><span style="display:block">${title}</span>${sub ? `<span class="sec f13">${sub}</span>` : ''}</span>${extra}${chev}</button>`;
   const addrSub = () => addrs.length ? esc(addrs.map(a => a.label || a.address).join(', ')) : 'None yet';
@@ -1276,7 +1282,7 @@ function personForm(t, p) {
       <div class="hd">${isC ? 'Billing' : 'Pay'}</div><div class="grp">
         <div class="cell"><span class="grow">${isC ? 'Owed to you' : 'You still owe'}</span><span class="money ${owe ? 'orange b' : 'sec'}">${money(owe)}</span></div>
         <div class="cell"><span class="grow">${isC ? 'Spent in total' : 'Earned in total'}</span><span class="money sec">${money(total)}</span></div>
-        ${isC ? navRow('p_billing', I.doc, 'Payments and Invoices', `${unpaid.length} unpaid · ${rs.length} ride${rs.length === 1 ? '' : 's'} in total`) : ''}
+        ${isC ? navRow('p_billing', I.doc, 'Payments and Invoices', `${unpaid.length} unpaid · ${rs.filter(r => !r.invoice_id).length} not invoiced yet`) : ''}
         ${owe ? `<button class="cell center blue" id="p_settle">${isC ? 'Mark All Paid' : 'Mark Everything as Paid'}</button>` : ''}</div>
       <div class="hd">${isC ? 'Rides and addresses' : 'Rides'}</div><div class="grp">
         ${navRow('p_hist', I.clock, 'Ride History', `${rs.length} ride${rs.length === 1 ? '' : 's'}`)}
@@ -1328,32 +1334,37 @@ function personForm(t, p) {
     L.el.addEventListener('click', e => { if (e.target.closest('[data-act=ride]')) L.close(); }, true);
   };
 
-  /* billing: payments and invoices */
+  /* billing: payments and invoices (a ride can be on one invoice only) */
   if (g('p_billing')) g('p_billing').onclick = () => {
-    const L = layer('Payments and Invoices', 'Back', `
-      ${allRs.length ? `<div class="hd">All rides</div><div class="grp"><button class="cell center blue b" id="p_invall">Invoice All Rides (${allRs.length}, ${money(allRs.reduce((a, r) => a + num(r.price), 0))})</button></div>
+    const L = layer('Payments and Invoices', 'Back', '<div id="p_bill"></div>');
+    const box = L.el.querySelector('#p_bill'), h = id => box.querySelector('#' + id);
+    const fill = () => {
+      const all = owed(t, p.id).rs, open = all.filter(r => !r.invoice_id);
+      box.innerHTML = `
+      ${all.length ? `<div class="hd">All open rides</div><div class="grp">${open.length ? `<button class="cell center blue b" id="p_invall">Invoice All Open Rides (${open.length}, ${money(open.reduce((a, r) => a + num(r.price), 0))})</button>` : '<div class="cell sec">Every ride is already invoiced.</div>'}</div>
         <div class="hd">Selected rides</div><div class="grp"><div class="cell"><span class="grow b">Selected total</span><span class="money b" id="p_selsum">${money(0)}</span></div>
           <button class="cell center blue" id="p_invsel" disabled>Invoice Selected Rides</button>
           <button class="cell center blue" id="p_paysel" disabled>Mark Selected as Paid</button></div>
-        <p class="ft">Invoiced and Paid are separate. A paid ride can still go on an invoice.</p>` : ''}
+        <p class="ft">Each ride can be on one invoice only, so invoiced rides can't be chosen again. Invoiced and Paid are separate: a paid ride that isn't invoiced yet can still go on an invoice.</p>` : ''}
       <div class="hd">Choose rides</div><div class="grp" id="p_inv">
-        ${allRs.length ? allRs.map(r => `<label class="cell selrow"><input type="checkbox" value="${esc(r.ride_no)}"><span class="grow"><span style="display:block"><b>${esc(r.ride_code || code(r.ride_no))}</b> <span class="sec f13">${esc(fmtDate(r.ride_at))}</span></span><span class="sec f13">${esc(routeText(r))}</span>${r.invoice_id || r.rider_paid ? '<span class="chips">' + (r.invoice_id ? chip('Invoiced') : '') + (r.rider_paid ? chip('Paid', 'ok') : '') + '</span>' : ''}</span><span class="money">${money(r.price)}</span></label>`).join('')
+        ${all.length ? all.map(r => `<label class="cell selrow${r.invoice_id ? ' done' : ''}"><input type="checkbox" value="${esc(r.ride_no)}"${r.invoice_id ? ' disabled' : ''}><span class="grow"><span style="display:block"><b>${esc(r.ride_code || code(r.ride_no))}</b> <span class="sec f13">${esc(fmtDate(r.ride_at))}</span></span><span class="sec f13">${esc(routeText(r))}</span>${r.invoice_id || r.rider_paid ? '<span class="chips">' + (r.invoice_id ? chip('Invoiced') : '') + (r.rider_paid ? chip('Paid', 'ok') : '') + '</span>' : ''}</span><span class="money">${money(r.price)}</span></label>`).join('')
           : '<div class="cell sec">No rides yet.</div>'}</div>
-      <div id="p_invlist"></div>`);
-    const h = id => L.el.querySelector('#' + id);
-    const sel = () => [...L.el.querySelectorAll('#p_inv input:checked')].map(c => findRide(+c.value)).filter(Boolean);
-    L.el.querySelectorAll('#p_inv input').forEach(c => c.onchange = () => { const s = sel(); h('p_selsum').textContent = money(s.reduce((a, r) => a + num(r.price), 0)); h('p_invsel').disabled = h('p_paysel').disabled = !s.length; });
-    if (h('p_invsel')) h('p_invsel').onclick = () => makeInvoice(p.id, sel());
-    if (h('p_paysel')) h('p_paysel').onclick = () => { const s = sel(); actionSheet(`Mark ${s.length} ride${s.length === 1 ? '' : 's'} as paid (${money(s.reduce((a, r) => a + num(r.price), 0))})?`, [{label: 'Mark as Paid', run: async () => { await patchRides(s.map(r => r.ride_no), {rider_paid: true}); L.close(); personForm(t, S.riders.find(x => x.id === p.id)); toast('Marked as paid'); }}]); };
-    if (h('p_invall')) h('p_invall').onclick = () => makeInvoice(p.id, allRs);
-    api.invoices().then(list => {
-      const box = h('p_invlist'); if (!box) return;
-      if (list == null) { box.innerHTML = '<p class="ft">Invoices can be printed now. Saving them in the invoice list needs the database update.</p>'; return; }
-      const mine = list.filter(v => v.rider_id === p.id);
-      box.innerHTML = mine.length ? `<div class="hd">Invoices</div><div class="grp">${mine.map(v => { const rides = (v.ride_nos || []).map(findRide).filter(Boolean); const paid = rides.length && rides.every(r => r.rider_paid);
-        return `<button type="button" class="cell ico-row" data-inv="${esc(v.id)}"><span class="ic">${I.doc}</span><span class="grow"><span style="display:block">Invoice ${esc(invNo(v))}</span><span class="sec f13">${esc(new Date(v.created_at).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}))} · ${(v.ride_nos || []).length} ride${(v.ride_nos || []).length === 1 ? '' : 's'}</span></span><span style="text-align:right"><span class="money b" style="display:block">${money(v.total)}</span>${paid ? chip('Paid', 'ok') : chip('Not paid', 'warn')}</span>${chev}</button>`; }).join('')}</div>` : '';
-      box.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => { const v = mine.find(x => x.id === b.dataset.inv); showInvoice(v, (v.ride_nos || []).map(findRide).filter(Boolean)); });
-    });
+      <div id="p_invlist"></div>`;
+      const sel = () => [...box.querySelectorAll('#p_inv input:checked')].map(c => findRide(+c.value)).filter(Boolean);
+      box.querySelectorAll('#p_inv input').forEach(c => c.onchange = () => { const x = sel(); h('p_selsum').textContent = money(x.reduce((a, r) => a + num(r.price), 0)); h('p_invsel').disabled = h('p_paysel').disabled = !x.length; });
+      if (h('p_invsel')) h('p_invsel').onclick = () => makeInvoice(p.id, sel(), fill);
+      if (h('p_invall')) h('p_invall').onclick = () => makeInvoice(p.id, open, fill);
+      if (h('p_paysel')) h('p_paysel').onclick = () => { const x = sel(); actionSheet(`Mark ${x.length} ride${x.length === 1 ? '' : 's'} as paid (${money(x.reduce((a, r) => a + num(r.price), 0))})?`, [{label: 'Mark as Paid', run: async () => { await patchRides(x.map(r => r.ride_no), {rider_paid: true}); fill(); toast('Marked as paid'); }}]); };
+      api.invoices().then(list => {
+        const ib = h('p_invlist'); if (!ib) return;
+        if (list == null) { ib.innerHTML = '<p class="ft">Invoices can be printed now. Saving them in the invoice list needs the database update.</p>'; return; }
+        const mine = list.filter(v => v.rider_id === p.id);
+        ib.innerHTML = mine.length ? `<div class="hd">Invoices</div><div class="grp">${mine.map(v => { const rides = (v.ride_nos || []).map(findRide).filter(Boolean); const paid = rides.length && rides.every(r => r.rider_paid);
+          return `<button type="button" class="cell ico-row" data-inv="${esc(v.id)}"><span class="ic">${I.doc}</span><span class="grow"><span style="display:block">${esc(invName(v))}</span><span class="sec f13">${esc(new Date(v.created_at).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}))} · ${(v.ride_nos || []).length} ride${(v.ride_nos || []).length === 1 ? '' : 's'}</span></span><span style="text-align:right"><span class="money b" style="display:block">${money(v.total)}</span>${paid ? chip('Paid', 'ok') : chip('Not paid', 'warn')}</span>${chev}</button>`; }).join('')}</div>` : '';
+        ib.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => { const v = mine.find(x => x.id === b.dataset.inv); showInvoice(v, (v.ride_nos || []).map(findRide).filter(Boolean)); });
+      });
+    };
+    fill();
   };
 
   g('sv').onclick = async () => {
@@ -1370,13 +1381,21 @@ function personForm(t, p) {
 
 /* ---------------- INVOICES ---------------- */
 const invNo = v => v.invoice_no ? 'INV-' + String(v.invoice_no).padStart(4, '0') : 'Draft';
-async function makeInvoice(riderId, rides) {
-  rides = rides.filter(Boolean); if (!rides.length) return toast('Choose at least one ride');
-  const total = r2(rides.reduce((a, r) => a + num(r.price), 0));
+/* invoice name includes the client: "INV-0003 Sarah Goldberg" */
+const invName = v => { const c = S.riders.find(x => x.id === v.rider_id); return invNo(v) + (c ? ' ' + c.name : ''); };
+async function makeInvoice(riderId, rides, after) {
+  rides = rides.filter(Boolean);
+  const open = rides.filter(r => !r.invoice_id);   /* a ride can be on one invoice only */
+  if (!open.length) return toast(rides.length ? 'Already invoiced' : 'Choose at least one ride');
+  if (open.length < rides.length) toast(`${rides.length - open.length} ride${rides.length - open.length === 1 ? ' was' : 's were'} already invoiced and left out`);
+  const total = r2(open.reduce((a, r) => a + num(r.price), 0));
   let v;
-  try { v = await api.createInvoice(riderId, rides.map(r => r.ride_no), total); mergeRides(rides.map(r => ({...r, invoice_id: v.id}))); render(true); toast('Invoice made. The rides are marked invoiced.'); }
-  catch (e) { v = {invoice_no: null, created_at: new Date().toISOString(), total}; toast('Invoice not saved: the database update is needed. You can still print it.'); }
-  showInvoice({...v, rider_id: riderId}, rides);
+  try { v = await api.createInvoice(riderId, open.map(r => r.ride_no), total); mergeRides(open.map(r => ({...r, invoice_id: v.id}))); render(true); toast('Invoice ' + invName({...v, rider_id: riderId}) + ' made'); }
+  catch (e) {
+    if (/already invoiced/i.test(e.message || '')) return toast(e.message);
+    v = {invoice_no: null, created_at: new Date().toISOString(), total}; toast('Invoice not saved: the database update is needed. You can still print it.'); }
+  if (after) after();
+  showInvoice({...v, rider_id: riderId}, open);
 }
 async function showInvoiceFor(r) {
   const list = await api.invoices(); const v = (list || []).find(x => x.id === r.invoice_id);
@@ -1385,14 +1404,14 @@ async function showInvoiceFor(r) {
 }
 function showInvoice(v, rides) {
   const c = S.riders.find(x => x.id === v.rider_id) || {name: 'Client'};
-  const html = `<div class="invoice" id="invdoc"><div class="inv-top"><div><div class="brand"><b>YLS</b><span>Chauffeur Service</span></div></div><div style="text-align:right"><b>Invoice ${esc(invNo(v))}</b><br><span class="sec">${esc(new Date(v.created_at).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}))}</span></div></div>
+  const html = `<div class="invoice" id="invdoc"><div class="inv-top"><div><div class="brand"><b>YLS</b><span>Chauffeur Service</span></div></div><div style="text-align:right"><b>Invoice ${esc(invNo(v))}</b><br><b>${esc(c.name)}</b><br><span class="sec">${esc(new Date(v.created_at).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}))}</span></div></div>
     <p><span class="sec">Bill to</span><br><b>${esc(c.name)}</b>${c.phone ? '<br>' + esc(c.phone) : ''}</p>
     <table><thead><tr><th>Ride</th><th>Date</th><th>Route</th><th style="text-align:right">Amount</th></tr></thead><tbody>
       ${rides.map(r => `<tr><td>${esc(r.ride_code || code(r.ride_no))}</td><td>${esc(fmtDate(r.ride_at))}</td><td>${esc([short(r.pickup), ...stopsOf(r).map(short), short(r.dropoff)].filter(Boolean).join(' → '))}${num(r.tolls) ? `<br><span class="sec">includes tolls ${money(r.tolls)}</span>` : ''}</td><td style="text-align:right">${money(r.price)}</td></tr>`).join('')}
     </tbody><tfoot><tr><td colspan="3"><b>Total</b></td><td style="text-align:right"><b>${money(v.total)}</b></td></tr></tfoot></table>
     <p class="sec" style="font-size:13px">Thank you for riding with YLS Chauffeur Service.</p></div>`;
-  const L = layer('Invoice', 'Back', `${html}<button class="big-btn" id="inv_print">Print or Save as PDF</button>`);
-  L.el.querySelector('#inv_print').onclick = () => { document.body.classList.add('printing'); L.el.classList.add('print-me'); setTimeout(() => { print(); document.body.classList.remove('printing'); L.el.classList.remove('print-me'); }, 50); };
+  const L = layer(invName(v), 'Back', `${html}<button class="big-btn" id="inv_print">Print or Save as PDF</button>`);
+  L.el.querySelector('#inv_print').onclick = () => { const t0 = document.title; document.title = invName(v); document.body.classList.add('printing'); L.el.classList.add('print-me'); setTimeout(() => { print(); document.title = t0; document.body.classList.remove('printing'); L.el.classList.remove('print-me'); }, 50); };
 }
 
 /* ---------------- EXPORT TO EXCEL (.xlsx made in the browser) ---------------- */
