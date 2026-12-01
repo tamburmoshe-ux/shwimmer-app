@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Shwimmer">
-<title>Shwimmer Rides</title>
+<meta name="apple-mobile-web-app-title" content="YLS">
+<title>YLS Chauffeur Service</title>
 <script>
 /* ====== SETTINGS: fill these in to use the real database and Google ======
    SUPABASE_URL  : Supabase > Project Settings > API > Project URL
@@ -268,6 +268,9 @@ main{padding-bottom:24px}
 .call a svg{box-sizing:content-box;width:22px;height:22px;padding:12px;border-radius:50%;background:var(--circ);color:#fff;margin:0}
 :root[data-theme=dark] .cell,:root[data-theme=dark] .grp{box-shadow:none}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cell,:root:not([data-theme=light]) .grp{box-shadow:none}}
 .sh,.nav{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.sh b,.nav>.nt{max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nb.back{min-width:0;max-width:100%;overflow:hidden}.bkl{min-width:0}
+.brand{display:flex;align-items:baseline;gap:10px;margin-top:2px;color:var(--label)}
+.brand b{font-weight:300;font-size:22px;letter-spacing:.32em}
+.brand span{font-weight:400;font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:var(--sec)}
 </style>
 </head>
 <body>
@@ -498,7 +501,7 @@ function renderLogin(err) {
   $('#root').innerHTML = `<div class="login">
     <div class="icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff"><path d="M5.2 10.4 6.6 6.6A2.5 2.5 0 0 1 8.9 5h6.2a2.5 2.5 0 0 1 2.3 1.6l1.4 3.8A2.6 2.6 0 0 1 20.5 13v4.5a1 1 0 0 1-1 1h-1.2v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H8.1v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H4.5a1 1 0 0 1-1-1V13a2.6 2.6 0 0 1 1.7-2.6ZM7 10h10l-1.2-3.1a1 1 0 0 0-.9-.6H9.1a1 1 0 0 0-.9.6Zm-.5 5.3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm11 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z"/></svg></div>
     <h1 class="lh">Sign in</h1>
-    <p class="ls">${DEMO ? 'Sample mode. Use any email and password.' : 'Shwimmer Rides'}</p>
+    <p class="ls"><span class="brand"><b>YLS</b><span>Chauffeur Service</span></span></p>${DEMO ? '<p class="ls f13">Sample mode. Use any email and password.</p>' : ''}
     <form id="lf" novalidate>
       <label class="fl"><input id="le" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder=" " required><span>Email</span></label>
       <label class="fl"><input id="lp" type="password" autocomplete="current-password" placeholder=" " required><span>Password</span>
@@ -523,7 +526,7 @@ function render(keepScroll) {
   const y = $('#sc') ? $('#sc').scrollTop : 0;
   const tabs = visibleTabs();
   if (!tabs.some(([k]) => k === S.tab)) S.tab = 'home';
-  const title = S.sub ? SUBS[S.sub] : (TABS.find(([k]) => k === S.tab) || [, 'Shwimmer'])[1];
+  const title = S.sub ? SUBS[S.sub] : (TABS.find(([k]) => k === S.tab) || [, 'YLS'])[1];
   const add = S.sub === 'riders' ? 'riders' : S.sub ? null : {drivers: 'drivers'}[S.tab];
   const left = S.sub ? backBtn((TABS.find(([k]) => k === S.tab) || [, ''])[1], 'data-act="back"') : '<span></span>';
   const right = add ? `<button class="nb r" data-act="${add === 'rides' ? 'newride' : 'newperson'}" data-t="${add}" aria-label="Add"><span class="bk">${I.plus}</span></button>`
@@ -670,7 +673,7 @@ function viewSettings(m) {
     <div class="grp">${srow('sub', 'look', '', I.look, 'Appearance', LOOKS[getLook()])}</div>
     <div class="grp">${srow('sub', 'maps', '#ff3b30', I.pin, 'Maps & Traffic', C.GOOGLE_KEY ? 'On' : 'Off')}${srow('sub', 'about', '#8e8e93', I.info, 'About', '')}</div>
     <div class="grp danger-zone"><button class="cell center red" data-act="out">Sign Out</button></div>
-    <p class="ft" style="text-align:center;padding-top:16px">Shwimmer Rides</p>`;
+    <p class="ft" style="text-align:center;padding-top:16px">YLS Chauffeur Service</p>`;
 }
 function viewPrices(m) {
   const s = S.settings;
@@ -711,7 +714,7 @@ function viewMaps(m) {
 }
 function viewAbout(m) {
   const row = (l, v) => `<div class="cell"><span class="grow">${l}</span><span class="sec">${v}</span></div>`;
-  m.innerHTML = `<div class="grp">${row('App', 'Shwimmer Rides')}${row('Version', '1.1')}${row('Rides', S.rides.length)}${row('Drivers', S.drivers.length)}${row('Riders', S.riders.length)}${row('Database', DEMO ? 'Sample' : 'Supabase')}</div>
+  m.innerHTML = `<div class="grp">${row('App', 'YLS Chauffeur Service')}${row('Version', '1.1')}${row('Rides', S.rides.length)}${row('Drivers', S.drivers.length)}${row('Riders', S.riders.length)}${row('Database', DEMO ? 'Sample' : 'Supabase')}</div>
     <p class="ft">Tip: in Safari tap Share, then Add to Home Screen, to open this like an app.</p>`;
 }
 
