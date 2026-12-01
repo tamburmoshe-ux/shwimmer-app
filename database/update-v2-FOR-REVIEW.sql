@@ -1,5 +1,5 @@
 -- FOR REVIEW ONLY. NOT RUN on Supabase. Tested only on a local throwaway Postgres 16.
--- Run this in Supabase > SQL Editor only after reviewing it.
+-- Run once in Supabase > SQL Editor after reviewing it. Safe to run twice.
 
 -- =====================================================
 -- SHWIMMER UPDATE V2  (FOR REVIEW. NOT RUN.)
@@ -94,6 +94,8 @@ begin
     driver_wait_minutes = case when p_wait between 0 and 10000 then p_wait end,
     driver_tolls = case when p_tolls between 0 and 100000 then round(p_tolls, 2) end,
     driver_paid_out = case when p_paid between 0 and 100000 then round(p_paid, 2) end,
+    -- money the driver spent for the client (food etc.) goes into what the driver receives
+    driver_expenses = case when p_paid > 0 and p_paid <= 100000 then greatest(coalesce(driver_expenses, 0), round(p_paid, 2)) else driver_expenses end,
     driver_token = null
   where length(coalesce(p_token, '')) >= 40 and driver_token = p_token and driver_finished_at is null;
   if not found then raise exception 'This trip link is no longer active'; end if;

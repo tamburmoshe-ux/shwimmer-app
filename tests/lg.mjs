@@ -1,0 +1,13 @@
+import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const f=process.argv[2]; const b = await chromium.launch(); const p = await b.newPage({...devices['iPhone 14'], viewport:{width:390,height:844}, deviceScaleFactor:1});
+const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file:///tmp/'+f+'.html'); await p.fill('#le','a@b.c'); await p.fill('#lp','x'); await p.click('#lb'); await p.waitForTimeout(500);
+await p.click('[data-act=profile]'); await p.waitForTimeout(200); await p.waitForTimeout(200); await p.screenshot({path:`/tmp/t/all/${f}-settings.png`});
+await p.click('[data-k=logins]'); await p.waitForTimeout(200); await p.screenshot({path:`/tmp/t/all/${f}-logins.png`});
+await p.click('[data-act=newlogin]:not([data-k])'); await p.waitForTimeout(300);
+await p.fill('#u_name','Test Person'); await p.fill('#u_email','t@x.com'); await p.fill('#u_pw','secret1');
+await p.evaluate(()=>{const s=document.querySelector('#sheet .sheet'); s.style.height='auto'; s.style.maxHeight='none';});
+await p.screenshot({path:`/tmp/t/all/${f}-new.png`, fullPage:true});
+await p.click('#sv'); await p.waitForTimeout(600);
+console.log(await p.evaluate(()=>[...document.querySelectorAll('.cell.av-row')].map(c=>c.innerText.replace(/\n/g,' | '))));
+console.log(errs); await b.close();

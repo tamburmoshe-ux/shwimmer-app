@@ -506,7 +506,7 @@ function demoApi() {
       return wait({code: code(r.ride_no), at: r.ride_at, pickup: r.pickup, dropoff: r.dropoff, stops: r.stops || [], rider: rd ? rd.name : '', rider_phone: rd ? rd.phone : '', driver: d ? d.name : '', note: r.driver_instructions, miles: r.miles, minutes: r.minutes, started: r.driver_started_at || null});
     },
     async tripStart(token) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); r.driver_started_at = r.driver_started_at || new Date().toISOString(); return wait(r.driver_started_at); },
-    async tripFinish(token, report, x) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); Object.assign(r, {driver_finished_at: new Date().toISOString(), driver_report: (report || '').trim() || null, driver_token: null, driver_wait_minutes: x.wait, driver_tolls: x.tolls, driver_paid_out: x.paid}); D.done = true; return wait(1); },
+    async tripFinish(token, report, x) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); Object.assign(r, {driver_finished_at: new Date().toISOString(), driver_report: (report || '').trim() || null, driver_token: null, driver_wait_minutes: x.wait, driver_tolls: x.tolls, driver_paid_out: x.paid}); if (num(x.paid) > 0) r.driver_expenses = Math.max(num(r.driver_expenses), r2(num(x.paid))); D.done = true; return wait(1); },
     places
   };
 }
@@ -1005,12 +1005,14 @@ function rideSummary(r) {
 function tripLog(r) {
   if (!r.driver_finished_at && !r.driver_started_at) return '';
   const extra = [r.driver_wait_minutes ? ['Wait / layover', hm(r.driver_wait_minutes)] : null, num(r.driver_tolls) ? ['Tolls the driver paid', money(r.driver_tolls)] : null, num(r.driver_paid_out) ? ['Driver paid for the client', money(r.driver_paid_out)] : null].filter(Boolean);
-  const canApply = r.driver_finished_at && (num(r.driver_tolls) || num(r.driver_paid_out)) && !(r.tolls_paid_by === 'driver' && num(r.tolls) === num(r.driver_tolls) && num(r.driver_expenses) === num(r.driver_paid_out));
+  const canApply = r.driver_finished_at && (num(r.driver_tolls) || num(r.driver_paid_out)) && !((!num(r.driver_tolls) || (r.tolls_paid_by === 'driver' && num(r.tolls) === num(r.driver_tolls))) && num(r.driver_expenses) >= num(r.driver_paid_out));
+  const outlayIn = num(r.driver_paid_out) > 0 && num(r.driver_expenses) >= num(r.driver_paid_out);
   return `<div class="hd">Driver trip log</div><div class="grp">
     ${r.driver_started_at ? `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(fmtDate(r.driver_started_at))}</span></div>` : ''}
     ${r.driver_finished_at ? `<div class="cell"><span class="grow">Finished</span><span class="green b">${esc(fmtDate(r.driver_finished_at))}</span></div>` : '<div class="cell"><span class="grow">Finished</span><span class="sec">Not yet</span></div>'}
     ${extra.map(([l, v]) => `<div class="cell"><span class="grow">${l}</span><span class="sec">${v}</span></div>`).join('')}
     ${r.driver_report ? `<div class="cell"><span class="grow" style="white-space:pre-wrap">${esc(r.driver_report)}</span></div>` : ''}
+    ${outlayIn ? '<div class="cell"><span class="grow sec f13">What the driver paid for the client is included in "Driver gets".</span></div>' : ''}
     ${canApply ? '<button type="button" class="cell center blue" data-act="applylog">Add Driver\'s Tolls and Expenses to This Ride</button>' : ''}</div>
     ${r.driver_finished_at ? '<p class="ft">The driver\'s link closed when they tapped Finish.</p>' : ''}`;
 }
@@ -1033,7 +1035,7 @@ function rideView(r) {
     else if (a === 'repeat') rideForm(null, r);
     else if (a === 'rpaid' || a === 'dpaid') { const f = a === 'rpaid' ? 'rider_paid' : 'driver_settled'; try { await patchRides([r.ride_no], {[f]: !r[f]}); rideView(findRide(r.ride_no)); toast('Saved'); } catch (x) { fail(x); } }
     else if (a === 'invone') r.invoice_id ? showInvoiceFor(r) : makeInvoice(r.rider_id, [r]);
-    else if (a === 'applylog') { try { await patchRides([r.ride_no], {tolls: num(r.driver_tolls) || num(r.tolls), tolls_paid_by: num(r.driver_tolls) ? 'driver' : r.tolls_paid_by, driver_expenses: num(r.driver_paid_out)}); rideView(findRide(r.ride_no)); toast('Added to driver pay'); } catch (x) { fail(x); } }
+    else if (a === 'applylog') { try { await patchRides([r.ride_no], {tolls: num(r.driver_tolls) || num(r.tolls), tolls_paid_by: num(r.driver_tolls) ? 'driver' : r.tolls_paid_by, driver_expenses: Math.max(num(r.driver_expenses), num(r.driver_paid_out))}); rideView(findRide(r.ride_no)); toast('Added to driver pay'); } catch (x) { fail(x); } }
   });
 }
 const findRide = no => S.rides.find(x => x.ride_no === no);
@@ -1513,7 +1515,7 @@ function renderTrip(token) {
         ${t.started ? `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(tm(t.started))}</span></div>` : '<button class="cell center blue b" id="t_start">Start Trip</button>'}
         <label class="fr"><span>Wait / layover</span><input id="t_wait" type="number" inputmode="numeric" min="0" placeholder="0" style="flex:0 0 70px"><span class="pre" style="margin-left:4px">min</span></label>
         <label class="fr"><span>Tolls I paid</span><span class="pre">$</span><input id="t_tolls" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" style="flex:0 1 110px"></label>
-        <label class="fr"><span>I paid for the client</span><span class="pre">$</span><input id="t_paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" style="flex:0 1 110px"></label>
+        <label class="fr"><span>I paid for the client<small class="sec f13" style="display:block">Food, supplies… added to your pay</small></span><span class="pre">$</span><input id="t_paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" style="flex:0 1 110px"></label>
         <label class="fr"><textarea id="t_rep" placeholder="Anything else? What you paid for, extra stops, parking, damage…"></textarea></label></div>
       <button class="big-btn" id="t_fin">Finish Trip</button>
       <p class="ft" style="text-align:center">Tapping Finish sends this trip log to the office and closes this link.</p>`);
