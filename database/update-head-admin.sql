@@ -1,0 +1,130 @@
+-- =====================================================
+-- HEAD ADMIN + "CAN ADD LOGINS"
+-- Safe to run once (or again). Supabase > SQL Editor > paste all > Run
+--
+-- * The first admin account ever created (yours) becomes the hidden
+--   head admin. Nobody else can see it, change it or delete it.
+-- * New switch on each login: "Can add logins". People with it can
+--   create logins and manage the ones they added, giving only what
+--   they can see themselves.
+-- =====================================================
+
+-- 1. NEW COLUMNS
+alter table public.profiles add column if not exists is_owner boolean not null default false;
+alter table public.profiles add column if not exists can_add_logins boolean not null default false;
+alter table public.profiles add column if not exists created_by uuid references public.profiles(id) on delete set null;
+
+-- 2. MAKE YOUR ACCOUNT (the first admin) THE HEAD ADMIN, only if none is set yet
+update public.profiles set is_owner = true, is_admin = true
+where id = (select id from public.profiles where is_admin order by created_at limit 1)
+  and not exists (select 1 from public.profiles where is_owner);
+create unique index if not exists only_one_head_admin on public.profiles (is_owner) where is_owner;
+
+-- 3. HELPER CHECKS
+create or replace function public.is_owner() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select is_owner from public.profiles where id = auth.uid()), false);
+$$;
+
+create or replace function public.can_add_logins() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select is_admin or can_add_logins from public.profiles where id = auth.uid()), false);
+$$;
+
+-- Can the signed-in person see and manage this login?
+-- Head admin: everyone. Admin: everyone except the head admin.
+-- "Can add logins": only the logins they added themselves.
+create or replace function public.may_manage(p_user uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.profiles t, public.profiles me
+    where t.id = p_user and me.id = auth.uid()
+      and (not t.is_owner or me.is_owner)
+      and (me.is_admin or (me.can_add_logins and not t.is_admin and t.created_by = me.id)));
+$$;
+
+-- Are these switches allowed for the signed-in person to set?
+create or replace function public.flags_allowed(p_admin boolean, p_owner boolean, p_rides boolean,
+  p_drivers boolean, p_riders boolean, p_reports boolean) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((
+    select case
+      when me.is_owner then (not p_owner or p_admin)
+      when me.is_admin then not p_owner
+      else not p_admin and not p_owner
+        and (not p_rides or me.see_rides) and (not p_drivers or me.see_drivers)
+        and (not p_riders or me.see_riders) and (not p_reports or me.see_reports)
+    end
+    from public.profiles me where me.id = auth.uid()), false);
+$$;
+
+revoke execute on function public.is_owner(), public.can_add_logins(), public.may_manage(uuid),
+  public.flags_allowed(boolean,boolean,boolean,boolean,boolean,boolean) from anon, public;
+grant execute on function public.is_owner(), public.can_add_logins(), public.may_manage(uuid),
+  public.flags_allowed(boolean,boolean,boolean,boolean,boolean,boolean) to authenticated;
+
+-- 4. WHO SEES AND CHANGES LOGINS
+drop policy if exists "see own profile or admin sees all" on public.profiles;
+drop policy if exists "admin manages logins" on public.profiles;
+drop policy if exists "see own login and the logins you manage" on public.profiles;
+drop policy if exists "change the logins you manage" on public.profiles;
+
+create policy "see own login and the logins you manage" on public.profiles
+  for select to authenticated using (id = (select auth.uid()) or public.may_manage(id));
+
+create policy "change the logins you manage" on public.profiles
+  for update to authenticated
+  using (public.may_manage(id) and (id <> (select auth.uid()) or (select public.is_admin())))
+  with check (public.flags_allowed(is_admin, is_owner, see_rides, see_drivers, see_riders, see_reports));
+
+-- 5. ADD / PASSWORD / DELETE LOGINS
+create or replace function public.admin_create_user(p_email text, p_password text, p_name text)
+returns uuid
+language plpgsql security definer set search_path = public, extensions as $$
+declare uid uuid := gen_random_uuid();
+begin
+  if not public.can_add_logins() then raise exception 'You are not allowed to add logins'; end if;
+  if length(coalesce(p_password,'')) < 6 then raise exception 'Password must be at least 6 characters'; end if;
+  if exists (select 1 from auth.users where lower(email) = lower(p_email)) then
+    raise exception 'Could not create this login. Try a different email.';
+  end if;
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, email_change, email_change_token_new, recovery_token)
+  values ('00000000-0000-0000-0000-000000000000', uid, 'authenticated', 'authenticated', lower(p_email),
+    crypt(p_password, gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}', jsonb_build_object('full_name', p_name), now(), now(),
+    '', '', '', '');
+  insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  values (gen_random_uuid(), uid, uid::text,
+    jsonb_build_object('sub', uid::text, 'email', lower(p_email), 'email_verified', true),
+    'email', now(), now(), now());
+  -- a new login starts with nothing turned on; the app then sets what it can see
+  update public.profiles set is_admin = false, see_rides = false, see_drivers = false,
+    see_riders = false, see_reports = false, created_by = auth.uid() where id = uid;
+  return uid;
+end; $$;
+
+create or replace function public.admin_set_password(p_user uuid, p_password text)
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not (p_user = auth.uid() or public.may_manage(p_user)) then raise exception 'You are not allowed to change this password'; end if;
+  if length(coalesce(p_password,'')) < 6 then raise exception 'Password must be at least 6 characters'; end if;
+  update auth.users set encrypted_password = crypt(p_password, gen_salt('bf')), updated_at = now()
+  where id = p_user;
+end; $$;
+
+create or replace function public.admin_delete_user(p_user uuid)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_user = auth.uid() then raise exception 'You cannot delete your own login'; end if;
+  if not public.may_manage(p_user) then raise exception 'You are not allowed to delete this login'; end if;
+  delete from auth.users where id = p_user;
+end; $$;
+
+revoke execute on function public.admin_create_user(text,text,text), public.admin_set_password(uuid,text), public.admin_delete_user(uuid) from anon, public;
+grant execute on function public.admin_create_user(text,text,text), public.admin_set_password(uuid,text), public.admin_delete_user(uuid) to authenticated;
+
+-- Done. You should see "Success. No rows returned".

@@ -267,6 +267,7 @@ main{padding-bottom:24px}
 .call a{flex:none;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--label)}
 .call a svg{box-sizing:content-box;width:22px;height:22px;padding:12px;border-radius:50%;background:var(--circ);color:#fff;margin:0}
 :root[data-theme=dark] .cell,:root[data-theme=dark] .grp{box-shadow:none}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cell,:root:not([data-theme=light]) .grp{box-shadow:none}}
+.sh,.nav{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.sh b,.nav>.nt{max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nb.back{min-width:0;max-width:100%;overflow:hidden}.bkl{min-width:0}
 </style>
 </head>
 <body>
@@ -292,7 +293,7 @@ const isAirport = t => /airport|\bJFK\b|\bLGA\b|\bEWR\b|LaGuardia|Newark Liberty
 function supaApi() {
   const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
   const keyOf = t => t === 'rides' ? 'ride_no' : 'id';
-  const strip = {rides: ['ride_code', 'owner_share', 'created_at', 'updated_at', 'created_by'], drivers: ['created_at'], riders: ['created_at'], profiles: ['created_at', 'email']};
+  const strip = {rides: ['ride_code', 'owner_share', 'created_at', 'updated_at', 'created_by'], drivers: ['created_at'], riders: ['created_at'], profiles: ['created_at', 'email', 'is_owner', 'created_by']};
   const ok = ({data, error}) => { if (error) throw error; return data; };
   return {
     async session() { return (await sb.auth.getSession()).data.session; },
@@ -328,8 +329,8 @@ function demoApi() {
   const D = {
     settings: {id: 1, base_fee: 15, per_mile: 3, per_minute: 0.6, minimum_fare: 35, airport_fee: 10, driver_percent: 70},
     profiles: [
-      {id: 'me', full_name: 'Moshe', email: 'you@example.com', is_admin: true, see_rides: true, see_drivers: true, see_riders: true, see_reports: true},
-      {id: 'p2', full_name: 'Dispatcher Dana', email: 'dana@example.com', is_admin: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: false}
+      {id: 'me', full_name: 'Moshe', email: 'you@example.com', is_owner: true, is_admin: true, can_add_logins: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: true},
+      {id: 'p2', full_name: 'Dispatcher Dana', email: 'dana@example.com', is_admin: false, can_add_logins: true, see_rides: true, see_drivers: true, see_riders: true, see_reports: false}
     ],
     drivers: [['David Cohen', '(347) 555-0141'], ['Yossi Levi', '(718) 555-0199'], ['Marcus Reed', '(917) 555-0123'], ['Ahmed Khan', '(646) 555-0177']].map(([name, phone]) => ({id: uid(), name, phone, notes: '', active: true})),
     riders: [['Sarah Goldberg', '(212) 555-0110'], ['Mr. Weiss', '(845) 555-0162'], ['Rachel Adler', '(917) 555-0188'], ['Brian Murphy', '(201) 555-0134'], ['Lisa Chen', '(718) 555-0156'], ['Avi Friedman', '(347) 555-0191']].map(([name, phone]) => ({id: uid(), name, phone, notes: '', active: true})),
@@ -370,7 +371,7 @@ function demoApi() {
     async createUser(email, password, full_name) {
       if ((password || '').length < 6) throw new Error('Password must be at least 6 characters');
       if (D.profiles.some(p => p.email === email.toLowerCase())) throw new Error('That email already has a login');
-      const id = uid(); D.profiles.push({id, full_name, email: email.toLowerCase(), is_admin: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: false}); return wait(id);
+      const id = uid(); D.profiles.push({id, full_name, email: email.toLowerCase(), is_admin: false, can_add_logins: false, see_rides: false, see_drivers: false, see_riders: false, see_reports: false}); return wait(id);
     },
     async setPassword(id, p) { if ((p || '').length < 6) throw new Error('Password must be at least 6 characters'); return wait(1); },
     async deleteUser(id) { if (id === 'me') throw new Error('You cannot delete your own login'); D.profiles = D.profiles.filter(p => p.id !== id); return wait(1); },
@@ -435,6 +436,8 @@ applyLook();
 const MANUAL = !C.GOOGLE_KEY && !DEMO;
 const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], profiles: [], settings: null, filter: 'month', q: '', repMonth: monthKey(new Date())};
 const can = sec => S.me && (S.me.is_admin || S.me['see_' + sec]);
+const canLogins = () => !!S.me && (S.me.is_admin || S.me.can_add_logins);
+const roleOf = p => p.is_owner ? 'Head admin' : p.is_admin ? 'Admin' : '';
 const driverName = id => id ? (S.drivers.find(d => d.id === id) || {}).name || 'Removed driver' : 'Me';
 const riderName = id => id ? (S.riders.find(d => d.id === id) || {}).name || 'Removed rider' : 'No rider';
 const short = a => String(a || '').trim().replace(/, (USA|United States)$/, '');
@@ -449,7 +452,7 @@ async function loadAll() {
   if (can('drivers') || can('rides')) jobs.push(api.list('drivers').then(d => S.drivers = d).catch(() => S.drivers = []));
   if (can('riders') || can('rides')) jobs.push(api.list('riders').then(d => S.riders = d).catch(() => S.riders = []));
   if (can('rides') || can('reports')) jobs.push(api.list('rides').then(d => S.rides = d));
-  if (S.me.is_admin) jobs.push(api.list('profiles').then(d => S.profiles = d));
+  if (canLogins()) jobs.push(api.list('profiles').then(d => S.profiles = d));
   await Promise.all(jobs);
 }
 
@@ -661,8 +664,8 @@ function viewHome(m) {
 const srow = (act, k, color, icon, label, value) => `<button class="cell ico-row" data-act="${act}" data-k="${k}"><span class="ic">${icon}</span><span class="grow">${label}</span>${value ? `<span class="sec">${value}</span>` : ''}${chev}</button>`;
 function viewSettings(m) {
   const me = S.me;
-  m.innerHTML = `<div class="grp"><div class="cell prof"><span class="av">${esc(initials(me.full_name))}</span><span class="grow"><span style="display:block;font-size:20px">${esc(me.full_name || '')}</span><span class="sec f15">${esc(me.email || '')}${me.is_admin ? ' · Admin' : ''}</span></span></div></div>
-    ${me.is_admin ? `<div class="grp">${srow('sub', 'prices', '#34c759', I.dollar, 'Prices', money(S.settings.base_fee) + ' + ' + money(S.settings.per_mile) + '/mi')}${srow('sub', 'logins', '#007aff', I.people, 'Logins & Access', S.profiles.length)}</div>` : ''}
+  m.innerHTML = `<div class="grp"><div class="cell prof"><span class="av">${esc(initials(me.full_name))}</span><span class="grow"><span style="display:block;font-size:20px">${esc(me.full_name || '')}</span><span class="sec f15">${esc(me.email || '')}${roleOf(me) ? ' · ' + roleOf(me) : ''}</span></span></div></div>
+    ${canLogins() ? `<div class="grp">${me.is_admin ? srow('sub', 'prices', '#34c759', I.dollar, 'Prices', money(S.settings.base_fee) + ' + ' + money(S.settings.per_mile) + '/mi') : ''}${srow('sub', 'logins', '#007aff', I.people, 'Logins & Access', loginList().length)}</div>` : ''}
     ${can('riders') || can('drivers') ? `<div class="grp">${can('riders') ? srow('sub', 'riders', '#ff9500', I.riders(1), 'Riders', S.riders.length) : ''}${can('drivers') ? srow('tab', 'drivers', '#5856d6', I.drivers(1), 'Drivers', S.drivers.length) : ''}</div>` : ''}
     <div class="grp">${srow('sub', 'look', '', I.look, 'Appearance', LOOKS[getLook()])}</div>
     <div class="grp">${srow('sub', 'maps', '#ff3b30', I.pin, 'Maps & Traffic', C.GOOGLE_KEY ? 'On' : 'Off')}${srow('sub', 'about', '#8e8e93', I.info, 'About', '')}</div>
@@ -683,11 +686,19 @@ function viewPrices(m) {
   const ex = () => { $('#s_ex').textContent = money(quote({base_fee: $('#s_base').value, per_mile: $('#s_mile').value, per_minute: $('#s_min').value, minimum_fare: $('#s_minf').value}, 20, 35, false, 0).total); };
   m.querySelectorAll('input').forEach(i => i.oninput = ex); ex();
 }
+function loginList() { return S.profiles.filter(p => S.me.is_admin || p.id !== S.me.id); }
+const SECS = ['rides', 'drivers', 'riders', 'reports'];
+function loginSub(p) {
+  if (p.is_owner || p.is_admin) return roleOf(p) + ' · sees everything';
+  const s = 'Sees ' + (SECS.filter(x => p['see_' + x]).join(', ') || 'nothing');
+  return p.can_add_logins ? s + ' · adds logins' : s;
+}
 function viewLogins(m) {
-  m.innerHTML = `<div class="grp">${S.profiles.map(p => `<button class="cell av-row" data-act="login" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.full_name))}</span>
-      <span class="grow"><span style="display:block">${esc(p.full_name)}${p.id === S.me.id ? ' <span class="sec">(you)</span>' : ''}</span><span class="sec f15">${p.is_admin ? 'Admin · sees everything' : 'Sees ' + (['rides', 'drivers', 'riders', 'reports'].filter(x => p['see_' + x]).join(', ') || 'nothing')}</span></span>${chev}</button>`).join('')}</div>
+  const list = loginList();
+  m.innerHTML = `${list.length ? '' : '<div class="empty" style="padding:24px 16px 4px"><b>No logins yet</b>Add one for each person who should use the app.</div>'}<div class="grp">${list.map(p => `<button class="cell av-row" data-act="login" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.full_name))}</span>
+      <span class="grow"><span style="display:block">${esc(p.full_name)}${p.id === S.me.id ? ' <span class="sec">(you)</span>' : ''}</span><span class="sec f15">${esc(loginSub(p))}</span></span>${chev}</button>`).join('')}</div>
     <div class="grp" style="margin-top:20px"><button class="cell blue" data-act="newlogin">Add Login…</button></div>
-    <p class="ft">Each person signs in with their own email and password. Tap a person to choose what they can see, change their password, or remove them.</p>`;
+    <p class="ft">${S.me.is_admin ? 'Each person signs in with their own email and password. Tap a person to choose what they can see, change their password, or remove them.' : 'You can add logins and manage the ones you added. They can only see what you can see.'}</p>`;
 }
 function viewLook(m) {
   const cur = getLook();
@@ -945,23 +956,25 @@ function personForm(t, p) {
 }
 
 function loginForm(p) {
-  const isNew = !p; p = p || {full_name: '', email: '', is_admin: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: false};
-  const self = p.id && S.me.id === p.id;
+  const isNew = !p; p = p || {full_name: '', email: '', is_admin: false, can_add_logins: false, see_rides: can('rides'), see_drivers: can('drivers'), see_riders: can('riders'), see_reports: false};
+  const self = p.id && S.me.id === p.id, boss = S.me.is_admin;
+  const secs = [['rides', 'Rides', 'See, add and edit rides'], ['drivers', 'Drivers'], ['riders', 'Riders'], ['reports', 'Reports', 'Money totals and charts']].filter(([k]) => boss || can(k));
   const bg = sheet(isNew ? 'New Login' : p.full_name, `
     <div class="hd">Person</div><div class="grp">
       <label class="fr"><span>Name</span><input id="u_name" value="${esc(p.full_name)}" placeholder="Required"></label>
       ${isNew ? `<label class="fr"><span>Email</span><input id="u_email" type="email" autocapitalize="none" autocomplete="off" placeholder="Required"></label>
       <label class="fr"><span>Password</span><input id="u_pw" type="text" autocapitalize="none" autocomplete="off" placeholder="At least 6 characters"></label>` : `<div class="fr"><span>Email</span><span class="grow sec" style="text-align:right">${esc(p.email || '')}</span></div>`}</div>
     <div class="hd">Can see</div><div class="grp">
-      ${tg('u_rides', 'Rides', p.see_rides, 'See, add and edit rides')}${tg('u_drivers', 'Drivers', p.see_drivers)}${tg('u_riders', 'Riders', p.see_riders)}${tg('u_reports', 'Reports', p.see_reports, 'Money totals and charts')}</div>
-    ${self ? '' : `<div class="grp" style="margin-top:20px">${tg('u_admin', 'Admin', p.is_admin, 'Sees everything, manages logins and prices')}</div>`}
+      ${secs.map(([k, l, d]) => tg('u_' + k, l, p['see_' + k], d)).join('')}</div>
+    ${self ? '' : `<div class="grp" style="margin-top:20px">${tg('u_logins', 'Can add logins', p.can_add_logins, 'Can add new logins and manage the ones they add. They can only give what they can see.')}${boss ? tg('u_admin', 'Admin', p.is_admin, 'Sees everything, manages all logins and prices') : ''}</div>`}
     ${isNew ? '' : `<div class="hd">Change password</div><div class="grp"><label class="fr"><span>New</span><input id="u_npw" type="text" autocapitalize="none" autocomplete="off" placeholder="At least 6 characters"></label><button class="cell center blue" id="u_setpw">Set Password</button></div>
       ${self ? '' : '<div class="grp danger-zone"><button class="cell center red" id="u_del">Delete Login</button></div>'}`}`, isNew ? 'Create' : 'Save');
   const g = id => bg.querySelector('#' + id);
   g('sv').onclick = async () => {
     const name = g('u_name').value.trim(); if (!name) return toast('Enter a name');
-    const flags = {full_name: name, see_rides: g('u_rides').checked, see_drivers: g('u_drivers').checked, see_riders: g('u_riders').checked, see_reports: g('u_reports').checked};
-    if (!self) flags.is_admin = g('u_admin').checked;
+    const flags = {full_name: name};
+    SECS.forEach(k => { flags['see_' + k] = g('u_' + k) ? g('u_' + k).checked : (boss ? !!p['see_' + k] : false); });
+    if (!self) { flags.can_add_logins = g('u_logins').checked; if (boss) flags.is_admin = g('u_admin').checked; }
     g('sv').disabled = true;
     try {
       let id = p.id;
