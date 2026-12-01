@@ -1,4 +1,4 @@
--- FOR REVIEW ONLY. NOT RUN on Supabase. Tested only on a local throwaway Postgres 16.
+-- FOR REVIEW ONLY. NOT RUN on Supabase. Keeps the rule that a driver share can't exceed the ride price.
 -- Run once in Supabase > SQL Editor after reviewing it. Safe to run twice.
 
 -- =====================================================
@@ -40,8 +40,13 @@ do $$ begin
   end if;
 end $$;
 
--- 2. ALLOW A DRIVER SHARE ABOVE THE PRICE (price must still be 0 or more)
-alter table public.rides drop constraint if exists driver_share_not_above_price;
+-- 2. KEEP THE RULE: A DRIVER SHARE CAN NEVER BE MORE THAN THE RIDE PRICE
+--    (already in your database from setup.sql; this only re-adds it if it is ever missing, it never drops it)
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'driver_share_not_above_price' and conrelid = 'public.rides'::regclass) then
+    alter table public.rides add constraint driver_share_not_above_price check (driver_share <= price);
+  end if;
+end $$;
 
 -- 3. CLIENTS: SAVED ADDRESSES  [{"label": "Home", "address": "..."}]
 alter table public.riders add column if not exists addresses jsonb not null default '[]'::jsonb;

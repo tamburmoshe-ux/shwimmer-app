@@ -44,6 +44,7 @@ await p.fill('#f_exp','5'); await p.dispatchEvent('#f_exp','input');
 log('price 120.50, tolls 10 by driver, exp 5: share', await p.inputValue('#f_share'), 'driver gets', await p.textContent('#f_dgets'), 'keep', await p.textContent('#f_keep'));
 await p.fill('#f_share','130'); await p.dispatchEvent('#f_share','input');
 log('share>price note:', await p.textContent('#f_keepsub'));
+await p.click('#sv'); await p.waitForTimeout(200); log('share>price save toast:', await p.evaluate(()=>document.querySelector('.toast')?.textContent)); log('review opened anyway?', await p.evaluate(()=>!!document.querySelector('[data-ok]')));
 await p.fill('#f_price','-5'); await p.dispatchEvent('#f_price','input'); await p.click('#sv'); await p.waitForTimeout(200);
 log('negative price toast:', await p.evaluate(()=>document.querySelector('.toast')?.textContent));
 await p.fill('#f_price','120.50'); await p.dispatchEvent('#f_price','input'); await p.fill('#f_pct','70'); await p.dispatchEvent('#f_pct','input');

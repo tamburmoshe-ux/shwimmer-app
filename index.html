@@ -348,6 +348,9 @@ const rideMath = r => {
   return {price, tolls, exp, share, tollsDriver, fare: r2(price - tolls - exp), driverGets, kept: r2(price - share - exp - tolls)};
 };
 const shareFor = (fare, pct) => r2(num(fare) * num(pct) / 100);
+/* same rule as the database constraint driver_share_not_above_price */
+const SHARE_MSG = 'Driver share can\'t be more than the ride price';
+const shareTooHigh = r => num(r.driver_share) > num(r.price);
 const isAirport = t => /airport|\bJFK\b|\bLGA\b|\bEWR\b|LaGuardia|Newark Liberty/i.test(t || '');
 
 /* ---------------- DATA: real Supabase ---------------- */
@@ -464,6 +467,7 @@ function demoApi() {
     async save(t, row) {
       const k = keyOf(t); const r = {...row}; delete r.ride_code; delete r.owner_share;
       if (t === 'rides' && num(r.price) < 0) throw new Error('Price can\'t be negative');
+      if (t === 'rides') { const cur = r.ride_no != null ? D.rides.find(x => x.ride_no === r.ride_no) || {} : {}; if (shareTooHigh({...cur, ...r})) throw new Error(SHARE_MSG); }
       if (r[k] != null) { const i = D[t].findIndex(x => x[k] === r[k]); D[t][i] = {...D[t][i], ...r}; return wait(D[t][i]); }
       r[k] = t === 'rides' ? ++n : uid(); D[t].push(r); return wait(t === 'rides' ? fill(r) : r);
     },
@@ -1047,7 +1051,7 @@ function mergeRides(rows) {
 async function patchRides(nos, patch) { const rows = await api.markRides(nos, patch); mergeRides(rows); render(true); return rows; }
 const dbMsg = e => {
   const m = (e && e.message) || String(e);
-  if (/driver_share_not_above_price/.test(m)) return 'Your database still blocks a driver share above the price. Run the database update (update-v2.sql) to allow it.';
+  if (/driver_share_not_above_price/.test(m)) return SHARE_MSG + '.';
   if (/price_check|price >= 0/.test(m)) return 'Price can\'t be negative.';
   return m;
 };
@@ -1173,9 +1177,9 @@ function rideForm(r, pre) {
     const x = rideMath(read());
     g('f_dgets').textContent = money(x.driverGets);
     g('f_keep').textContent = money(x.kept); g('f_keep').className = 'money b ' + (x.kept < 0 ? 'red' : 'green');
-    const neg = num(g('f_price').value) < 0;
-    g('f_keepsub').textContent = neg ? 'Price can\'t be negative.' : drv && x.driverGets > x.price ? 'The driver gets more than the price, so you lose ' + money(-x.kept) + ' on this ride.' : drv ? `${r2(num(g('f_pct').value))}% of ${money(x.fare)} (the price without tolls${x.exp ? ' and what the driver paid' : ''}).` : '';
-    g('f_keepsub').classList.toggle('red', neg);
+    const neg = num(g('f_price').value) < 0, over = !!drv && shareTooHigh(read());
+    g('f_keepsub').textContent = neg ? 'Price can\'t be negative.' : over ? SHARE_MSG + ' (' + money(x.price) + ').' : drv && x.driverGets > x.price ? 'With what the driver paid for the client, the driver gets more than the price, so you lose ' + money(-x.kept) + ' on this ride.' : drv ? `${r2(num(g('f_pct').value))}% of ${money(x.fare)} (the price without tolls${x.exp ? ' and what the driver paid' : ''}).` : '';
+    g('f_keepsub').classList.toggle('red', neg || over);
   };
   g('f_price').oninput = () => { priceTouched = true; update(); };
   g('f_tolls').oninput = () => { update(); showQuote(); };
@@ -1206,6 +1210,7 @@ function rideForm(r, pre) {
     if (g('f_price').value.trim() === '') return toast('Enter the price');
     if (x.price < 0) return toast('Price can\'t be negative');
     if ([x.tolls, x.driver_share, x.driver_expenses].some(v => v < 0)) return toast('Amounts can\'t be negative');
+    if (drv && shareTooHigh(x)) return toast(SHARE_MSG);
     const p = pts();
     const row = {ride_at: new Date(g('f_at').value || Date.now()).toISOString(), rider_id: st.rider || null, driver_id: drv, pickup: p[0], dropoff: p[p.length - 1], stops: p.slice(1, -1).filter(Boolean),
       price: x.price, tolls: x.tolls, tolls_paid_by: drv ? tby : 'company', driver_share: drv ? x.driver_share : 0, driver_percent: drv ? r2(num(g('f_pct').value)) : null, driver_expenses: drv ? x.driver_expenses : 0,
@@ -1259,7 +1264,7 @@ function personForm(t, p) {
   const total = rs.reduce((a, r) => a + (isC ? num(r.price) : rideMath(r).driverGets), 0);
   const tel = (p.phone || '').replace(/[^\d+]/g, '');
   const addrs = (Array.isArray(p.addresses) ? p.addresses : []).map(a => ({...a}));
-  const unpaid = rs.filter(r => !r.rider_paid);
+  const unpaid = rs.filter(r => !r.rider_paid), allRs = rs;
   const bg = sheet(isNew ? `New ${word}` : p.name, `
     ${isNew ? '' : `<div style="text-align:center;padding:20px 16px 0"><span class="av lg">${esc(initials(p.name))}</span><div style="font-size:28px;font-weight:600;margin-top:10px">${esc(p.name)}</div></div>
       ${tel ? `<div class="call"><a href="tel:${esc(tel)}">${I.phone}Call</a><a href="sms:${esc(tel)}">${I.msg}Message</a></div>` : ''}
@@ -1268,12 +1273,12 @@ function personForm(t, p) {
         <div class="cell"><span class="grow">${isC ? 'Owed to you' : 'You still owe'}</span><span class="money ${owe ? 'orange b' : 'sec'}">${money(owe)}</span></div>
         ${owe ? `<button class="cell center blue" id="p_settle">${isC ? 'Mark All Paid' : 'Mark Everything as Paid'}</button>` : ''}</div>`}
     ${isC && !isNew ? `<div class="hd">Payments and invoices</div><div class="grp" id="p_inv">
-        ${unpaid.length ? unpaid.map(r => `<label class="cell selrow"><input type="checkbox" value="${esc(r.ride_no)}"><span class="grow"><span style="display:block"><b>${esc(r.ride_code || code(r.ride_no))}</b> <span class="sec f13">${esc(fmtDate(r.ride_at))}</span></span><span class="sec f13">${esc(routeText(r))}</span>${r.invoice_id ? '<span class="chips">' + chip('Invoiced') + '</span>' : ''}</span><span class="money">${money(r.price)}</span></label>`).join('')
-          : '<div class="cell sec">No unpaid rides.</div>'}
-        ${unpaid.length ? `<div class="cell"><span class="grow b">Selected</span><span class="money b" id="p_selsum">${money(0)}</span></div>
+        ${allRs.length ? allRs.map(r => `<label class="cell selrow"><input type="checkbox" value="${esc(r.ride_no)}"><span class="grow"><span style="display:block"><b>${esc(r.ride_code || code(r.ride_no))}</b> <span class="sec f13">${esc(fmtDate(r.ride_at))}</span></span><span class="sec f13">${esc(routeText(r))}</span>${r.invoice_id || r.rider_paid ? '<span class="chips">' + (r.invoice_id ? chip('Invoiced') : '') + (r.rider_paid ? chip('Paid', 'ok') : '') + '</span>' : ''}</span><span class="money">${money(r.price)}</span></label>`).join('')
+          : '<div class="cell sec">No rides yet.</div>'}
+        ${allRs.length ? `<div class="cell"><span class="grow b">Selected</span><span class="money b" id="p_selsum">${money(0)}</span></div>
           <button class="cell center blue" id="p_invsel" disabled>Invoice Selected Rides</button>
           <button class="cell center blue" id="p_paysel" disabled>Mark Selected as Paid</button>
-          <button class="cell center blue b" id="p_invall">Invoice All Unpaid Rides (${money(unpaid.reduce((a, r) => a + num(r.price), 0))})</button>` : ''}</div>
+          <button class="cell center blue b" id="p_invall">Invoice All Rides (${allRs.length}, ${money(allRs.reduce((a, r) => a + num(r.price), 0))})</button>` : ''}</div>
       <div id="p_invlist"></div>` : ''}
     ${isC ? `<div class="hd">Addresses</div><div class="grp" id="p_addr"></div><p class="ft">Saved addresses show first when you type an address on a new ride.</p>` : ''}
     <div class="hd">${isNew ? 'Details' : 'Contact'}</div><div class="grp">
@@ -1316,7 +1321,7 @@ function personForm(t, p) {
     bg.querySelectorAll('#p_inv input').forEach(c => c.onchange = () => { const s = sel(); g('p_selsum').textContent = money(s.reduce((a, r) => a + num(r.price), 0)); g('p_invsel').disabled = g('p_paysel').disabled = !s.length; });
     if (g('p_invsel')) g('p_invsel').onclick = () => makeInvoice(p.id, sel());
     if (g('p_paysel')) g('p_paysel').onclick = () => { const s = sel(); actionSheet(`Mark ${s.length} ride${s.length === 1 ? '' : 's'} as paid (${money(s.reduce((a, r) => a + num(r.price), 0))})?`, [{label: 'Mark as Paid', run: async () => { await patchRides(s.map(r => r.ride_no), {rider_paid: true}); personForm(t, S.riders.find(x => x.id === p.id)); toast('Marked as paid'); }}]); };
-    if (g('p_invall')) g('p_invall').onclick = () => makeInvoice(p.id, unpaid);
+    if (g('p_invall')) g('p_invall').onclick = () => makeInvoice(p.id, allRs);
     api.invoices().then(list => {
       const box = g('p_invlist'); if (!box) return;
       if (list == null) { box.innerHTML = '<p class="ft">Invoices can be printed now. Saving them in the invoice list needs the database update.</p>'; return; }
@@ -1333,7 +1338,7 @@ function personForm(t, p) {
     if (isC) row.addresses = addrs;
     if (!isNew) row.id = p.id;
     g('sv').disabled = true;
-    try { const sv = await api.save(t, row); S[t] = await api.list(t); closeSheet(); render(true); toast(sv && sv._skipped ? 'Saved. Addresses need the database update to be kept.' : isNew ? `${word} added` : 'Saved'); } catch (e) { g('sv').disabled = false; fail(e); }
+    try { const sv = await api.save(t, row); S[t] = await api.list(t); closeSheet(); render(true); toast(sv && sv._skipped ? 'Saved. Addresses need the database update to be kept.' : isNew ? `${word} added` : 'Saved'); } catch (e) { fail(e); }
   };
   if (!isNew) g('p_del').onclick = () => ask(`${p.name} will be deleted. Their old rides stay in the list.`, `Delete ${word}`, async () => { await api.del(t, p.id); S[t] = await api.list(t); S.rides = await api.list('rides'); closeSheet(); render(true); toast('Deleted'); });
   if (g('p_settle')) g('p_settle').onclick = () => actionSheet(`Mark all of ${p.name}'s open rides as paid (${money(owe)})?`, [{label: 'Mark as Paid', run: async () => { await api.markAll(col, p.id, isC ? 'rider_paid' : 'driver_settled'); S.rides = await api.list('rides'); closeSheet(); render(true); toast('Marked as paid'); }}]);
@@ -1436,7 +1441,7 @@ function loginForm(p, mode) {
       if (isNew) { const em = g('u_email').value.trim(); if (!em) throw new Error('Enter an email'); id = await api.createUser(em, g('u_pw').value, name); }
       await api.save('profiles', {id, ...flags});
       S.profiles = await api.list('profiles'); if (self) S.me = {...S.me, ...flags}; closeSheet(); render(true); toast(isNew ? 'Login created' : 'Saved');
-    } catch (e) { g('sv').disabled = false; fail(e); }
+    } catch (e) { fail(e); }
   };
   if (!isNew) {
     g('u_setpw').onclick = async () => { try { await api.setPassword(p.id, g('u_npw').value); g('u_npw').value = ''; toast('Password changed'); } catch (e) { fail(e); } };
@@ -1558,7 +1563,7 @@ async function start() {
   catch (e) { fail(e); renderLogin('Could not load your account: ' + (e.message || e)); }
 }
 /* test hook, sample mode only (lets the automated tests read the numbers) */
-if (DEMO) window.__yls = {S, rideMath, render};
+if (DEMO) window.__yls = {S, rideMath, render, api};
 (async () => {
   const tripToken = new URLSearchParams(location.search).get('trip');
   if (tripToken) return renderTrip(tripToken);
