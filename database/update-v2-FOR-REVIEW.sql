@@ -9,8 +9,9 @@
 -- What it adds:
 --  1. Rides: stops, driver %, money the driver paid for the client,
 --     who paid the tolls, invoice link, driver's reported numbers.
---  2. Allows a driver share larger than the price (removes the old rule).
---     A negative price is still blocked.
+--  2. Keeps the existing database rule: a driver share can never be more than
+--     the ride price (driver_share_not_above_price stays enforced; re-added only
+--     if missing, never dropped). A negative price is still blocked.
 --  3. Clients: several saved addresses with nicknames.
 --  4. Invoices table.
 --  5. Driver link page: shows stops, client name and phone, driver name.

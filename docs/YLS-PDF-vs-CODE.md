@@ -2,6 +2,8 @@
 
 Updated December 1, 2026. GitHub `tamburmoshe-ux/shwimmer-app`, branch `v2-not-deployed`.
 
+Follow-up fix: the header comment of the SQL review file wrongly described the share rule as removed. It now says the database rule stays enforced. The change report was also corrected, in both copies.
+
 ## Read this first: what this comparison is based on
 
 **The full PDF text isn't available to me.** It isn't in the project files or the repository. The project history only has a link to it, and you told me not to open external links. So this comparison uses only two sources, and I haven't added requirements of my own:
@@ -54,6 +56,7 @@ The earlier review also flagged two concerns **[R]**:
 | `node figures.mjs` | 18 of 18 passed |
 | `node share-limit.mjs` | 9 of 9 passed, 0 JavaScript errors |
 | `node sql-static.test.mjs /tmp/sql/v2.sql` | 7 of 7 passed. It only reads the file text; no SQL was executed |
+| `node stale-claims.test.mjs <SQL file> <report files>` | Passed. It reads the files as text and flags any wording claiming the share limit was lifted |
 | `node v2.mjs light` / `node v2.mjs dark` | All flows ran, `ERRORS []` |
 | `node lg.mjs demo` / `node inv.mjs` | Logins and invites passed, 0 errors |
 
