@@ -32,7 +32,7 @@ await p.fill('#f_mi', '25'); await p.dispatchEvent('#f_mi', 'input'); await p.fi
 await p.click('#f_pmode [data-v=mile]'); await p.waitForTimeout(150);
 check('By mile: 25 mi × $4 = $100, no airport extra', (await p.inputValue('#f_price')) === '100' && /25 mi × \$4/.test(await p.textContent('#f_q')) && !/airport|minimum/i.test(await p.textContent('#f_q')), (await p.inputValue('#f_price')) + ' | ' + (await p.textContent('#f_q .sec')));
 await p.click('#f_pmode [data-v=hour]'); await p.waitForTimeout(150);
-check('By hour: 1h20 rounds to 1.5 h × $90 = $135', (await p.inputValue('#f_price')) === '135' && /1\.5 h × \$90/.test(await p.textContent('#f_q')), (await p.inputValue('#f_price')) + ' | ' + (await p.textContent('#f_q .sec')));
+check('By hour: charged to the minute, 1 h 20 min at $90/hr = $120', (await p.inputValue('#f_price')) === '120' && /1 h 20 min at \$90\/hr/.test(await p.textContent('#f_q')), (await p.inputValue('#f_price')) + ' | ' + (await p.textContent('#f_q .sec')));
 await shot('2form-hour');
 await p.fill('#f_price', '150'); await p.dispatchEvent('#f_price', 'input'); await p.click('#f_pmode [data-v=mile]'); await p.waitForTimeout(150);
 check('price stays editable (typed price kept when switching)', (await p.inputValue('#f_price')) === '150', await p.inputValue('#f_price'));

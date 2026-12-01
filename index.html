@@ -389,7 +389,7 @@ function supaApi() {
       let res = await go(r);
       if (res.error && t === 'riders' && /active/.test(res.error.message || '')) { delete r.active; res = await go(r); }
       /* columns that only exist after the database update: retry without them, and say what was skipped */
-      const later = {rides: ['driver_instructions', 'stops', 'driver_expenses', 'tolls_paid_by', 'driver_percent', 'invoice_id'], riders: ['addresses']}[t] || [];
+      const later = {rides: ['driver_instructions', 'stops', 'driver_expenses', 'tolls_paid_by', 'driver_percent', 'invoice_id'], riders: ['addresses'], drivers: ['pay_type', 'pay_value']}[t] || [];
       const skipped = [];
       for (let i = 0; res.error && i < later.length; i++) {
         const col = later.find(c => c in r && new RegExp(c).test(res.error.message || ''));
@@ -445,7 +445,7 @@ function demoApi() {
       {id: 'me', full_name: 'Moshe (you)', email: 'you@example.com', is_owner: true, is_admin: true, can_add_logins: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: true},
       {id: 'p2', full_name: 'Dispatcher Dana', email: 'dana@example.com', is_admin: false, can_add_logins: true, see_rides: true, see_drivers: true, see_riders: true, see_reports: false}
     ],
-    drivers: [['David Cohen', '(347) 555-0141'], ['Yossi Levi', '(718) 555-0199'], ['Marcus Reed', '(917) 555-0123'], ['Ahmed Khan', '(646) 555-0177']].map(([name, phone]) => ({id: uid(), name, phone, notes: '', active: true})),
+    drivers: [['David Cohen', '(347) 555-0141'], ['Yossi Levi', '(718) 555-0199', 'percent', 75], ['Marcus Reed', '(917) 555-0123', 'amount', 60], ['Ahmed Khan', '(646) 555-0177']].map(([name, phone, pay_type, pay_value]) => ({id: uid(), name, phone, notes: '', active: true, pay_type: pay_type || 'percent', pay_value: pay_value ?? null})),
     riders: [['Sarah Goldberg', '(212) 555-0110'], ['Mr. Weiss', '(845) 555-0162'], ['Rachel Adler', '(917) 555-0188'], ['Brian Murphy', '(201) 555-0134'], ['Lisa Chen', '(718) 555-0156'], ['Avi Friedman', '(347) 555-0191']].map(([name, phone]) => ({id: uid(), name, phone, notes: '', active: true, addresses: []})),
     rides: [], invoices: []
   };
@@ -583,10 +583,15 @@ const Maps = {
 };
 /* Suggested price: by mile or by hour, nothing else. Hours are rounded up to the next quarter hour. */
 function hourRate(s) { return s.per_hour != null ? num(s.per_hour) : Math.round(num(s.per_minute) * 60 * 100) / 100; }
-const billHours = minutes => Math.ceil(num(minutes) / 15) / 4;
-function quote(s, mode, miles, minutes) {
-  return Math.round(mode === 'hour' ? hourRate(s) * billHours(minutes) : num(s.per_mile) * num(miles));
+function quote(s, mode, miles, minutes) {   /* by hour: charged to the minute (1 h 10 min = 1 hour + 10/60 of the hour rate) */
+  return Math.round(mode === 'hour' ? hourRate(s) * num(minutes) / 60 : num(s.per_mile) * num(miles));
 }
+/* each driver's own pay rule: a % of the price, or a fixed amount per ride. No rule = the default % in Settings. */
+function driverPay(d, s) {
+  if (d && d.pay_type === 'amount' && d.pay_value != null) return {type: 'amount', value: num(d.pay_value)};
+  return {type: 'percent', value: d && d.pay_type === 'percent' && d.pay_value != null ? num(d.pay_value) : num(s.driver_percent)};
+}
+const payText = (d, s) => { const p = driverPay(d, s); return p.type === 'amount' ? money(p.value) + ' per ride' : r2(p.value) + '% of the price' + (d && d.pay_value != null ? '' : ' (default)'); };
 
 /* ---------------- APPEARANCE ---------------- */
 const LOOKS = {auto: 'Automatic', light: 'Light', dark: 'Dark'};
@@ -773,7 +778,7 @@ function rideRow(r) {
       <div class="r2${!short(r.pickup) && !short(r.dropoff) ? ' sec' : ''}">${esc(routeText(r))}</div>
       <div class="r3">${esc(riderName(r.rider_id))} · ${esc(driverName(r.driver_id))}</div>
       ${st ? `<div class="st">${st}</div>` : ''}</div>
-    <div class="rr"><b class="money">${money(r.price)}</b><span class="money ${keep < 0 ? 'red' : 'green'} f15">${keep < 0 ? '' : '+'}${money(keep)}</span>${!r.rider_paid ? `<button class="paid-btn" data-act="markpaid" data-id="${esc(r.ride_no)}" aria-label="Mark ${esc(r.ride_code || code(r.ride_no))} as paid">Mark paid</button>` : ''}</div>${chev}</div>`;
+    <div class="rr"><b class="money">${money(r.price)}</b><span class="money ${keep < 0 ? 'red' : 'green'} f15">${keep < 0 ? '' : '+'}${money(keep)}</span>${!r.rider_paid || (r.driver_id && !r.driver_settled) ? `<button class="paid-btn" data-act="markpaid" data-id="${esc(r.ride_no)}" aria-label="Mark ${esc(r.ride_code || code(r.ride_no))} as paid">Mark paid</button>` : ''}</div>${chev}</div>`;
 }
 function viewRides(m) {
   const q = S.q.toLowerCase();
@@ -1214,7 +1219,7 @@ function rideForm(r, pre) {
     if (need) box.innerHTML = seg + '<div class="cell sec f15">Enter the pickup and drop-off to get a suggested price.</div>';
     else {
       const total = quote(S.settings, pmode, mi, mn); st.sug = total;
-      const how = pmode === 'mile' ? `${num(mi)} mi × ${money(S.settings.per_mile)}` : `${billHours(mn)} h × ${money(hourRate(S.settings))}`;
+      const how = pmode === 'mile' ? `${num(mi)} mi × ${money(S.settings.per_mile)}` : `${hm(mn)} at ${money(hourRate(S.settings))}/hr`;
       box.innerHTML = seg + `<div class="cell"><span class="grow"><span style="display:block">Suggested price</span><span class="sec f13">${esc(how)}</span></span><span class="money b" style="font-size:22px">${money(total)}</span></div><button type="button" class="cell center blue" id="f_use">Use ${money(total)}</button>`;
       g('f_use').onclick = () => { g('f_price').value = total; priceTouched = true; update(); toast('Price set to ' + money(total)); };
       if (!priceTouched) { g('f_price').value = total; update(); }
@@ -1240,6 +1245,9 @@ function rideForm(r, pre) {
   };
   g('f_price').oninput = () => { priceTouched = true; update(); };
   g('f_exp').oninput = () => update();
+  /* the driver's own pay rule fills in the share; it stays editable on the ride */
+  const applyPay = () => { const d = S.drivers.find(x => x.id === st.driver), rule = driverPay(d, S.settings);
+    if (rule.type === 'amount') { g('f_share').value = rule.value; lock = 'share'; } else { g('f_pct').value = r2(rule.value); lock = 'pct'; } };
   g('f_pct').oninput = () => { lock = 'pct'; update(); };
   g('f_share').oninput = () => { lock = 'share'; update(); };
 
@@ -1253,10 +1261,11 @@ function rideForm(r, pre) {
     st.rider = id; drawRider();
     if (isNew && !pre && !g('f_from').value.trim()) { const lp = lastPickup(); if (lp) { g('f_from').value = lp; estimate(); toast('Pickup set to the last address used'); } }
   });
-  g('f_drv').onclick = () => picker('Driven By', S.drivers.filter(d => d.active !== false || d.id === st.driver), st.driver, {noun: 'driver', me: true}, id => { st.driver = id; g('f_pct').value = r2(num(S.settings.driver_percent)); lock = 'pct'; drawDriver(); update(); });
+  g('f_drv').onclick = () => picker('Driven By', S.drivers.filter(d => d.active !== false || d.id === st.driver), st.driver, {noun: 'driver', me: true}, id => { st.driver = id; applyPay(); drawDriver(); update(); });
   const drawAt = () => { const v = g('f_at').value; g('f_atv').textContent = v ? new Date(v).toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'Choose'; };
   g('f_at').addEventListener('click', () => { try { g('f_at').showPicker(); } catch (e) {} });
   g('f_at').onchange = () => { drawAt(); estimate(); };
+  if (isNew && st.driver && src.driver_share == null) applyPay();
   drawRoute(); drawRider(); drawDriver(); drawAt(); update(); showQuote();
 
   /* ---- Review, then Save ---- */
@@ -1323,17 +1332,29 @@ function personForm(t, p) {
   const waNum = (() => { const d = tel.replace(/\D/g, ''); return d.length === 10 ? '1' + d : d; })();
   const navRow = (id, icon, title, sub, extra = '') => `<button type="button" class="cell ico-row" id="${id}"><span class="ic">${icon}</span><span class="grow"><span style="display:block">${title}</span>${sub ? `<span class="sec f13">${sub}</span>` : ''}</span>${extra}${chev}</button>`;
   const addrSub = () => addrs.length ? esc(addrs.map(a => a.label || a.address).join(', ')) : 'None yet';
+  const pay0 = driverPay(p, S.settings);
+  const payFields = () => `<div class="hd">Pay rate</div><div class="seg" id="p_ptype"><button type="button" data-v="percent" class="${pay0.type === 'percent' ? 'on' : ''}">Percent</button><button type="button" data-v="amount" class="${pay0.type === 'amount' ? 'on' : ''}">Fixed amount</button></div>
+    <div class="grp" style="margin-top:8px"><label class="fr"><span id="p_plabel">${pay0.type === 'amount' ? 'Per ride' : 'Driver gets'}</span><span class="pre" id="p_ppre"${pay0.type === 'amount' ? '' : ' hidden'}>$</span><input id="p_pval" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(r2(pay0.value))}" style="flex:0 0 80px;margin-left:auto;text-align:right"><span class="pre" id="p_ppct" style="margin-left:2px"${pay0.type === 'amount' ? ' hidden' : ''}>%</span></label></div>
+    <p class="ft">Fills in the driver's pay on each new ride. You can still change it on any ride.</p>`;
+  const wirePay = root => { const q = id => root.querySelector('#' + id); if (!q('p_ptype')) return;
+    q('p_ptype').querySelectorAll('button').forEach(b => b.onclick = () => { q('p_ptype').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); const amt = b.dataset.v === 'amount';
+      q('p_plabel').textContent = amt ? 'Per ride' : 'Driver gets'; q('p_ppre').hidden = !amt; q('p_ppct').hidden = amt; q('p_pval').value = amt ? '' : r2(num(S.settings.driver_percent)); q('p_pval').focus(); }); };
+  const readPay = root => { const q = id => root.querySelector('#' + id); if (!q('p_ptype')) return {};
+    const type = q('p_ptype').querySelector('.on').dataset.v, v = q('p_pval').value;
+    return {pay_type: type, pay_value: v === '' ? null : type === 'percent' ? Math.min(100, num(v)) : num(v)}; };
   const fields = () => `<div class="hd">${isNew ? 'Details' : 'Contact details'}</div><div class="grp">
       <label class="fr"><span>Name</span><input id="p_name" value="${esc(p.name)}" placeholder="Required"></label>
       <label class="fr"><span>Phone</span><input id="p_phone" inputmode="tel" value="${esc(p.phone || '')}" placeholder="Optional"></label>
       ${tg('p_active', 'Active', p.active !== false)}</div>
     <p class="ft">Inactive ${isC ? 'clients' : 'drivers'} are hidden when you add a ride. Their old rides stay.</p>
+    ${isC ? '' : payFields()}
     <div class="hd">Notes</div><div class="grp"><label class="fr"><textarea id="p_notes" placeholder="${isC ? 'Preferences, anything' : 'Car, preferences, anything'}">${esc(p.notes || '')}</textarea></label></div>`;
   const bg = sheet(isNew ? `New ${word}` : p.name, isNew ? `${fields()}
     ${isC ? `<div class="hd">Saved addresses</div><div class="grp" id="p_addr"></div><p class="ft">Saved with the client when you tap Add.</p>` : ''}` : `
     <div class="ph-head"><span class="av lg">${esc(initials(p.name))}</span><div class="ph-name">${esc(p.name)}</div>${tel ? `<div class="sec f15">${esc(p.phone)}</div>` : ''}${p.active === false ? `<div class="chips" style="justify-content:center">${chip('Inactive', 'warn')}</div>` : ''}</div>
       ${tel ? `<div class="call"><a href="tel:${esc(tel)}">${I.phone}Call</a><a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener">${I.wa}WhatsApp</a><a href="sms:${esc(tel)}">${I.msg}Text</a></div>` : ''}
-      <div class="hd">${isC ? 'Billing' : 'Pay'}</div><div class="grp">
+      <div class="hd">${isC ? 'Billing' : 'Payment and billing'}</div><div class="grp">
+        ${isC ? '' : navRow('p_pay', I.dollar, 'Pay Rate', esc(payText(p, S.settings)))}
         <div class="cell"><span class="grow">${isC ? 'Owed to you' : 'You still owe'}</span><span class="money ${owe ? 'orange b' : 'sec'}">${money(owe)}</span></div>
         <div class="cell"><span class="grow">${isC ? 'Spent in total' : 'Earned in total'}</span><span class="money sec">${money(total)}</span></div>
         ${isC ? navRow('p_billing', I.doc, 'Payments and Invoices', `${unpaid.length} unpaid · ${rs.filter(r => !r.invoice_id).length} not invoiced yet`) : ''}
@@ -1374,6 +1395,16 @@ function personForm(t, p) {
     setTimeout(() => (i != null ? ai : q('a_label')).focus(), 50);
   };
   if (g('p_addr')) addrList(g('p_addr'));
+  if (isNew) wirePay(bg);
+  if (g('p_pay')) g('p_pay').onclick = () => {
+    const L = layer('Pay Rate', 'Back', payFields(), 'Done'); wirePay(L.el);
+    L.el.querySelector('[data-ok]').onclick = async () => {
+      const pay = readPay(L.el);
+      try { const sv = await api.save(t, {id: p.id, name: p.name, ...pay}); const i = S[t].findIndex(x => x.id === p.id); if (i >= 0) S[t][i] = {...S[t][i], ...pay}; Object.assign(p, pay);
+        g('p_pay').querySelector('.sec').textContent = payText(p, S.settings); L.close();
+        toast(sv && sv._skipped ? 'Not saved: the pay rate needs the database update (update-v3.sql)' : 'Pay rate saved'); } catch (e) { fail(e); }
+    };
+  };
   if (g('p_addrs')) g('p_addrs').onclick = () => { const L = layer('Saved Addresses', 'Back', `<div class="hd">Addresses</div><div class="grp" id="la_list"></div><p class="ft">Saved addresses show first when you start a new ride for ${esc(p.name)}. Type the nickname (like "Home") or part of the address.</p>`); addrList(L.el.querySelector('#la_list')); };
 
   /* ride history */
@@ -1421,14 +1452,16 @@ function personForm(t, p) {
     const name = q('p_name').value.trim(); if (!name) return toast('Enter a name');
     const row = {name, phone: q('p_phone').value.trim(), notes: q('p_notes').value.trim(), active: q('p_active').checked};
     if (isC) row.addresses = addrs;
+    else Object.assign(row, readPay(root));
     if (!isNew) row.id = p.id;
-    try { const sv = await api.save(t, row); S[t] = await api.list(t); if (done) done(); toast(sv && sv._skipped ? 'Saved. Addresses need the database update to be kept.' : isNew ? `${word} added` : 'Saved'); } catch (e) { fail(e); }
+    try { const sv = await api.save(t, row); S[t] = await api.list(t); if (done) done(); toast(sv && sv._skipped ? (isC ? 'Saved. Addresses need the database update to be kept.' : 'Saved. The pay rate needs the database update (update-v3.sql) to be kept.') : isNew ? `${word} added` : 'Saved'); } catch (e) { fail(e); }
   };
   const del = () => ask(`${p.name} will be deleted. Their old rides stay in the list.`, `Delete ${word}`, async () => { await api.del(t, p.id); S[t] = await api.list(t); S.rides = await api.list('rides'); closeSheet(); render(true); toast('Deleted'); });
   const editContact = () => {
     const L = layer('Edit ' + word, 'Back', `${fields()}<div class="grp danger-zone"><button class="cell center red" id="p_del">Delete ${word}</button></div>`, 'Save');
     L.el.querySelector('[data-ok]').onclick = () => saveFrom(L.el, () => { L.close(); render(true); personForm(t, S[t].find(x => x.id === p.id)); });
     L.el.querySelector('#p_del').onclick = () => { L.close(); afterNav(del); };
+    wirePay(L.el);
   };
   if (isNew) g('sv').onclick = () => { g('sv').disabled = true; saveFrom(bg, () => { closeSheet(); render(true); }).finally(() => { if (g('sv')) g('sv').disabled = false; }); };
   else g('sv').onclick = () => actionSheet(p.name, [{label: 'Edit Contact', run: () => afterNav(editContact)}, {label: `Delete ${word}`, danger: true, run: () => afterNav(del)}]);
@@ -1562,7 +1595,13 @@ document.addEventListener('click', async e => {
   else if (a === 'filter') { S.filter = el.dataset.k; render(true); }
   else if (a === 'newride') rideForm();
   else if (a === 'ride') rideView(S.rides.find(r => String(r.ride_no) === el.dataset.id));
-  else if (a === 'markpaid') { e.stopPropagation(); const r = S.rides.find(x => String(x.ride_no) === el.dataset.id); if (r) actionSheet(`Mark ${r.ride_code || code(r.ride_no)} as paid by ${riderName(r.rider_id)} (${money(r.price)})?`, [{label: 'Mark as Paid', run: async () => { await patchRides([r.ride_no], {rider_paid: true}); if ($('#sheet') && el.closest('#sheet')) { const c = S.riders.find(x => x.id === r.rider_id); if (c) personForm('riders', c); } toast('Marked as paid'); }}]); }
+  else if (a === 'markpaid') { e.stopPropagation(); const r = S.rides.find(x => String(x.ride_no) === el.dataset.id); if (!r) return;
+    const cOwes = !r.rider_paid, dOwed = !!r.driver_id && !r.driver_settled, refresh = () => { if ($('#sheet') && el.closest('#sheet')) { const c = S.riders.find(x => x.id === r.rider_id); if (c) personForm('riders', c); } };
+    const mark = (patch, msg) => async () => { await patchRides([r.ride_no], patch); refresh(); toast(msg); };
+    actionSheet(`${r.ride_code || code(r.ride_no)} · ${riderName(r.rider_id)}`, [
+      ...(cOwes ? [{label: `Mark Client as Paid (${money(r.price)})`, run: mark({rider_paid: true}, 'Client marked as paid')}] : []),
+      ...(dOwed ? [{label: `Mark Driver as Paid (${money(rideMath(r).driverGets)})`, run: mark({driver_settled: true}, 'Driver marked as paid')}] : []),
+      ...(cOwes && dOwed ? [{label: 'Mark Both as Paid', run: mark({rider_paid: true, driver_settled: true}, 'Client and driver marked as paid')}] : [])]); }
   else if (a === 'profile') { const prev = S.tab; S.prevTab = prev; S.tab = 'settings'; S.sub = null; S.q = ''; render(); top0(); pushNav(() => { S.tab = prev; S.sub = null; render(); top0(); }); }
   else if (a === 'xls') { const k = el.dataset.k; exportExcel(k === 'all' ? S.rides : S.rides.filter(r => monthKey(r.ride_at) === S.repMonth), k === 'all' ? 'all' : S.repMonth); }
   else if (a === 'newperson') personForm(el.dataset.t);
@@ -1580,9 +1619,9 @@ document.addEventListener('click', async e => {
     try { await api.saveSettings(s); S.settings = {...S.settings, ...s}; toast('Prices saved'); }
     catch (x) {
       if (!/per_hour/.test(x.message || '')) return fail(x);
-      /* the per_hour column is added by database/update-v3-hourly.sql; until it is run, save the rest */
+      /* the per_hour column is added by database/update-v3.sql; until it is run, save the rest */
       const {per_hour, ...rest} = s;
-      try { await api.saveSettings(rest); S.settings = {...S.settings, ...rest}; toast('Mile rate and driver % saved. The hour rate needs the database update (update-v3-hourly.sql) first.'); } catch (y) { fail(y); }
+      try { await api.saveSettings(rest); S.settings = {...S.settings, ...rest}; toast('Mile rate and driver % saved. The hour rate needs the database update (update-v3.sql) first.'); } catch (y) { fail(y); }
     }
   }
 });
