@@ -544,6 +544,21 @@ const Maps = {
     const miles = 4 + h % 38; const hr = new Date(when).getHours(); const traffic = hr >= 15 && hr <= 19 ? 2.3 : 1.7;
     return {miles, minutes: Math.round(miles * traffic + 4)};
   },
+  /* real driving route with traffic, through every stop (Google Routes API). Needs GOOGLE_KEY. */
+  async routeAll(points, when) {
+    const loc = t => ({address: t});
+    const body = {origin: loc(points[0]), destination: loc(points[points.length - 1]), intermediates: points.slice(1, -1).map(loc), travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE', units: 'IMPERIAL'};
+    if (new Date(when) > new Date(Date.now() + 5 * 60000)) body.departureTime = new Date(when).toISOString();
+    const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': C.GOOGLE_KEY, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration'}, body: JSON.stringify(body)});
+    const j = await r.json(); if (j.error) throw new Error(j.error.message);
+    const rt = (j.routes || [])[0]; if (!rt) throw new Error('No driving route found between those addresses');
+    return {miles: Math.round(rt.distanceMeters / 1609.34 * 10) / 10, minutes: Math.ceil(parseInt(rt.duration) / 60), demo: false};
+  },
+  /* with a key: Google's route; without one (or if Google fails): the demo estimate */
+  async estimateLive(points, when) {
+    if (!C.GOOGLE_KEY) return this.estimate(points, when);
+    try { return await this.routeAll(points, when); } catch (e) { return {...this.estimate(points, when), error: e.message}; }
+  },
   /* points: [pickup, ...stops, drop-off] as text */
   estimate(points, when) {
     let miles = 0, minutes = 0;
@@ -1092,7 +1107,7 @@ function rideForm(r, pre) {
       <label class="fr"><span>Miles</span><input id="f_mi" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${esc(src.miles ?? '')}"></label>
       <div class="fr"><span>Travel time</span><span class="hmbox"><input id="f_h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${mins0 != null ? Math.floor(mins0 / 60) : ''}" aria-label="Hours"><span class="sec">h</span><input id="f_m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" value="${mins0 != null ? mins0 % 60 : ''}" aria-label="Minutes"><span class="sec">min</span></span></div>
       <div id="f_q"></div></div>
-    <p class="ft" id="f_estnote">${C.GOOGLE_KEY ? '' : 'Demo estimate: not real Google Maps or traffic data yet. You can change the miles and time.'}</p>
+    <p class="ft" id="f_estnote">${C.GOOGLE_KEY ? 'Miles and time from Google Maps with traffic. You can change them.' : 'Demo estimate: not real Google Maps or traffic data yet. You can change the miles and time.'}</p>
     <div class="hd">Price</div><div class="grp">
       <label class="fr"><span class="b">Price</span><span class="pre">$</span><input id="f_price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.price)}" style="flex:0 1 120px;font-weight:600"></label>
       <label class="fr"><span>Tolls</span><span class="pre">$</span><input id="f_tolls" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.tolls || '')}" style="flex:0 1 120px"></label>
@@ -1153,11 +1168,15 @@ function rideForm(r, pre) {
 
   /* ---- distance, time, suggested price ---- */
   const minutes = () => g('f_h').value === '' && g('f_m').value === '' ? null : Math.round(num(g('f_h').value) * 60 + num(g('f_m').value));
-  const estimate = () => {
+  let estN = 0;
+  const estimate = async () => {
     const p = pts(); if (!p[0] || !p[p.length - 1]) return showQuote();
     if (!distTouched) {
-      const e = Maps.estimate(p.filter(Boolean), g('f_at').value || new Date());
+      const n = ++estN, key = p.filter(Boolean).join('|');
+      const e = await Maps.estimateLive(p.filter(Boolean), g('f_at').value || new Date());
+      if (n !== estN || distTouched || key !== pts().filter(Boolean).join('|')) return;   /* a newer request or a manual edit wins */
       g('f_mi').value = e.miles; g('f_h').value = Math.floor(e.minutes / 60); g('f_m').value = e.minutes % 60;
+      if (e.error) toast('Google route failed, showing an estimate: ' + e.error);
     }
     showQuote();
   };
