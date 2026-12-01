@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Shwimmer">
+<title>Shwimmer Rides</title>
+<script>
+/* ====== SETTINGS: fill these in to use the real database and Google ======
+   SUPABASE_URL  : Supabase > Project Settings > API > Project URL
+   SUPABASE_KEY  : the "anon" / "publishable" key (NOT the secret / service_role key)
+   GOOGLE_KEY    : the Google Maps API key
+   Leave them empty to try the app with sample data. */
+window.CONFIG = { SUPABASE_URL: 'https://ucbqjokzvtihcywqgdkb.supabase.co', SUPABASE_KEY: 'sb_publishable_Udiuz3bQwj0z3oxhwz5hZQ_qhhfyenV', GOOGLE_KEY: '' };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+/* VOICE: quiet and exact, like the iPhone's own Settings and Wallet apps
+   IDEA: an iOS inset-grouped ledger: every ride a row, every person a contact card
+   PICTURE: the ride list itself, with the split of each fare in the right column
+   COLOUR and TYPE: iOS system colours (grouped grey, system blue, system green for your money); SF Pro via the system font
+   LAYOUT: large title, translucent nav and tab bars, grouped lists, modal sheets with Cancel and Save */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f2f2f7,#000);--cell:light-dark(#fff,#1c1c1e);--cell2:light-dark(#fff,#2c2c2e);
+ --label:light-dark(#000,#fff);--sec:light-dark(#3c3c4399,#ebebf599);--ter:light-dark(#3c3c434d,#ebebf54d);
+ --sep:light-dark(#3c3c434a,#5458588c);--fill:light-dark(#7676801f,#7676803d);
+ --blue:light-dark(#111,#f2f2f2);--ink-ic:light-dark(#1c1c1e,#3a3a3c);--green:light-dark(#248a3d,#30d158);--orange:light-dark(#c93400,#ff9f0a);--red:light-dark(#ff3b30,#ff453a);
+ --bar:light-dark(#f9f9f9cc,#1d1d1dcc);--drv:light-dark(#c7c7cc,#48484a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--label);font:17px/1.29 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+.app{max-width:600px;margin:0 auto;min-height:100dvh;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+.nav{position:sticky;top:0;z-index:5;height:calc(44px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0;display:grid;grid-template-columns:88px 1fr 88px;align-items:center;background:var(--bg);transition:background .2s}
+.nav.sc{background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 .5px 0 var(--sep)}
+.nt{text-align:center;font-weight:600;opacity:0;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav.sc .nt{opacity:1}
+.nb{border:0;background:none;color:var(--blue);height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;font-size:17px}
+.nb svg{width:26px;height:26px}.nb.r{justify-self:end}.nb.l{justify-self:start}
+.lt{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.01em;margin:0;padding:0 16px 8px}
+main{padding:0 0 24px}
+.demo{background:var(--orange);color:#fff;font-size:13px;font-weight:600;text-align:center;padding:calc(4px + env(safe-area-inset-top)) 8px 4px}
+.demo+.app .nav{top:0}
+.hd{font-size:13px;color:var(--sec);padding:20px 32px 7px;text-transform:none}
+.ft{font-size:13px;color:var(--sec);padding:7px 32px 0}
+.grp{background:var(--cell);border-radius:10px;margin:0 16px}
+.grp+.grp{margin-top:20px}
+.cell{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:11px 16px;background:none;border:0;text-align:left;position:relative;color:var(--label)}
+.cell+.cell:before,.fr+.fr:before,.fr+.cell:before,.cell+.fr:before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.cell.av-row+.cell.av-row:before{left:68px}
+button.cell:active,.cell.tap:active{background:var(--fill)}
+.grp>:first-child{border-radius:10px 10px 0 0}.grp>:last-child{border-radius:0 0 10px 10px}.grp>:only-child{border-radius:10px}
+.chev{flex:none;width:8px;height:14px;color:var(--ter)}
+.grow{flex:1}.sec{color:var(--sec)}.f15{font-size:15px}.f13{font-size:13px}.b{font-weight:600}
+.money{white-space:nowrap;font-variant-numeric:tabular-nums}
+.green{color:var(--green)}.orange{color:var(--orange)}.red{color:var(--red)}.blue{color:var(--blue)}
+.center{justify-content:center;text-align:center}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;margin:4px 16px 0;height:32px}
+.seg button{flex:1;border:0;background:none;border-radius:7px;font-size:13px;font-weight:500;padding:0 4px;white-space:nowrap}
+.seg button.on{background:var(--cell2);font-weight:600;box-shadow:0 3px 8px #0000001f,0 3px 1px #0000000a}
+.sf{display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:10px;height:36px;margin:10px 16px 0;padding:0 8px;color:var(--sec)}
+.sf svg{width:16px;height:16px;flex:none}
+.sf input{flex:1;border:0;background:none;height:36px;font-size:17px;outline:none;color:var(--label)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px}
+.stats div{padding:10px 14px}.stats div+div{border-left:.5px solid var(--sep)}
+.stats span{display:block;font-size:13px;color:var(--sec)}.stats b{display:block;font-size:20px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ride{align-items:flex-start;padding:11px 16px}
+.ride .rl{flex:1}
+.ride .r1{display:flex;gap:6px;font-size:15px;color:var(--sec)}
+.ride .r1 b{color:var(--label);font-weight:600}
+.ride .r2{margin:2px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ride .r3{font-size:15px;color:var(--sec)}
+.ride .rr{text-align:right;display:flex;flex-direction:column;gap:2px;align-items:flex-end}
+.ride .rr b{font-weight:600;font-variant-numeric:tabular-nums}
+.ride .chev{align-self:center}
+.st{display:flex;gap:10px;margin-top:5px;font-size:13px;flex-wrap:wrap}
+.st span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.st span:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:600;color:#fff;background:linear-gradient(#a5abb8,#858994)}
+.av.lg{width:84px;height:84px;font-size:34px;margin:0 auto}
+.idx{font-size:15px;font-weight:600;padding:14px 32px 6px;color:var(--sec)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -.5px 0 var(--sep);padding-bottom:env(safe-area-inset-bottom)}
+.tabs div{max-width:600px;margin:0 auto;display:flex}
+.tabs button{flex:1;border:0;background:none;height:50px;padding-top:4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:500;color:#999}
+.tabs svg{width:26px;height:26px}
+.tabs button.on{color:var(--blue)}
+.sheet-bg{position:fixed;inset:0;z-index:20;background:#00000066;display:flex;align-items:flex-end;justify-content:center;animation:fade .25s}
+.sheet{background:var(--bg);width:100%;max-width:600px;height:calc(100dvh - 12px - env(safe-area-inset-top));overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:12px 12px 0 0;padding-bottom:calc(30px + env(safe-area-inset-bottom));animation:up .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(100%)}}@keyframes fade{from{background:#0000}}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet-bg,.as{animation:none}}
+.sh{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:96px 1fr 96px;align-items:center;height:56px;padding:0 8px;background:var(--bar);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 .5px 0 var(--sep)}
+.sh b{text-align:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh .nb.r{font-weight:600}.nb:disabled{color:var(--ter)}
+.fr{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 16px;position:relative}
+.fr>span:first-child{flex:none;min-width:96px}
+.fr input,.fr select{flex:1;height:44px;border:0;background:none;text-align:right;font-size:17px;outline:none;color:var(--label);-webkit-appearance:none;appearance:none}
+.fr select{text-align-last:right;color:var(--sec);padding-right:2px}
+.fr input::placeholder,.fr textarea::placeholder{color:var(--ter)}
+.fr input.left{text-align:left}
+.fr textarea{flex:1;border:0;background:none;min-height:88px;padding:11px 0;resize:vertical;outline:none;font-size:17px}
+.fr .pre{color:var(--sec);margin-left:auto}.fr .pre+input{text-align:left;flex:0 0 96px!important;padding-left:4px}.fr input+.pre{margin-left:4px!important}.fr input[style*='60px']{margin-left:auto}
+.stats>div{border-radius:0!important}
+.fr:focus-within{background:light-dark(#0000000a,#ffffff0d)}
+.sug{position:relative}
+.sug ul{position:absolute;left:8px;right:8px;top:100%;z-index:6;list-style:none;margin:2px 0 0;padding:0;background:var(--cell2);border-radius:12px;box-shadow:0 10px 40px #0000003a,0 0 0 .5px var(--sep);overflow:hidden}
+.sug li{padding:12px 16px;cursor:pointer;font-size:15px;display:flex;gap:10px;align-items:flex-start}
+.sug li+li{border-top:.5px solid var(--sep)}
+.sug li svg{flex:none;width:18px;height:18px;color:var(--red);margin-top:1px}
+.sug li.act,.sug li:hover{background:var(--fill)}
+.pseg{margin:0;flex:1}
+.tg{position:relative;width:51px;height:31px;flex:none}
+.tg input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.tg i{position:absolute;inset:0;border-radius:99px;background:light-dark(#e9e9eb,#39393d);transition:.25s;pointer-events:none}
+.tg i:after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px #00000026,0 3px 1px #0000000f;transition:.25s}
+.tg input:checked+i{background:#34c759}.tg input:checked+i:after{left:22px}
+.tg input:focus-visible+i{outline:2px solid var(--blue);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.hero{padding:16px;text-align:left}
+.hero .n{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.bars{padding:8px 16px 14px}
+.bars .r{display:grid;grid-template-columns:36px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:8px 0;font-size:13px}
+.bars .t{display:flex;height:16px;border-radius:4px;overflow:hidden}
+.bars .t i{background:var(--drv)}.bars .t u{background:#34c759}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--sec);padding:12px 16px 0}.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.toast{position:fixed;left:50%;top:calc(54px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;background:var(--cell2);color:var(--label);padding:12px 18px;border-radius:24px;font-size:15px;font-weight:600;max-width:90vw;box-shadow:0 8px 30px #00000026;animation:drop .3s}
+@keyframes drop{from{transform:translate(-50%,-20px);opacity:0}}
+.as{position:fixed;inset:0;z-index:30;background:#00000066;display:flex;flex-direction:column;justify-content:flex-end;padding:0 8px calc(8px + env(safe-area-inset-bottom));animation:fade .2s}
+.as .grp{margin:0 auto 8px;width:100%;max-width:560px;background:light-dark(#ffffffeb,#2c2c2eeb);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:14px}
+.as .msg{padding:14px 16px;font-size:13px;color:var(--sec);text-align:center}
+.as button{display:block;width:100%;height:57px;border:0;background:none;font-size:20px;color:var(--blue);border-top:.5px solid var(--sep)}
+.as .grp>button:first-child{border-top:0}
+.as .dz{color:var(--red)}.as .cx{font-weight:600}
+.login{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:24px 0 calc(24px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto}
+.icon{width:76px;height:76px;border-radius:17px;background:linear-gradient(160deg,#2b2f36,#0c0d10);display:grid;place-items:center;margin:0 auto 18px;box-shadow:0 6px 18px #0003}
+.big-btn{display:block;width:calc(100% - 32px);margin:20px 16px 0;height:50px;border:0;border-radius:12px;background:var(--blue);color:light-dark(#fff,#000);font-size:17px;font-weight:600}
+.big-btn:disabled{opacity:.6}
+.empty{text-align:center;padding:48px 32px;color:var(--sec)}
+.empty b{display:block;color:var(--label);font-size:20px;margin-bottom:4px}
+.call{display:flex;justify-content:center;gap:10px;margin:14px 16px 0}
+.call a{flex:0 1 110px;background:var(--cell);border-radius:10px;padding:8px;text-align:center;color:var(--blue);text-decoration:none;font-size:12px}
+.call svg{display:block;margin:0 auto 2px;width:22px;height:22px}
+
+.ic{flex:none;width:29px;height:29px;border-radius:7px;display:grid;place-items:center;color:#fff}
+.ic svg{width:18px;height:18px}
+.ic.lg{width:50px;height:50px;border-radius:14px}.ic.lg svg{width:26px;height:26px}
+.cell.ico-row{gap:14px}
+.cell.ico-row+.cell.ico-row:before{left:59px}
+.prof{padding:14px 16px}.prof .av{width:60px;height:60px;font-size:24px}
+.back{gap:2px;padding-left:2px;font-size:17px}.back svg{width:13px!important;height:21px!important}
+.greet{margin:-4px 16px 14px;color:var(--sec);font-size:17px}
+.qa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 16px}
+.qa button{display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--cell);border:0;border-radius:14px;padding:14px 6px 12px;font-size:13px;font-weight:500;color:var(--label)}
+.qa button:active{opacity:.6}
+.row-hd{display:flex;align-items:baseline;justify-content:space-between;padding-right:32px}
+.row-hd button{border:0;background:none;color:var(--blue);font-size:15px;padding:0}
+.ptr{height:0;opacity:0;overflow:hidden;display:grid;place-items:center;color:var(--sec);transition:height .2s}
+.ptr svg{width:24px;height:24px}
+.spinning svg,.spin{animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.spin{display:inline-block;width:20px;height:20px;border:2.5px solid #ffffff66;border-top-color:#fff;border-radius:50%;vertical-align:-4px}
+.lh{font-size:34px;font-weight:700;margin:0 24px;letter-spacing:.01em}
+.ls{margin:4px 24px 28px;color:var(--sec);font-size:17px}
+.login .icon{margin:0 24px 26px}
+.fl{position:relative;display:block;margin:0 24px 12px}
+.fl input{width:100%;height:58px;border-radius:12px;border:1px solid light-dark(#d1d1d6,#3a3a3c);background:var(--cell);padding:22px 48px 6px 16px;font-size:17px;outline:none;transition:border-color .15s,box-shadow .15s;color:var(--label)}
+.fl span{position:absolute;left:17px;top:19px;font-size:17px;color:var(--sec);pointer-events:none;transition:all .15s}
+.fl input:focus{border-color:var(--blue);box-shadow:0 0 0 3px light-dark(#007aff26,#0a84ff40)}
+.fl input:focus+span,.fl input:not(:placeholder-shown)+span{top:9px;font-size:12px}
+.fl input:focus+span{color:var(--blue)}
+.eye{position:absolute;right:6px;top:7px;width:44px;height:44px;border:0;background:none;color:var(--ter);display:grid;place-items:center}
+.eye svg{width:22px;height:22px}.eye.on{color:var(--blue)}
+.login .big-btn{margin:18px 24px 0;width:calc(100% - 48px);height:52px;border-radius:14px}
+.lerr{margin:4px 28px 0;color:var(--red);font-size:15px}
+.lfoot{margin:22px 24px 0;text-align:center;color:var(--sec);font-size:13px}
+.login{justify-content:flex-start;padding-top:calc(14vh + env(safe-area-inset-top))}
+.fr input:focus-visible,.fr select:focus-visible,.fr textarea:focus-visible{outline:none}
+#f_calc>.fr:first-child:before,#f_calc>.cell:first-child:before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.tabs button{color:light-dark(#8e8e93,#8e8e93)}.tabs button.on{color:var(--label)}
+.tabs button.mid{flex:1;justify-content:flex-start;padding-top:0}
+.mid-c{width:56px;height:56px;margin-top:-18px;border-radius:50%;background:light-dark(#111,#f2f2f2);color:light-dark(#fff,#000);display:grid;place-items:center;box-shadow:0 6px 16px #0000003a,0 0 0 5px var(--bg)}
+.mid-c svg{width:26px;height:26px}
+.tabs button.mid:active .mid-c{transform:scale(.94)}
+.icon{background:linear-gradient(160deg,#2b2f36,#0c0d10)}
+.fl input:focus{border-color:var(--label);box-shadow:0 0 0 3px light-dark(#0000001a,#ffffff26)}.fl input:focus+span{color:var(--label)}
+.seg button.on{color:var(--label)}
+.pick{padding-top:9px;padding-bottom:9px}
+.av.me,.av.empty-av{background:var(--ink-ic)}.av.me svg,.av.empty-av svg{width:22px;height:22px}
+.av.empty-av{background:var(--fill);color:var(--sec)}
+.fr.dt{cursor:pointer}.fr.dt>span:first-child{min-width:0}
+.dtv{margin-left:auto;color:var(--label)}
+.fr.dt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.route-box{position:relative}
+.route-box:before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.trip{gap:14px}.trip input{text-align:left}
+.dot{flex:none;width:10px;height:10px;position:relative;z-index:1}
+.dot.a{border-radius:50%;background:var(--label)}.dot.b{background:var(--label);border-radius:2px}
+.rline{position:absolute;left:20.5px;top:27px;bottom:27px;width:1px;background:var(--ter)}
+.trip+.trip:before{left:40px!important}
+#pk_b .cell{min-height:56px}
+.fab{position:fixed;z-index:6;right:max(16px,calc(50% - 284px));bottom:calc(100px + env(safe-area-inset-bottom));height:52px;padding:0 20px 0 16px;border:0;border-radius:26px;background:light-dark(#111,#f2f2f2);color:light-dark(#fff,#000);font-size:17px;font-weight:600;display:flex;align-items:center;gap:6px;box-shadow:0 8px 24px #00000040}
+.fab svg{width:22px;height:22px}.fab:active{transform:scale(.96)}
+main{padding-bottom:80px}
+.stats.in{margin:0;border-top:.5px solid var(--sep)}.stats.in b{font-size:17px}
+.hero{padding-bottom:12px}
+#f_keepsub:empty{display:none}
+html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+#root{height:100%}
+.app{height:100%;display:flex;flex-direction:column;padding-bottom:0;min-height:0}
+.app>.nav{position:relative;flex:none}
+.scroller{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.demo{flex:none}
+.login{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+main{padding-bottom:24px}
+.sheet{overscroll-behavior:contain}
+/* polish pass */
+.lt{font-size:32px;line-height:38px;letter-spacing:0;padding-bottom:6px}
+.hd{font-size:13px;font-weight:600;color:var(--sec);padding:22px 32px 8px}
+.ft{font-size:13px;line-height:1.4}
+.cell{min-height:48px}
+.ride{padding:12px 16px}
+.ride .r1{font-size:13px;align-items:baseline}.ride .r1 b{font-size:15px}
+.ride .r2{font-size:16px;font-weight:500;line-height:1.3;margin:3px 0}
+.ride .r3{font-size:13px}
+.ride .rr b{font-size:16px}.ride .rr .green{font-size:13px}
+.st{font-size:12px;margin-top:6px}
+.stats span{font-size:12px}.stats b{font-size:18px;margin-top:2px}
+.stats.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hero .n{font-size:38px}
+.danger-zone{margin-top:48px!important}
+.sheet .danger-zone{margin-bottom:24px}
+.fpill{display:flex;align-items:center;gap:8px;margin:12px 16px 0;padding:0 6px 0 14px;height:40px;border-radius:20px;background:var(--cell);font-size:15px;font-weight:500}
+.fpill span{flex:1}.fpill button{width:32px;height:32px;border:0;border-radius:50%;background:var(--fill);color:var(--sec);display:grid;place-items:center}
+.fpill svg{width:16px;height:16px}
+.tabs button{font-weight:500;font-size:10.5px}
+.call a{font-size:12px;font-weight:500}
+.nb svg{width:24px;height:24px}
+.seg{margin-top:2px}
+
+/* ---- one design system ---- */
+:root{--rad:12px;--circ:linear-gradient(light-dark(#a5abb8,#6e737d),light-dark(#858994,#55595f))}
+.ic,.ic.lg{border-radius:50%!important;background:var(--circ)!important;color:#fff}
+.ic{width:34px;height:34px}.ic svg{width:19px;height:19px}
+.ic.lg{width:56px;height:56px}.ic.lg svg{width:28px;height:28px}
+.av,.av.me{background:var(--circ)}
+.av.empty-av{background:var(--fill);color:var(--sec)}
+.cell.ico-row+.cell.ico-row:before{left:62px}
+.nb.back{gap:8px;padding:0 4px;font-weight:500;color:var(--label);max-width:62vw}
+.bk{flex:none;width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--label);display:grid;place-items:center}
+.bk svg{width:18px!important;height:18px!important}
+.bkl{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkonly{border:0;background:none;padding:0;width:44px;height:44px;display:grid;place-items:center;color:var(--label)}
+.bkonly:disabled .bk{opacity:.35}
+.nb.pill{height:34px;min-width:0;padding:0 16px;margin-right:4px;border-radius:17px;background:var(--label);color:var(--bg);font-size:15px;font-weight:600}
+.nb.pill:disabled{background:var(--fill);color:var(--ter)}
+.grp,.sf,.big-btn,.as .grp,.fl input,.sug ul,.login .big-btn,.qa button,.icon{border-radius:var(--rad)}
+.grp>:first-child{border-radius:var(--rad) var(--rad) 0 0}.grp>:last-child{border-radius:0 0 var(--rad) var(--rad)}.grp>:only-child{border-radius:var(--rad)}
+.seg{border-radius:var(--rad)}.seg button{border-radius:calc(var(--rad) - 2px)}
+.sheet{border-radius:var(--rad) var(--rad) 0 0}
+.big-btn{height:50px}
+.call{gap:28px}
+.call a{flex:none;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--label)}
+.call a svg{box-sizing:content-box;width:22px;height:22px;padding:12px;border-radius:50%;background:var(--circ);color:#fff;margin:0}
+:root[data-theme=dark] .cell,:root[data-theme=dark] .grp{box-shadow:none}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cell,:root:not([data-theme=light]) .grp{box-shadow:none}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+{
+const C = window.CONFIG;
+const DEMO = !(C.SUPABASE_URL && C.SUPABASE_KEY);
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const r2 = n => Math.round(n * 100) / 100;
+const money = n => { n = r2(num(n)); return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}); };
+const code = n => '#' + String(n).padStart(4, '0');
+const initials = s => String(s || '?').replace(/[^\p{L}\s]/gu, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const toLocalInput = d => { d = new Date(d); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const fmtDate = d => new Date(d).toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+const monthKey = d => { d = new Date(d); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const monthName = (k, short) => { const [y, m] = k.split('-'); return new Date(y, m - 1, 1).toLocaleString('en-US', short ? {month: 'short'} : {month: 'long', year: 'numeric'}); };
+const isAirport = t => /airport|\bJFK\b|\bLGA\b|\bEWR\b|LaGuardia|Newark Liberty/i.test(t || '');
+
+/* ---------------- DATA: real Supabase ---------------- */
+function supaApi() {
+  const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
+  const keyOf = t => t === 'rides' ? 'ride_no' : 'id';
+  const strip = {rides: ['ride_code', 'owner_share', 'created_at', 'updated_at', 'created_by'], drivers: ['created_at'], riders: ['created_at'], profiles: ['created_at', 'email']};
+  const ok = ({data, error}) => { if (error) throw error; return data; };
+  return {
+    async session() { return (await sb.auth.getSession()).data.session; },
+    async signIn(email, password) { ok(await sb.auth.signInWithPassword({email, password})); },
+    async signOut() { await sb.auth.signOut(); },
+    async me() { const u = ok(await sb.auth.getUser()).user; return ok(await sb.from('profiles').select('*').eq('id', u.id).single()); },
+    async list(t) {
+      let q = sb.from(t).select('*');
+      q = t === 'rides' ? q.order('ride_no', {ascending: false}) : q.order(t === 'profiles' ? 'full_name' : 'name');
+      return ok(await q);
+    },
+    async save(t, row) {
+      const k = keyOf(t), r = {...row}; (strip[t] || []).forEach(f => delete r[f]);
+      const id = r[k]; delete r[k];
+      const go = row => id != null ? sb.from(t).update(row).eq(k, id).select().single() : sb.from(t).insert(row).select().single();
+      let res = await go(r);
+      if (res.error && t === 'riders' && /active/.test(res.error.message || '')) { delete r.active; res = await go(r); }
+      return ok(res);
+    },
+    async del(t, id) { ok(await sb.from(t).delete().eq(keyOf(t), id)); },
+    async markAll(col, id, field) { ok(await sb.from('rides').update({[field]: true}).eq(col, id).eq(field, false)); },
+    async settings() { return ok(await sb.from('settings').select('*').eq('id', 1).single()); },
+    async saveSettings(s) { const r = {...s}; delete r.id; delete r.updated_at; ok(await sb.from('settings').update(r).eq('id', 1)); },
+    async createUser(email, password, name) { return ok(await sb.rpc('admin_create_user', {p_email: email, p_password: password, p_name: name})); },
+    async setPassword(id, password) { ok(await sb.rpc('admin_set_password', {p_user: id, p_password: password})); },
+    async deleteUser(id) { ok(await sb.rpc('admin_delete_user', {p_user: id})); }
+  };
+}
+
+/* ---------------- DATA: sample (demo) ---------------- */
+function demoApi() {
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const D = {
+    settings: {id: 1, base_fee: 15, per_mile: 3, per_minute: 0.6, minimum_fare: 35, airport_fee: 10, driver_percent: 70},
+    profiles: [
+      {id: 'me', full_name: 'Moshe', email: 'you@example.com', is_admin: true, see_rides: true, see_drivers: true, see_riders: true, see_reports: true},
+      {id: 'p2', full_name: 'Dispatcher Dana', email: 'dana@example.com', is_admin: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: false}
+    ],
+    drivers: [['David Cohen', '(347) 555-0141'], ['Yossi Levi', '(718) 555-0199'], ['Marcus Reed', '(917) 555-0123'], ['Ahmed Khan', '(646) 555-0177']].map(([name, phone]) => ({id: uid(), name, phone, notes: '', active: true})),
+    riders: [['Sarah Goldberg', '(212) 555-0110'], ['Mr. Weiss', '(845) 555-0162'], ['Rachel Adler', '(917) 555-0188'], ['Brian Murphy', '(201) 555-0134'], ['Lisa Chen', '(718) 555-0156'], ['Avi Friedman', '(347) 555-0191']].map(([name, phone]) => ({id: uid(), name, phone, notes: '', active: true})),
+    rides: []
+  };
+  const places = ['JFK Airport, Queens, NY', 'LaGuardia Airport, Queens, NY', 'Newark Liberty Airport, NJ', '350 5th Ave, Manhattan, NY', '1 Main St, Monsey, NY', '200 Kent Ave, Brooklyn, NY', 'Penn Station, Manhattan, NY', '55 Water St, Manhattan, NY', '120 Lee Ave, Brooklyn, NY', 'Stamford, CT', 'Lakewood, NJ', 'Teaneck, NJ'];
+  let n = 0; const now = Date.now();
+  for (let i = 0; i < 46; i++) {
+    const at = new Date(now - (46 - i) * 3.9 * 864e5 - (i % 5) * 36e5);
+    const a = places[(i * 7) % places.length], b = places[(i * 5 + 3) % places.length] === a ? places[0] : places[(i * 5 + 3) % places.length];
+    const miles = 6 + (i * 13) % 34, minutes = Math.round(miles * 1.8 + (i % 4) * 6);
+    const price = Math.max(35, Math.round(15 + miles * 3 + minutes * 0.6 + (isAirport(a) || isAirport(b) ? 10 : 0)));
+    const mine = i % 6 === 0; const drv = mine ? null : D.drivers[i % 4].id;
+    const share = mine ? 0 : Math.round(price * (i % 3 ? .7 : .65));
+    const old = now - at > 12 * 864e5;
+    D.rides.push({ride_no: ++n, ride_at: at.toISOString(), rider_id: D.riders[(i * 3) % 6].id, driver_id: drv, pickup: a, dropoff: b, price, driver_share: share, rider_paid: old || i % 3 > 0, driver_settled: mine || old, miles, minutes, tolls: 0, notes: ''});
+  }
+  const fill = r => ({...r, ride_code: code(r.ride_no), owner_share: r2(num(r.price) - num(r.driver_share))});
+  const keyOf = t => t === 'rides' ? 'ride_no' : 'id';
+  const wait = v => new Promise(res => setTimeout(() => res(structuredClone(v)), 60));
+  let signed = false;
+  return {
+    async session() { return signed; },
+    async signIn(e, p) { if (!e || !p) throw new Error('Type any email and password to try the sample app'); signed = true; },
+    async signOut() { signed = false; },
+    async me() { return wait(D.profiles[0]); },
+    async list(t) { const a = D[t].map(r => t === 'rides' ? fill(r) : r); if (t === 'rides') a.sort((x, y) => y.ride_no - x.ride_no); else a.sort((x, y) => String(x.name || x.full_name).localeCompare(y.name || y.full_name)); return wait(a); },
+    async save(t, row) {
+      const k = keyOf(t); const r = {...row}; delete r.ride_code; delete r.owner_share;
+      if (t === 'rides' && num(r.driver_share) > num(r.price)) throw new Error('Driver share cannot be more than the price');
+      if (r[k] != null) { const i = D[t].findIndex(x => x[k] === r[k]); D[t][i] = {...D[t][i], ...r}; return wait(D[t][i]); }
+      r[k] = t === 'rides' ? ++n : uid(); D[t].push(r); return wait(t === 'rides' ? fill(r) : r);
+    },
+    async del(t, id) { const k = keyOf(t); D[t] = D[t].filter(x => x[k] !== id); if (t === 'drivers') D.rides.forEach(r => { if (r.driver_id === id) r.driver_id = null; }); if (t === 'riders') D.rides.forEach(r => { if (r.rider_id === id) r.rider_id = null; }); return wait(1); },
+    async markAll(col, id, field) { D.rides.forEach(r => { if (r[col] === id) r[field] = true; }); return wait(1); },
+    async settings() { return wait(D.settings); },
+    async saveSettings(s) { D.settings = {...D.settings, ...s}; return wait(1); },
+    async createUser(email, password, full_name) {
+      if ((password || '').length < 6) throw new Error('Password must be at least 6 characters');
+      if (D.profiles.some(p => p.email === email.toLowerCase())) throw new Error('That email already has a login');
+      const id = uid(); D.profiles.push({id, full_name, email: email.toLowerCase(), is_admin: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: false}); return wait(id);
+    },
+    async setPassword(id, p) { if ((p || '').length < 6) throw new Error('Password must be at least 6 characters'); return wait(1); },
+    async deleteUser(id) { if (id === 'me') throw new Error('You cannot delete your own login'); D.profiles = D.profiles.filter(p => p.id !== id); return wait(1); },
+    places
+  };
+}
+const api = DEMO ? demoApi() : supaApi();
+
+/* ---------------- MAPS: Google (address suggestions + traffic) ---------------- */
+const Maps = {
+  token: null,
+  async suggest(text) {
+    if (!C.GOOGLE_KEY) {
+      const q = text.toLowerCase();
+      return (api.places || []).filter(p => p.toLowerCase().includes(q)).slice(0, 5).map(p => ({id: null, text: p, airport: isAirport(p)}));
+    }
+    this.token = this.token || (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+    const r = await fetch('https://places.googleapis.com/v1/places:autocomplete', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': C.GOOGLE_KEY}, body: JSON.stringify({input: text, sessionToken: this.token, includedRegionCodes: ['us']})});
+    const j = await r.json(); if (j.error) throw new Error(j.error.message);
+    return (j.suggestions || []).filter(s => s.placePrediction).slice(0, 5).map(s => ({id: s.placePrediction.placeId, text: s.placePrediction.text.text, airport: (s.placePrediction.types || []).includes('airport') || isAirport(s.placePrediction.text.text)}));
+  },
+  async route(a, b, when) {
+    if (!C.GOOGLE_KEY) {
+      let h = 0; for (const ch of a.text + b.text) h = (h * 31 + ch.charCodeAt(0)) % 997;
+      const miles = 4 + h % 38; const traffic = new Date(when).getHours() >= 15 && new Date(when).getHours() <= 19 ? 2.3 : 1.7;
+      return {miles, minutes: Math.round(miles * traffic + 4)};
+    }
+    this.token = null;
+    const loc = p => p.id ? {placeId: p.id} : {address: p.text};
+    const body = {origin: loc(a), destination: loc(b), travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE', units: 'IMPERIAL'};
+    if (new Date(when) > new Date(Date.now() + 5 * 60000)) body.departureTime = new Date(when).toISOString();
+    const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': C.GOOGLE_KEY, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration'}, body: JSON.stringify(body)});
+    const j = await r.json(); if (j.error) throw new Error(j.error.message);
+    const rt = (j.routes || [])[0]; if (!rt) throw new Error('No driving route found between those addresses');
+    return {miles: Math.round(rt.distanceMeters / 1609.34 * 10) / 10, minutes: Math.ceil(parseInt(rt.duration) / 60)};
+  }
+};
+function quote(s, miles, minutes, airport, tolls) {
+  const base = num(s.base_fee) + num(s.per_mile) * miles + num(s.per_minute) * minutes;
+  const fare = Math.max(num(s.minimum_fare), base);
+  const total = Math.round(fare + (airport ? num(s.airport_fee) : 0) + num(tolls));
+  return {total, base, minApplied: base < num(s.minimum_fare)};
+}
+
+/* ---------------- APPEARANCE ---------------- */
+const LOOKS = {auto: 'Automatic', light: 'Light', dark: 'Dark'};
+function getLook() { try { return LOOKS[localStorage.getItem('look')] ? localStorage.getItem('look') : 'auto'; } catch (e) { return 'auto'; } }
+function setLook(k) {
+  try { k === 'auto' ? localStorage.removeItem('look') : localStorage.setItem('look', k); } catch (e) {}
+  applyLook();
+}
+function applyLook() {
+  const k = getLook(), root = document.documentElement;
+  if (k === 'auto') delete root.dataset.theme; else root.dataset.theme = k;
+  document.querySelectorAll('meta[name=theme-color]').forEach(mt => {
+    if (!mt.dataset.m) mt.dataset.m = mt.getAttribute('media') || '';
+    if (k === 'auto') mt.setAttribute('media', mt.dataset.m); else mt.setAttribute('media', mt.dataset.m.includes(k) ? 'all' : 'not all');
+  });
+}
+applyLook();
+/* ---------------- STATE ---------------- */
+const MANUAL = !C.GOOGLE_KEY && !DEMO;
+const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], profiles: [], settings: null, filter: 'month', q: '', repMonth: monthKey(new Date())};
+const can = sec => S.me && (S.me.is_admin || S.me['see_' + sec]);
+const driverName = id => id ? (S.drivers.find(d => d.id === id) || {}).name || 'Removed driver' : 'Me';
+const riderName = id => id ? (S.riders.find(d => d.id === id) || {}).name || 'Removed rider' : 'No rider';
+const short = a => String(a || '').trim().replace(/, (USA|United States)$/, '');
+const owes = n => num(n) > 0 ? '-' + money(n) : money(0);
+const routeText = r => { const a = short(r.pickup), b = short(r.dropoff); return !a && !b ? 'No address' : `${a || 'No pickup'} → ${b || 'No drop-off'}`; };
+
+function toast(msg) { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); }
+function fail(e) { console.error(e); toast(e && e.message ? e.message : 'Something went wrong'); }
+
+async function loadAll() {
+  const jobs = [api.settings().then(s => S.settings = s).catch(() => S.settings = {base_fee: 15, per_mile: 3, per_minute: .6, minimum_fare: 35, airport_fee: 10, driver_percent: 70})];
+  if (can('drivers') || can('rides')) jobs.push(api.list('drivers').then(d => S.drivers = d).catch(() => S.drivers = []));
+  if (can('riders') || can('rides')) jobs.push(api.list('riders').then(d => S.riders = d).catch(() => S.riders = []));
+  if (can('rides') || can('reports')) jobs.push(api.list('rides').then(d => S.rides = d));
+  if (S.me.is_admin) jobs.push(api.list('profiles').then(d => S.profiles = d));
+  await Promise.all(jobs);
+}
+
+/* ---------------- ICONS ---------------- */
+const sv = (p, f) => `<svg viewBox="0 0 24 24" aria-hidden="true" ${f ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'}>${p}</svg>`;
+const I = {
+  rides: on => sv(on ? '<path d="M5.2 10.4 6.6 6.6A2.5 2.5 0 0 1 8.9 5h6.2a2.5 2.5 0 0 1 2.3 1.6l1.4 3.8A2.6 2.6 0 0 1 20.5 13v4.5a1 1 0 0 1-1 1h-1.2v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H8.1v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H4.5a1 1 0 0 1-1-1V13a2.6 2.6 0 0 1 1.7-2.6ZM7 10h10l-1.2-3.1a1 1 0 0 0-.9-.6H9.1a1 1 0 0 0-.9.6Zm-.5 5.3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm11 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z"/>' : '<path d="M5.5 10.5 7 6.8A2 2 0 0 1 8.9 5.5h6.2A2 2 0 0 1 17 6.8l1.5 3.7M4 17.5V13a2.5 2.5 0 0 1 2.5-2.5h11A2.5 2.5 0 0 1 20 13v4.5ZM6.5 17.5v2M17.5 17.5v2"/><circle cx="7" cy="14" r=".9" fill="currentColor"/><circle cx="17" cy="14" r=".9" fill="currentColor"/>', on),
+  drivers: on => sv(on ? '<path d="M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 10c4.4 0 7.5 2.3 8 6.2.1.6-.4 1.1-1 1.1H5c-.6 0-1.1-.5-1-1.1.5-3.9 3.6-6.2 8-6.2Z"/>' : '<circle cx="12" cy="7" r="3.6"/><path d="M4.6 19.8c.6-3.8 3.5-6 7.4-6s6.8 2.2 7.4 6Z"/>', on),
+  riders: on => sv(on ? '<path d="M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Zm7.5 1.5a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6ZM9 12.5c3.7 0 6.3 2 6.8 5.4.1.6-.4 1.1-1 1.1H3.2c-.6 0-1.1-.5-1-1.1.5-3.4 3.1-5.4 6.8-5.4Zm7.8.8c2.9.1 4.8 1.7 5.2 4.6.1.5-.3 1.1-.9 1.1h-3.6c.1-2.2-.2-4-1.6-5.4.3-.2.6-.3.9-.3Z"/>' : '<circle cx="9" cy="7.5" r="3.2"/><circle cx="16.8" cy="8.3" r="2.5"/><path d="M2.8 18.6c.5-3.4 2.9-5.4 6.2-5.4s5.7 2 6.2 5.4ZM17.2 13.4c2.4.1 3.9 1.7 4.2 4.6H17"/>', on),
+  reports: on => sv(on ? '<rect x="3.5" y="12" width="4" height="8" rx="1.2"/><rect x="10" y="7" width="4" height="13" rx="1.2"/><rect x="16.5" y="3.5" width="4" height="16.5" rx="1.2"/>' : '<rect x="4" y="12.5" width="3.4" height="7" rx="1"/><rect x="10.3" y="7.5" width="3.4" height="12" rx="1"/><rect x="16.6" y="4" width="3.4" height="15.5" rx="1"/>', on),
+  admin: on => sv(on ? '<path d="M10.3 2.8h3.4l.5 2.4c.6.2 1.1.5 1.6.9l2.3-.8 1.7 3-1.8 1.6a6 6 0 0 1 0 1.9l1.8 1.6-1.7 3-2.3-.8c-.5.4-1 .7-1.6.9l-.5 2.4h-3.4l-.5-2.4a6 6 0 0 1-1.6-.9l-2.3.8-1.7-3 1.8-1.6a6 6 0 0 1 0-1.9L4.2 8.3l1.7-3 2.3.8c.5-.4 1-.7 1.6-.9Zm1.7 6a3.1 3.1 0 1 0 0 6.3 3.1 3.1 0 0 0 0-6.3Z" transform="translate(0 1.2)"/>' : '<circle cx="12" cy="12" r="3"/><path d="M10.4 3.5h3.2l.5 2.3 1.6.9 2.2-.7 1.6 2.8-1.7 1.6v1.9l1.7 1.6-1.6 2.8-2.2-.7-1.6.9-.5 2.3h-3.2l-.5-2.3-1.6-.9-2.2.7-1.6-2.8 1.7-1.6v-1.9L4.5 8.8l1.6-2.8 2.2.7 1.6-.9Z"/>', on),
+  home: on => sv(on ? '<path d="M11.3 3.3a1 1 0 0 1 1.4 0l8 7.4c.6.6.2 1.6-.7 1.6H19v7.2a1 1 0 0 1-1 1h-3.6v-5.4h-4.8v5.5H6a1 1 0 0 1-1-1v-7.3H4c-.9 0-1.3-1-.7-1.6Z"/>' : '<path d="M4 11.2 12 4l8 7.2M6 9.5v10h4.2v-5.3h3.6v5.3H18v-10"/>', on),
+  settings: on => sv(on ? '<path d="M10.3 2.8h3.4l.5 2.4c.6.2 1.1.5 1.6.9l2.3-.8 1.7 3-1.8 1.6a6 6 0 0 1 0 1.9l1.8 1.6-1.7 3-2.3-.8c-.5.4-1 .7-1.6.9l-.5 2.4h-3.4l-.5-2.4a6 6 0 0 1-1.6-.9l-2.3.8-1.7-3 1.8-1.6a6 6 0 0 1 0-1.9L4.2 8.3l1.7-3 2.3.8c.5-.4 1-.7 1.6-.9Zm1.7 6a3.1 3.1 0 1 0 0 6.3 3.1 3.1 0 0 0 0-6.3Z" transform="translate(0 1.2)"/>' : '<circle cx="12" cy="12" r="3"/><path d="M10.4 3.5h3.2l.5 2.3 1.6.9 2.2-.7 1.6 2.8-1.7 1.6v1.9l1.7 1.6-1.6 2.8-2.2-.7-1.6.9-.5 2.3h-3.2l-.5-2.3-1.6-.9-2.2.7-1.6-2.8 1.7-1.6v-1.9L4.5 8.8l1.6-2.8 2.2.7 1.6-.9Z"/>', on),
+  back: '<svg viewBox="0 0 12 20" aria-hidden="true" style="width:13px;height:21px"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  refresh: sv('<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4" stroke-width="1.9"/>'),
+  eye: sv('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'),
+  dollar: sv('<path d="M12 3v18M16.5 7.5c-.6-1.4-2.2-2.3-4.5-2.3-2.6 0-4.3 1.3-4.3 3.2 0 4.3 9 2.3 9 6.8 0 2-1.9 3.4-4.7 3.4-2.5 0-4.2-1-4.8-2.6" stroke-width="2"/>'),
+  peopleOld: sv('<path d="M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Zm7.5 1.5a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6ZM9 12.5c3.7 0 6.3 2 6.8 5.4.1.6-.4 1.1-1 1.1H3.2c-.6 0-1.1-.5-1-1.1.5-3.4 3.1-5.4 6.8-5.4Zm7.8.8c2.9.1 4.8 1.7 5.2 4.6.1.5-.3 1.1-.9 1.1h-3.6c.1-2.2-.2-4-1.6-5.4.3-.2.6-.3.9-.3Z"/>', 1),
+  info: sv('<circle cx="12" cy="12" r="9" fill="none"/><path d="M12 11v6M12 7.5v.5" stroke-width="2.2"/>'),
+  look: sv('<circle cx="12" cy="12" r="8.5" fill="none"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/>'),
+  x: sv('<path d="M7 7l10 10M17 7 7 17" stroke-width="2"/>'),
+  plus: sv('<path d="M12 5v14M5 12h14" stroke-width="2"/>'),
+  acct: sv('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.2 18.2c1.3-2 3.3-3 5.8-3s4.5 1 5.8 3"/>'),
+  search: sv('<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5" stroke-width="2"/>'),
+  pin: sv('<path d="M12 21s-6.5-6.2-6.5-11.3a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.7" r="2.4"/>'),
+  phone: sv('<path d="M6.6 3.5h2.6l1.4 4.1-2 1.4a12 12 0 0 0 6.4 6.4l1.4-2 4.1 1.4v2.6a2 2 0 0 1-2.2 2C10.4 18.9 5.1 13.6 4.6 5.7a2 2 0 0 1 2-2.2Z"/>'),
+  msg: sv('<path d="M12 4c4.7 0 8.5 3 8.5 6.8s-3.8 6.8-8.5 6.8c-.9 0-1.8-.1-2.6-.3L5 19.5l1-3.4c-1.5-1.3-2.5-3.1-2.5-5.3C3.5 7 7.3 4 12 4Z"/>'),
+  chevL: sv('<path d="M14.5 6 8.5 12l6 6" stroke-width="2.2"/>'),
+  chevR: sv('<path d="M9.5 6l6 6-6 6" stroke-width="2.2"/>')
+};
+for (const k of ['rides', 'drivers', 'riders', 'reports', 'admin', 'home', 'settings']) { const f = I[k]; I[k] = () => f(false); }
+I.people = I.riders();
+const chev = '<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="m1 1 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TABS = [['rides', 'Rides'], ['drivers', 'Drivers'], ['home', 'Home'], ['reports', 'Reports'], ['settings', 'Settings']];
+const visibleTabs = () => TABS.filter(([k]) => k === 'home' || k === 'settings' || can(k));
+const SUBS = {look: 'Appearance', prices: 'Prices', logins: 'Logins & Access', riders: 'Riders', about: 'About', maps: 'Maps & Traffic'};
+
+const backBtn = (label, attr) => `<button class="nb l back" ${attr} aria-label="Back to ${esc(label)}"><span class="bk">${I.chevL}</span><span class="bkl">${esc(label)}</span></button>`;
+const screenTitle = () => S.sub ? SUBS[S.sub] : (TABS.find(([k]) => k === S.tab) || [, 'Home'])[1];
+
+/* ---------------- LOGIN ---------------- */
+function renderLogin(err) {
+  $('#root').innerHTML = `<div class="login">
+    <div class="icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff"><path d="M5.2 10.4 6.6 6.6A2.5 2.5 0 0 1 8.9 5h6.2a2.5 2.5 0 0 1 2.3 1.6l1.4 3.8A2.6 2.6 0 0 1 20.5 13v4.5a1 1 0 0 1-1 1h-1.2v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H8.1v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H4.5a1 1 0 0 1-1-1V13a2.6 2.6 0 0 1 1.7-2.6ZM7 10h10l-1.2-3.1a1 1 0 0 0-.9-.6H9.1a1 1 0 0 0-.9.6Zm-.5 5.3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm11 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z"/></svg></div>
+    <h1 class="lh">Sign in</h1>
+    <p class="ls">${DEMO ? 'Sample mode. Use any email and password.' : 'Shwimmer Rides'}</p>
+    <form id="lf" novalidate>
+      <label class="fl"><input id="le" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder=" " required><span>Email</span></label>
+      <label class="fl"><input id="lp" type="password" autocomplete="current-password" placeholder=" " required><span>Password</span>
+        <button type="button" class="eye" id="leye" aria-label="Show password">${I.eye}</button></label>
+      ${err ? `<p class="lerr">${esc(err)}</p>` : ''}
+      <button class="big-btn" id="lb">Continue</button>
+    </form>
+    <p class="lfoot">Forgot your password? Ask the admin to set a new one.</p></div>`;
+  $('#leye').onclick = () => { const p = $('#lp'); p.type = p.type === 'password' ? 'text' : 'password'; $('#leye').classList.toggle('on', p.type === 'text'); };
+  $('#lf').onsubmit = async e => {
+    e.preventDefault();
+    if (!$('#le').value.trim() || !$('#lp').value) return renderLoginErr('Enter your email and password.');
+    $('#lb').disabled = true; $('#lb').innerHTML = '<span class="spin"></span>';
+    try { await api.signIn($('#le').value.trim(), $('#lp').value); await start(); }
+    catch (x) { const em = $('#le') && $('#le').value; renderLogin(/invalid/i.test(x.message) ? 'That email and password don\'t match.' : x.message); if (em) $('#le').value = em; }
+  };
+  function renderLoginErr(m) { const em = $('#le').value; renderLogin(m); $('#le').value = em; }
+}
+
+/* ---------------- MAIN FRAME ---------------- */
+function render(keepScroll) {
+  const y = $('#sc') ? $('#sc').scrollTop : 0;
+  const tabs = visibleTabs();
+  if (!tabs.some(([k]) => k === S.tab)) S.tab = 'home';
+  const title = S.sub ? SUBS[S.sub] : (TABS.find(([k]) => k === S.tab) || [, 'Shwimmer'])[1];
+  const add = S.sub === 'riders' ? 'riders' : S.sub ? null : {drivers: 'drivers'}[S.tab];
+  const left = S.sub ? backBtn((TABS.find(([k]) => k === S.tab) || [, ''])[1], 'data-act="back"') : '<span></span>';
+  const right = add ? `<button class="nb r" data-act="${add === 'rides' ? 'newride' : 'newperson'}" data-t="${add}" aria-label="Add"><span class="bk">${I.plus}</span></button>`
+    : '<span></span>';
+  $('#root').innerHTML = `<div class="app">${DEMO ? '<div class="demo">Sample data. Nothing is saved.</div>' : ''}
+    <header class="nav" id="nav">${left}<span class="nt">${esc(title)}</span>${right}</header>
+    <div class="scroller" id="sc"><div class="ptr" id="ptr">${I.refresh}</div>
+    <h1 class="lt">${esc(title)}</h1><main id="main"></main></div></div>
+    ${!S.sub && (S.tab === 'home' || S.tab === 'rides') && can('rides') ? `<button class="fab" data-act="newride">${I.plus}<span>New Ride</span></button>` : ''}
+    <nav class="tabs"><div>${tabs.map(([k, l]) => k === 'home' ? `<button data-act="home" class="mid ${S.tab === 'home' && !S.sub ? 'on' : ''}" aria-label="Home and refresh"><span class="mid-c" id="midc">${S.tab === 'home' && !S.sub ? I.refresh : I.home(1)}</span></button>` : `<button data-act="tab" data-k="${k}" class="${k === S.tab ? 'on' : ''}">${I[k](k === S.tab)}${l}</button>`).join('')}</div></nav>`;
+  const m = $('#main');
+  if (S.sub) ({prices: viewPrices, logins: viewLogins, riders: () => viewBook('riders'), about: viewAbout, maps: viewMaps, look: viewLook})[S.sub](m);
+  else ({home: viewHome, rides: viewRides, drivers: () => viewBook('drivers'), reports: viewReports, settings: viewSettings})[S.tab](m);
+  if (keepScroll) $('#sc').scrollTop = y;
+  $('#sc').addEventListener('scroll', onScroll, {passive: true});
+  onScroll();
+}
+function onScroll() { const n = $('#nav'), c = $('#sc'); if (n && c) n.classList.toggle('sc', c.scrollTop > 30); }
+const top0 = () => { const c = $('#sc'); if (c) c.scrollTop = 0; };
+async function refresh() {
+  const b = $('#midc'); if (b) b.classList.add('spinning');
+  try { S.me = await api.me(); await loadAll(); render(true); toast('Up to date'); } catch (e) { fail(e); if (b) b.classList.remove('spinning'); }
+}
+/* pull down to refresh */
+{ let y0 = null, d = 0;
+  addEventListener('touchstart', e => { y0 = ($('#sc') && $('#sc').scrollTop <= 0 && !$('#sheet') && !$('#picker') && $('#ptr')) ? e.touches[0].clientY : null; d = 0; }, {passive: true});
+  addEventListener('touchmove', e => { if (y0 == null) return; d = Math.max(0, e.touches[0].clientY - y0); const p = $('#ptr'); if (p) { p.style.height = Math.min(70, d / 2) + 'px'; p.style.opacity = Math.min(1, d / 120); p.firstChild.style.transform = `rotate(${d * 2}deg)`; } }, {passive: true});
+  addEventListener('touchend', () => { const p = $('#ptr'); if (p) { p.style.height = '0'; p.style.opacity = 0; } if (y0 != null && d > 120) refresh(); y0 = null; });
+}
+
+function searchBox(ph, redraw) {
+  return [`<label class="sf">${I.search}<input id="q" type="search" placeholder="${ph}" value="${esc(S.q)}" autocomplete="off"></label>`, () => {
+    const qi = $('#q'); qi.oninput = () => { S.q = qi.value; const p = qi.selectionStart; redraw(); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); };
+  }];
+}
+
+/* ---------------- RIDES ---------------- */
+function inFilter(r) {
+  const k = monthKey(r.ride_at), now = new Date();
+  if (S.filter === 'month') return k === monthKey(now);
+  if (S.filter === 'last') return k === monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  if (S.filter === 'unpaid') return !r.rider_paid || (r.driver_id && !r.driver_settled);
+  if (S.filter === 'rowes') return !r.rider_paid;
+  if (S.filter === 'dowes') return !!r.driver_id && !r.driver_settled;
+  return true;
+}
+function rideRow(r) {
+  const keep = num(r.price) - num(r.driver_share);
+  const st = [!r.rider_paid ? '<span class="orange">Rider owes</span>' : '', r.driver_id && !r.driver_settled ? '<span class="orange">Driver not paid</span>' : ''].join('');
+  return `<button class="cell ride" data-act="ride" data-id="${esc(r.ride_no)}">
+    <div class="rl"><div class="r1"><b>${esc(r.ride_code || code(r.ride_no))}</b><span>${esc(fmtDate(r.ride_at))}</span></div>
+      <div class="r2${!short(r.pickup) && !short(r.dropoff) ? ' sec' : ''}">${esc(routeText(r))}</div>
+      <div class="r3">${esc(riderName(r.rider_id))} · ${esc(driverName(r.driver_id))}</div>
+      ${st ? `<div class="st">${st}</div>` : ''}</div>
+    <div class="rr"><b class="money">${money(r.price)}</b><span class="money green f15">+${money(keep)}</span></div>${chev}</button>`;
+}
+function viewRides(m) {
+  const q = S.q.toLowerCase();
+  const list = S.rides.filter(inFilter).filter(r => !q || [r.ride_code, r.pickup, r.dropoff, riderName(r.rider_id), driverName(r.driver_id)].join(' ').toLowerCase().includes(q));
+  const tot = list.reduce((a, r) => (a.p += num(r.price), a.m += num(r.price) - num(r.driver_share), a), {p: 0, m: 0});
+  const [sb, bind] = searchBox('Search', () => viewRides(m));
+  m.innerHTML = `<div class="seg" role="tablist">${[['month', 'This Month'], ['last', 'Last Month'], ['unpaid', 'Unpaid'], ['all', 'All']].map(([k, l]) => `<button class="${S.filter === k ? 'on' : ''}" data-act="filter" data-k="${k}">${l}</button>`).join('')}</div>
+    ${S.filter === 'rowes' || S.filter === 'dowes' ? `<div class="fpill"><span>${S.filter === 'rowes' ? 'Rides the rider hasn\'t paid' : 'Rides the driver hasn\'t been paid for'}</span><button data-act="filter" data-k="all" aria-label="Clear filter">${I.x}</button></div>` : ''}
+    ${sb}
+    ${S.filter === 'rowes' ? `<div class="grp stats two"><div><span>Rides</span><b>${list.length}</b></div><div><span>Riders owe you</span><b class="orange">${owes(tot.p)}</b></div></div>` : S.filter === 'dowes' ? `<div class="grp stats two"><div><span>Rides</span><b>${list.length}</b></div><div><span>You owe drivers</span><b class="orange">${money(list.reduce((a, r) => a + num(r.driver_share), 0))}</b></div></div>` : `<div class="grp stats"><div><span>Rides</span><b>${list.length}</b></div><div><span>Total</span><b>${money(tot.p)}</b></div><div><span>You kept</span><b class="green">${money(tot.m)}</b></div></div>`}
+    ${list.length ? `<div class="hd">${list.length === 1 ? '1 ride' : list.length + ' rides'}</div><div class="grp">${list.map(rideRow).join('')}</div>` : `<div class="empty"><b>${S.filter === 'rowes' || S.filter === 'dowes' ? 'All paid up' : 'No rides'}</b>${S.filter === 'rowes' || S.filter === 'dowes' ? 'Nothing is owed right now.' : 'Tap New Ride to add one.'}</div>`}`;
+  bind();
+}
+
+/* ---------------- BOOKS ---------------- */
+function owed(t, id) {
+  const col = t === 'drivers' ? 'driver_id' : 'rider_id';
+  const rs = S.rides.filter(r => r[col] === id);
+  const owe = t === 'drivers' ? rs.filter(r => !r.driver_settled).reduce((a, r) => a + num(r.driver_share), 0) : rs.filter(r => !r.rider_paid).reduce((a, r) => a + num(r.price), 0);
+  return {rs, owe};
+}
+function viewBook(t) {
+  const m = $('#main'); const q = S.q.toLowerCase();
+  const list = S[t].filter(p => !q || (p.name + ' ' + (p.phone || '')).toLowerCase().includes(q));
+  const groups = {}; list.forEach(p => { const L = (p.name || '#')[0].toUpperCase(); (groups[/[A-Z]/.test(L) ? L : '#'] = groups[/[A-Z]/.test(L) ? L : '#'] || []).push(p); });
+  const [sb, bind] = searchBox('Search', () => viewBook(t));
+  const keys = list.length > 20 ? Object.keys(groups).sort() : ['']; if (list.length <= 20) groups[''] = [...list].sort((a, b) => a.name.localeCompare(b.name));
+  m.innerHTML = `${sb}${list.length ? keys.map(L => `${L ? `<div class="idx">${L}</div>` : '<div style="height:14px"></div>'}<div class="grp">${groups[L].map(p => {
+    const {rs, owe} = owed(t, p.id);
+    return `<button class="cell av-row" data-act="person" data-t="${t}" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span>
+      <span class="grow"><span style="display:block">${esc(p.name)}${p.active === false ? ' <span class="sec f13">· Inactive</span>' : ''}</span><span class="sec f15">${rs.length} ride${rs.length === 1 ? '' : 's'}${p.phone ? ' · ' + esc(p.phone) : ''}</span></span>
+      ${owe ? `<span class="money orange f15">${t === 'riders' ? owes(owe) : money(owe)}</span>` : ''}${chev}</button>`; }).join('')}</div>`).join('')
+    : `<div class="empty"><b>No ${t === 'drivers' ? 'Drivers' : 'Riders'}</b>Tap + at the top to add one.</div>`}
+    ${list.length ? `<p class="ft" style="padding-top:12px">${t === 'drivers' ? 'Orange amounts are what you still owe the driver.' : 'Orange amounts with a minus, like -$90, are what the rider still owes you.'}</p>` : ''}`;
+  bind();
+}
+
+/* ---------------- REPORTS ---------------- */
+function viewReports(m) {
+  const k = S.repMonth; const rs = S.rides.filter(r => monthKey(r.ride_at) === k);
+  const t = rs.reduce((a, r) => { a.in += num(r.price); a.drv += num(r.driver_share); if (!r.rider_paid) a.owe += num(r.price); if (r.driver_id && !r.driver_settled) a.unpaid += num(r.driver_share); if (!r.driver_id) a.self++; return a; }, {in: 0, drv: 0, owe: 0, unpaid: 0, self: 0});
+  const months = []; const [y, mo] = k.split('-').map(Number);
+  for (let i = 5; i >= 0; i--) months.push(monthKey(new Date(y, mo - 1 - i, 1)));
+  const per = months.map(mk => { const a = S.rides.filter(r => monthKey(r.ride_at) === mk); return {mk, p: a.reduce((s, r) => s + num(r.price), 0), d: a.reduce((s, r) => s + num(r.driver_share), 0)}; });
+  const max = Math.max(1, ...per.map(x => x.p));
+  const byDrv = {}; rs.forEach(r => { const id = r.driver_id || '_me'; const o = byDrv[id] = byDrv[id] || {n: 0, d: 0, m: 0}; o.n++; o.d += num(r.driver_share); o.m += num(r.price) - num(r.driver_share); });
+  const kept = t.in - t.drv, prev = per[4].p - per[4].d, diff = kept - prev;
+  const row = (l, v, c) => `<div class="cell"><span class="grow">${l}</span><span class="money ${c || 'sec'}">${v}</span></div>`;
+  m.innerHTML = `<div class="grp"><div class="cell"><button class="nb bkonly" data-act="mon" data-d="-1" aria-label="Previous month"><span class="bk">${I.chevL}</span></button><span class="grow b" style="text-align:center">${esc(monthName(k))}</span><button class="nb bkonly" data-act="mon" data-d="1" aria-label="Next month"><span class="bk">${I.chevR}</span></button></div></div>
+    <div class="grp" style="margin-top:20px"><div class="hero"><span class="sec f15">You kept</span><div class="n green">${money(kept)}</div>
+      <span class="sec f15">${diff >= 0 ? '↑' : '↓'} ${money(Math.abs(diff))} compared with ${esc(monthName(per[4].mk, 1))}</span></div></div>
+    <div class="hd">Summary</div><div class="grp">
+      ${row('Total from rides', money(t.in))}${row('Paid to drivers', money(t.drv))}${row('Rides', rs.length)}${row('Driven by you', t.self)}</div>
+    <div class="hd">Still open</div><div class="grp">${row('Riders owe you', t.owe ? owes(t.owe) : money(0), t.owe ? 'orange' : '')}${row('You owe drivers', money(t.unpaid), t.unpaid ? 'orange' : '')}</div>
+    <div class="hd">Last 6 months</div><div class="grp"><div class="legend"><span><i style="background:#34c759"></i>You kept</span><span><i style="background:var(--drv)"></i>Drivers</span></div>
+      <div class="bars">${per.map(x => `<div class="r"><span class="${x.mk === k ? 'b' : 'sec'}">${esc(monthName(x.mk, 1))}</span><div class="t" style="width:${Math.max(2, x.p / max * 100)}%"><u style="width:${x.p ? (x.p - x.d) / x.p * 100 : 0}%"></u><i style="flex:1"></i></div><span class="money" style="text-align:right">${money(x.p - x.d)}</span></div>`).join('')}</div></div>
+    <div class="hd">By driver</div><div class="grp">${Object.keys(byDrv).length ? Object.entries(byDrv).sort((a, b) => b[1].m - a[1].m).map(([id, o]) => `<div class="cell"><span class="grow"><span style="display:block">${esc(id === '_me' ? 'Me' : driverName(id))}</span><span class="sec f15">${o.n} ride${o.n === 1 ? '' : 's'}${id === '_me' ? '' : ' · driver got ' + money(o.d)}</span></span><span class="money green">${money(o.m)}</span></div>`).join('') : '<div class="cell sec">No rides this month</div>'}</div>`;
+}
+
+/* ---------------- HOME ---------------- */
+function greet() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+function viewHome(m) {
+  const today = new Date().toDateString(), mk = monthKey(new Date());
+  const sum = list => list.reduce((a, r) => (a.n++, a.p += num(r.price), a.k += num(r.price) - num(r.driver_share), a), {n: 0, p: 0, k: 0});
+  const td = sum(S.rides.filter(r => new Date(r.ride_at).toDateString() === today));
+  const mo = sum(S.rides.filter(r => monthKey(r.ride_at) === mk));
+  const riderOwe = S.rides.filter(r => !r.rider_paid), drvOwe = S.rides.filter(r => r.driver_id && !r.driver_settled);
+  const oweSum = riderOwe.reduce((a, r) => a + num(r.price), 0), drvSum = drvOwe.reduce((a, r) => a + num(r.driver_share), 0);
+  const first = /@/.test(S.me.full_name || '') ? '' : String(S.me.full_name || '').split(/\s/)[0];
+  const qa = [can('rides') && ['newride', '', 'New Ride', I.plus, '#007aff'], can('drivers') && ['newperson', 'drivers', 'Add Driver', I.drivers(1), '#34c759'], can('riders') && ['sub', 'riders', 'Riders', I.riders(1), '#ff9500']].filter(Boolean);
+  const showMoney = can('rides') || can('reports');
+  m.innerHTML = `<p class="greet">${greet()}${first ? ', ' + esc(first) : ''}</p>
+    ${showMoney ? `<div class="grp" style="margin-top:8px"><div class="hero"><span class="sec f15">You kept in ${esc(monthName(mk, 1))}</span><div class="n green">${money(mo.k)}</div></div>
+      <div class="stats in"><div><span>Rides</span><b>${mo.n}</b></div><div><span>Total</span><b>${money(mo.p)}</b></div><div><span>Today</span><b>${money(td.p)}</b></div></div></div>
+    <div class="hd">Needs attention</div><div class="grp">
+      <button class="cell ico-row" data-act="unpaid" data-k="rowes"><span class="ic">${I.dollar}</span><span class="grow">Riders owe you<span class="sec f13" style="display:block">${riderOwe.length} unpaid ride${riderOwe.length === 1 ? '' : 's'}</span></span><span class="money ${oweSum ? 'orange' : 'sec'}">${(oweSum ? owes(oweSum) : money(0))}</span>${chev}</button>
+      <button class="cell ico-row" data-act="unpaid" data-k="dowes"><span class="ic">${I.drivers(1)}</span><span class="grow">You owe drivers<span class="sec f13" style="display:block">${drvOwe.length} ride${drvOwe.length === 1 ? '' : 's'} not paid out</span></span><span class="money ${drvSum ? 'orange' : 'sec'}">${money(drvSum)}</span>${chev}</button></div>` : ''}
+    ${!showMoney && !can('rides') ? '<div class="empty"><b>Welcome</b>Your login has no sections turned on yet. Ask the admin.</div>' : ''}
+`;
+}
+
+/* ---------------- SETTINGS ---------------- */
+const srow = (act, k, color, icon, label, value) => `<button class="cell ico-row" data-act="${act}" data-k="${k}"><span class="ic">${icon}</span><span class="grow">${label}</span>${value ? `<span class="sec">${value}</span>` : ''}${chev}</button>`;
+function viewSettings(m) {
+  const me = S.me;
+  m.innerHTML = `<div class="grp"><div class="cell prof"><span class="av">${esc(initials(me.full_name))}</span><span class="grow"><span style="display:block;font-size:20px">${esc(me.full_name || '')}</span><span class="sec f15">${esc(me.email || '')}${me.is_admin ? ' · Admin' : ''}</span></span></div></div>
+    ${me.is_admin ? `<div class="grp">${srow('sub', 'prices', '#34c759', I.dollar, 'Prices', money(S.settings.base_fee) + ' + ' + money(S.settings.per_mile) + '/mi')}${srow('sub', 'logins', '#007aff', I.people, 'Logins & Access', S.profiles.length)}</div>` : ''}
+    ${can('riders') || can('drivers') ? `<div class="grp">${can('riders') ? srow('sub', 'riders', '#ff9500', I.riders(1), 'Riders', S.riders.length) : ''}${can('drivers') ? srow('tab', 'drivers', '#5856d6', I.drivers(1), 'Drivers', S.drivers.length) : ''}</div>` : ''}
+    <div class="grp">${srow('sub', 'look', '', I.look, 'Appearance', LOOKS[getLook()])}</div>
+    <div class="grp">${srow('sub', 'maps', '#ff3b30', I.pin, 'Maps & Traffic', C.GOOGLE_KEY ? 'On' : 'Off')}${srow('sub', 'about', '#8e8e93', I.info, 'About', '')}</div>
+    <div class="grp danger-zone"><button class="cell center red" data-act="out">Sign Out</button></div>
+    <p class="ft" style="text-align:center;padding-top:16px">Shwimmer Rides</p>`;
+}
+function viewPrices(m) {
+  const s = S.settings;
+  const f = (id, l, v, pre, step) => `<label class="fr"><span>${l}</span>${pre === '$' ? '<span class="pre">$</span>' : ''}<input id="${id}" type="number" inputmode="decimal" step="${step || '0.01'}" min="0" value="${esc(v)}" ${pre === '%' ? 'style="flex:0 0 60px"' : ''}>${pre === '%' ? '<span class="pre" style="margin-left:0">%</span>' : ''}</label>`;
+  m.innerHTML = `<div class="hd" style="padding-top:4px">Fare</div><div class="grp">${f('s_base', 'Base fee', s.base_fee, '$')}${f('s_mile', 'Per mile', s.per_mile, '$')}${f('s_min', 'Per minute', s.per_minute, '$')}</div>
+    <p class="ft">Minutes are the drive time with traffic.</p>
+    <div class="hd">Extras</div><div class="grp">${f('s_minf', 'Minimum ride', s.minimum_fare, '$')}${f('s_air', 'Airport extra', s.airport_fee, '$')}</div>
+    <p class="ft">The airport extra is added when the pickup or drop-off is an airport. Tolls are entered on each ride.</p>
+    <div class="hd">Driver</div><div class="grp">${f('s_pct', 'Driver gets', s.driver_percent, '%', '1')}</div>
+    <p class="ft">The starting split for a new ride. You can change it on every ride.</p>
+    <div class="grp" style="margin-top:20px"><div class="cell"><span class="grow">20 mi, 35 min ride</span><span class="money b" id="s_ex"></span></div></div>
+    <div class="grp" style="margin-top:28px"><button class="cell center blue b" data-act="savesettings">Save Prices</button></div>`;
+  const ex = () => { $('#s_ex').textContent = money(quote({base_fee: $('#s_base').value, per_mile: $('#s_mile').value, per_minute: $('#s_min').value, minimum_fare: $('#s_minf').value}, 20, 35, false, 0).total); };
+  m.querySelectorAll('input').forEach(i => i.oninput = ex); ex();
+}
+function viewLogins(m) {
+  m.innerHTML = `<div class="grp">${S.profiles.map(p => `<button class="cell av-row" data-act="login" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.full_name))}</span>
+      <span class="grow"><span style="display:block">${esc(p.full_name)}${p.id === S.me.id ? ' <span class="sec">(you)</span>' : ''}</span><span class="sec f15">${p.is_admin ? 'Admin · sees everything' : 'Sees ' + (['rides', 'drivers', 'riders', 'reports'].filter(x => p['see_' + x]).join(', ') || 'nothing')}</span></span>${chev}</button>`).join('')}</div>
+    <div class="grp" style="margin-top:20px"><button class="cell blue" data-act="newlogin">Add Login…</button></div>
+    <p class="ft">Each person signs in with their own email and password. Tap a person to choose what they can see, change their password, or remove them.</p>`;
+}
+function viewLook(m) {
+  const cur = getLook();
+  m.innerHTML = `<div class="grp">${Object.entries(LOOKS).map(([k, l]) => `<button class="cell" data-act="look" data-k="${k}"><span class="grow">${l}</span>${k === cur ? `<span style="color:var(--label)">${check}</span>` : ''}</button>`).join('')}</div>
+    <p class="ft">Automatic follows your phone: light in the day, dark when your phone is in dark mode.</p>`;
+}
+function viewMaps(m) {
+  m.innerHTML = `<div class="grp"><div class="cell"><span class="grow">Google Maps</span><span class="${C.GOOGLE_KEY ? 'green' : 'sec'}">${C.GOOGLE_KEY ? 'Connected' : 'Not connected'}</span></div></div>
+    <p class="ft">${C.GOOGLE_KEY ? 'Address suggestions, miles and live traffic come from Google.' : 'Without a Google key, the price calculator uses a rough sample estimate. Send the key to Claude to turn on real addresses and live traffic.'}</p>`;
+}
+function viewAbout(m) {
+  const row = (l, v) => `<div class="cell"><span class="grow">${l}</span><span class="sec">${v}</span></div>`;
+  m.innerHTML = `<div class="grp">${row('App', 'Shwimmer Rides')}${row('Version', '1.1')}${row('Rides', S.rides.length)}${row('Drivers', S.drivers.length)}${row('Riders', S.riders.length)}${row('Database', DEMO ? 'Sample' : 'Supabase')}</div>
+    <p class="ft">Tip: in Safari tap Share, then Add to Home Screen, to open this like an app.</p>`;
+}
+
+/* ---------------- SHEETS ---------------- */
+/* history: every screen and sheet is a page, so phone back / swipe goes back inside the app */
+const NAV = {stack: [], silent: 0};
+function pushNav(undo) { NAV.stack.push(undo); history.pushState({n: NAV.stack.length}, ''); }
+function dropNav() { if (NAV.stack.length) { NAV.stack.pop(); NAV.silent++; history.back(); } }
+function clearNav() { const n = NAV.stack.length; if (n) { NAV.stack = []; NAV.silent += 1; history.go(-n); } }
+function goBack() { if (NAV.stack.length) history.back(); else if (S.tab !== 'home' || S.sub) { S.tab = 'home'; S.sub = null; S.q = ''; render(); top0(); } }
+addEventListener('popstate', () => {
+  if (NAV.silent) { NAV.silent--; return; }
+  const undo = NAV.stack.pop();
+  if (undo) { undo(); return; }
+  history.pushState({n: 0}, '');
+  if (!S.me) return;
+  if (S.tab !== 'home' || S.sub) { S.tab = 'home'; S.sub = null; S.q = ''; render(); top0(); }
+});
+/* iPhone home-screen app has no built-in back swipe: add an edge swipe */
+/* swipe left or right anywhere goes back one screen (like Android) */
+{
+  const APP = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  let sx = null, sy = 0, st = 0;
+  addEventListener('touchstart', e => {
+    sx = null; if (e.touches.length !== 1) return;
+    const t = e.touches[0], el = e.target;
+    if (el.closest('input,textarea,select,.tg,.seg,.bars,.sug')) return;
+    /* in the browser, the very edge already does the browser's own back */
+    if (!APP && (t.clientX < 24 || t.clientX > innerWidth - 24)) return;
+    sx = t.clientX; sy = t.clientY; st = Date.now();
+  }, {passive: true});
+  addEventListener('touchend', e => {
+    if (sx == null) return; const t = e.changedTouches[0];
+    const dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
+    if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 2.5 && Date.now() - st < 700) goBack();
+  }, {passive: true});
+  addEventListener('touchcancel', () => { sx = null; }, {passive: true});
+}
+
+function sheet(title, body, saveLabel) {
+  closeSheet();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh">${backBtn(screenTitle(), 'data-act="close"')}<b>${esc(title)}</b>${saveLabel ? `<button class="nb r pill" id="sv">${saveLabel}</button>` : '<span></span>'}</div>${body}</div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) goBack(); });
+  document.body.appendChild(bg); document.body.style.overflow = 'hidden';
+  pushNav(() => closeSheet(true));
+  return bg;
+}
+function closeSheet(fromNav) { const s = $('#sheet'); if (!s) return; s.remove(); document.body.style.overflow = ''; if (!fromNav) dropNav(); }
+function actionSheet(msg, actions) {
+  const bg = document.createElement('div'); bg.className = 'as';
+  let open = true; const shut = fromNav => { if (!open) return; open = false; bg.remove(); if (!fromNav) dropNav(); };
+  bg.innerHTML = `<div class="grp">${msg ? `<div class="msg">${esc(msg)}</div>` : ''}${actions.map((a, i) => `<button data-i="${i}" class="${a.danger ? 'dz' : ''}">${esc(a.label)}</button>`).join('')}</div><div class="grp"><button class="cx">Cancel</button></div>`;
+  bg.onclick = async e => {
+    if (e.target === bg || e.target.classList.contains('cx')) return shut();
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    b.disabled = true; try { shut(); await actions[+b.dataset.i].run(); } catch (x) { fail(x); }
+  };
+  document.body.appendChild(bg);
+  pushNav(() => shut(true));
+}
+const ask = (msg, yes, run) => actionSheet(msg, [{label: yes, danger: true, run}]);
+const tg = (id, label, on, sub) => `<div class="cell"><span class="grow">${label}${sub ? `<span class="sec f13" style="display:block">${sub}</span>` : ''}</span><label class="tg"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} aria-label="${esc(label)}"><i></i></label></div>`;
+const opts = (list, sel, first) => first + list.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+
+const check = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function picker(title, list, selId, o, done) {
+  const backLabel = ($('#sheet .sh b') || {}).textContent || 'Back';
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'picker'; bg.style.zIndex = 25;
+  bg.innerHTML = `<div class="sheet"><div class="sh">${backBtn(backLabel, 'data-x="1"')}<b>${esc(title)}</b><span></span></div>
+    <label class="sf" style="margin-top:12px">${I.search}<input id="pk_q" type="search" autocomplete="off" placeholder="${o.onAdd ? 'Search or type a new name' : 'Search'}"></label><div id="pk_b" style="padding-top:8px"></div></div>`;
+  const body = bg.querySelector('#pk_b'), inp = bg.querySelector('#pk_q');
+  const draw = () => {
+    const q = inp.value.trim(), ql = q.toLowerCase();
+    const items = list.filter(p => !ql || (p.name + ' ' + (p.phone || '')).toLowerCase().includes(ql));
+    const exact = list.some(p => p.name.toLowerCase() === ql);
+    body.innerHTML = `${o.me && !ql ? `<div class="grp" style="margin-top:12px"><button class="cell av-row" data-id=""><span class="av me">${I.drivers(1)}</span><span class="grow"><span style="display:block">Me</span><span class="sec f15">I drove this ride</span></span>${selId == null ? check : ''}</button></div>` : ''}
+      ${o.onAdd && q && !exact ? `<div class="grp" style="margin-top:12px"><button class="cell" data-add="1"><span class="av me">${I.plus}</span><span class="grow">Add “${esc(q)}”<span class="sec f15" style="display:block">as a new ${o.noun}</span></span></button></div>` : ''}
+      ${items.length ? `<div class="hd">${o.me ? 'Drivers' : 'Riders'}</div><div class="grp">${items.map(p => `<button class="cell av-row" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span><span class="grow"><span style="display:block">${esc(p.name)}</span><span class="sec f15">${esc(p.phone || 'No phone')}</span></span>${p.id === selId ? check : ''}</button>`).join('')}</div>`
+        : (q ? '' : `<div class="empty"><b>No ${o.noun}s yet</b>${o.onAdd ? 'Type a name above to add one.' : 'Add them in the Drivers tab.'}</div>`)}`;
+  };
+  let open = true; const close = fromNav => { if (!open) return; open = false; bg.remove(); if (!fromNav) dropNav(); };
+  bg.onclick = async e => {
+    if (e.target === bg || e.target.closest('[data-x]')) return close();
+    const add = e.target.closest('[data-add]');
+    if (add) { add.disabled = true; try { const id = await o.onAdd(inp.value.trim()); done(id); close(); toast('New ' + o.noun + ' added'); } catch (x) { add.disabled = false; fail(x); } return; }
+    const it = e.target.closest('[data-id]'); if (it) { done(it.dataset.id || null); close(); }
+  };
+  inp.oninput = draw; draw();
+  document.body.appendChild(bg);
+  pushNav(() => close(true));
+  if (matchMedia('(hover:hover)').matches) inp.focus();
+}
+
+function rideForm(r) {
+  const isNew = !r; r = r || {ride_at: new Date().toISOString(), price: '', driver_share: '', tolls: 0, rider_paid: false, driver_settled: false, driver_id: null};
+  const st = {rider: r.rider_id || null, driver: r.driver_id || null, a: r.pickup ? {text: r.pickup, id: null, airport: isAirport(r.pickup)} : null, b: r.dropoff ? {text: r.dropoff, id: null, airport: isAirport(r.dropoff)} : null, miles: r.miles, minutes: r.minutes, sug: null};
+  const bg = sheet(isNew ? 'New Ride' : `Ride ${r.ride_code || code(r.ride_no)}`, `
+    <div class="hd">Rider</div><div class="grp"><button type="button" class="cell av-row pick" id="f_rider"></button></div>
+    <div class="hd">Trip</div><div class="grp" style="position:relative;z-index:4">
+      <label class="fr dt"><span>Pickup time</span><span class="dtv" id="f_atv"></span>${chev}<input id="f_at" type="datetime-local" value="${toLocalInput(r.ride_at)}" aria-label="Pickup time"></label>
+      <div class="route-box"><i class="rline"></i>
+      <label class="fr sug trip"><i class="dot a"></i><input id="f_from" class="left" autocomplete="off" placeholder="Pickup address" value="${esc(r.pickup || '')}"><ul hidden></ul></label>
+      <label class="fr sug trip"><i class="dot b"></i><input id="f_to" class="left" autocomplete="off" placeholder="Drop-off address" value="${esc(r.dropoff || '')}"><ul hidden></ul></label></div>
+      <div id="f_calc"></div></div>
+    <div class="hd">Price</div><div class="grp">
+      <label class="fr"><span>Tolls</span><span class="pre">$</span><input id="f_tolls" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(r.tolls || '')}" style="flex:0 1 120px"></label>
+      <label class="fr"><span class="b">Price</span><span class="pre">$</span><input id="f_price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(r.price)}" style="flex:0 1 120px;font-weight:600"></label></div>
+    <div class="hd">Driver</div><div class="grp">
+      <button type="button" class="cell av-row pick" id="f_drv"></button>
+      <label class="fr" id="f_sharerow"><span>Driver gets</span><span class="pre">$</span><input id="f_share" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(r.driver_share)}" style="flex:0 1 120px"></label>
+      <div class="fr" id="f_pctrow" style="padding-top:8px;padding-bottom:8px"><div class="seg pseg">${[50, 60, 65, 70, 75, 80].map(p => `<button type="button" data-p="${p}">${p}%</button>`).join('')}</div></div>
+      <div class="cell"><span class="grow b">You keep</span><span class="money green b" id="f_keep" style="font-size:20px"></span></div></div>
+    <p class="ft" id="f_keepsub"></p>
+    <div class="hd">Payment</div><div class="grp">${tg('f_rpaid', 'Rider paid', r.rider_paid)}<div id="f_dpaidbox">${tg('f_dpaid', 'Driver was paid', r.driver_settled)}</div></div>
+    <div class="hd">Notes</div><div class="grp"><label class="fr"><textarea id="f_notes" placeholder="Anything to remember">${esc(r.notes || '')}</textarea></label></div>
+    ${isNew ? '' : '<div class="grp danger-zone"><button class="cell center red" id="f_del">Delete Ride</button></div>'}`, isNew ? 'Add' : 'Save');
+  const g = id => bg.querySelector('#' + id);
+  let priceTouched = !isNew, shareTouched = !isNew;
+  const update = () => {
+    const price = num(g('f_price').value), drv = st.driver;
+    g('f_sharerow').hidden = g('f_pctrow').hidden = g('f_dpaidbox').hidden = !drv;
+    if (drv && !shareTouched && price) g('f_share').value = Math.round(price * num(S.settings.driver_percent) / 100);
+    const share = drv ? num(g('f_share').value) : 0;
+    g('f_keep').textContent = money(price - share);
+    g('f_keep').className = 'money b ' + (share > price ? 'red' : 'green');
+    g('f_keepsub').textContent = share > price ? 'The driver\'s share is more than the price.' : '';
+    bg.querySelectorAll('.pseg button').forEach(c => c.classList.toggle('on', price > 0 && Math.round(price * c.dataset.p / 100) === share));
+  };
+  const showCalc = msg => {
+    const box = g('f_calc');
+    if (MANUAL) {
+      if (!box.dataset.m) {
+        box.dataset.m = 1;
+        box.innerHTML = `<label class="fr"><span>Miles</span><input id="f_mi" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${esc(st.miles ?? '')}"></label>
+          <label class="fr"><span>Minutes</span><input id="f_mn" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${esc(st.minutes ?? '')}"></label><div id="f_q"></div>`;
+        const rd = () => { const a = g('f_mi').value, b = g('f_mn').value; st.miles = a === '' ? null : num(a); st.minutes = b === '' ? null : Math.round(num(b)); showCalc(); };
+        g('f_mi').oninput = rd; g('f_mn').oninput = rd;
+      }
+      const q2 = g('f_q');
+      if (st.miles == null) { q2.innerHTML = '<div class="cell sec f15">Type the miles and minutes to get a suggested price.</div>'; return; }
+      const air = isAirport(g('f_from').value) || isAirport(g('f_to').value);
+      const q = quote(S.settings, num(st.miles), num(st.minutes), air, g('f_tolls').value); st.sug = q.total;
+      const notes = [air ? 'airport +' + money(S.settings.airport_fee) : '', num(g('f_tolls').value) ? 'tolls ' + money(g('f_tolls').value) : '', q.minApplied ? 'minimum price' : ''].filter(Boolean).join(' · ');
+      q2.innerHTML = `<div class="cell"><span class="grow sec f15">${esc(notes || 'Suggested price')}</span><span class="money b" style="font-size:22px">${money(q.total)}</span></div><button type="button" class="cell center blue" id="f_use">Use ${money(q.total)}</button>`;
+      g('f_use').onclick = () => { g('f_price').value = q.total; priceTouched = true; update(); toast('Price set to ' + money(q.total)); };
+      if (!priceTouched) { g('f_price').value = q.total; update(); }
+      return;
+    }
+    if (msg) { box.innerHTML = `<div class="cell sec f15">${esc(msg)}</div>`; return; }
+    if (st.miles == null) { box.innerHTML = `<div class="cell sec f15">Choose both addresses to see the miles, the drive time with traffic, and a suggested price.</div>`; return; }
+    const air = (st.a && st.a.airport) || (st.b && st.b.airport);
+    const q = quote(S.settings, num(st.miles), num(st.minutes), air, g('f_tolls').value);
+    st.sug = q.total;
+    const notes = [C.GOOGLE_KEY ? 'with current traffic' : 'sample estimate', air ? 'airport +' + money(S.settings.airport_fee) : '', num(g('f_tolls').value) ? 'tolls ' + money(g('f_tolls').value) : '', q.minApplied ? 'minimum price' : ''].filter(Boolean).join(' · ');
+    box.innerHTML = `<div class="cell"><span class="grow"><span class="b" style="display:block">${esc(st.miles)} mi · ${esc(st.minutes)} min</span><span class="sec f13">${esc(notes)}</span></span>
+      <span style="text-align:right"><span class="sec f13" style="display:block">Suggested</span><span class="money b" style="font-size:22px">${money(q.total)}</span></span></div>
+      <button type="button" class="cell center blue" id="f_use">Use ${money(q.total)}</button>`;
+    g('f_use').onclick = () => { g('f_price').value = q.total; priceTouched = true; update(); toast('Price set to ' + money(q.total)); };
+    if (!priceTouched) { g('f_price').value = q.total; update(); }
+  };
+  const recalc = async () => {
+    if (MANUAL || !st.a || !st.b) { showCalc(); return; }
+    showCalc('Checking route and traffic…');
+    try { const x = await Maps.route(st.a, st.b, g('f_at').value || new Date()); st.miles = x.miles; st.minutes = x.minutes; showCalc(); }
+    catch (e) { showCalc('Could not get the route: ' + e.message); }
+  };
+  const auto = (inp, key) => {
+    const ul = inp.nextElementSibling; let t, items = [], act = -1;
+    const pick = it => { st[key] = it; inp.value = it.text; ul.hidden = true; recalc(); };
+    const draw = () => { ul.innerHTML = items.map((x, i) => `<li data-i="${i}" class="${i === act ? 'act' : ''}">${I.pin}<span>${esc(x.text)}</span></li>`).join(''); ul.hidden = !items.length; };
+    inp.oninput = () => { st[key] = null; if (MANUAL) { showCalc(); return; } st.miles = null; showCalc(); clearTimeout(t); const v = inp.value.trim(); if (v.length < 3) { items = []; draw(); return; }
+      t = setTimeout(async () => { try { items = await Maps.suggest(v); act = -1; draw(); } catch (e) { items = []; draw(); showCalc('Address search problem: ' + e.message); } }, 250); };
+    inp.onkeydown = e => { if (ul.hidden) return; if (e.key === 'ArrowDown') { act = Math.min(items.length - 1, act + 1); draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { act = Math.max(0, act - 1); draw(); e.preventDefault(); } else if (e.key === 'Enter' && act >= 0) { e.preventDefault(); pick(items[act]); } else if (e.key === 'Escape') ul.hidden = true; };
+    const choose = e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); pick(items[+li.dataset.i]); } };
+    ul.addEventListener('mousedown', choose); ul.addEventListener('touchstart', choose, {passive: false});
+    inp.onblur = () => setTimeout(() => { ul.hidden = true; if (!st[key] && inp.value.trim()) { st[key] = {id: null, text: inp.value.trim(), airport: isAirport(inp.value)}; recalc(); } }, 200);
+  };
+  auto(g('f_from'), 'a'); auto(g('f_to'), 'b');
+  const person = (p, sub) => `<span class="av">${esc(initials(p.name))}</span><span class="grow"><span style="display:block">${esc(p.name)}</span><span class="sec f15">${esc(sub)}</span></span>${chev}`;
+  const drawRider = () => { const p = S.riders.find(x => x.id === st.rider); g('f_rider').innerHTML = p ? person(p, p.phone || 'No phone') : `<span class="av empty-av">${I.riders(1)}</span><span class="grow sec">Choose rider</span>${chev}`; };
+  const drawDriver = () => { const p = S.drivers.find(x => x.id === st.driver); g('f_drv').innerHTML = p ? person(p, 'Driver') : `<span class="av me">${I.drivers(1)}</span><span class="grow"><span style="display:block">Me</span><span class="sec f15">I drove this ride</span></span>${chev}`; };
+  g('f_rider').onclick = () => picker('Choose Rider', S.riders.filter(d => d.active !== false || d.id === st.rider), st.rider, {noun: 'rider', onAdd: async name => { const nr = await api.save('riders', {name, phone: ''}); S.riders.push(nr); return nr.id; }}, id => { st.rider = id; drawRider(); });
+  g('f_drv').onclick = () => picker('Driven By', S.drivers.filter(d => d.active !== false || d.id === st.driver), st.driver, {noun: 'driver', me: true}, id => { st.driver = id; shareTouched = false; drawDriver(); update(); });
+  const drawAt = () => { const v = g('f_at').value; g('f_atv').textContent = v ? new Date(v).toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'Choose'; };
+  g('f_at').addEventListener('click', () => { try { g('f_at').showPicker(); } catch (e) {} });
+  drawRider(); drawDriver(); drawAt();
+  g('f_price').oninput = () => { priceTouched = true; update(); };
+  g('f_share').oninput = () => { shareTouched = true; update(); };
+  g('f_tolls').oninput = () => { if (st.miles != null) { priceTouched = priceTouched && num(g('f_price').value) !== st.sug; showCalc(); } };
+  g('f_at').onchange = () => { drawAt(); if (st.a && st.b) recalc(); };
+  bg.querySelectorAll('.pseg button').forEach(c => c.onclick = () => { g('f_share').value = Math.round(num(g('f_price').value) * c.dataset.p / 100); shareTouched = true; update(); });
+  g('sv').onclick = async () => {
+    const b = g('sv'); const drv = st.driver || null; const price = num(g('f_price').value), share = drv ? num(g('f_share').value) : 0;
+    if (!price) return toast('Enter the price');
+    if (share > price) return toast('Driver share is more than the price');
+    b.disabled = true;
+    try {
+      const rider = st.rider || null;
+      const row = {ride_at: new Date(g('f_at').value || Date.now()).toISOString(), rider_id: rider, driver_id: drv, pickup: g('f_from').value.trim(), dropoff: g('f_to').value.trim(), price, driver_share: share, tolls: num(g('f_tolls').value), miles: st.miles ?? null, minutes: st.minutes ?? null, rider_paid: g('f_rpaid').checked, driver_settled: drv ? g('f_dpaid').checked : true, notes: g('f_notes').value.trim()};
+      if (!isNew) row.ride_no = r.ride_no;
+      const saved = await api.save('rides', row);
+      S.rides = await api.list('rides'); closeSheet(); render(true); toast(isNew ? `Ride ${saved.ride_code || code(saved.ride_no)} added` : 'Saved');
+    } catch (e) { b.disabled = false; fail(e); }
+  };
+  if (!isNew) g('f_del').onclick = () => ask(`Ride ${r.ride_code || code(r.ride_no)} will be deleted. This can't be undone.`, 'Delete Ride', async () => { await api.del('rides', r.ride_no); S.rides = await api.list('rides'); closeSheet(); render(true); toast('Ride deleted'); });
+  update(); showCalc();
+}
+
+function personForm(t, p) {
+  const isNew = !p; p = p || {name: '', phone: '', notes: '', active: true};
+  const col = t === 'drivers' ? 'driver_id' : 'rider_id'; const word = t === 'drivers' ? 'Driver' : 'Rider';
+  const {rs, owe} = isNew ? {rs: [], owe: 0} : owed(t, p.id);
+  const total = rs.reduce((a, r) => a + num(t === 'drivers' ? r.driver_share : r.price), 0);
+  const tel = (p.phone || '').replace(/[^\d+]/g, '');
+  const bg = sheet(isNew ? `New ${word}` : '', `
+    ${isNew ? '' : `<div style="text-align:center;padding:20px 16px 0"><span class="av lg">${esc(initials(p.name))}</span><div style="font-size:28px;font-weight:600;margin-top:10px">${esc(p.name)}</div></div>
+      ${tel ? `<div class="call"><a href="tel:${esc(tel)}">${I.phone}Call</a><a href="sms:${esc(tel)}">${I.msg}Message</a></div>` : ''}
+      <div class="grp" style="margin-top:20px"><div class="cell"><span class="grow">Rides</span><span class="sec">${rs.length}</span></div>
+        <div class="cell"><span class="grow">${t === 'drivers' ? 'Earned in total' : 'Spent in total'}</span><span class="money sec">${money(total)}</span></div>
+        <div class="cell"><span class="grow">${t === 'drivers' ? 'You still owe' : 'Still owes you'}</span><span class="money ${owe ? 'orange b' : 'sec'}">${t === 'riders' && owe ? owes(owe) : money(owe)}</span></div>
+        ${owe ? '<button class="cell center blue" id="p_settle">Mark Everything as Paid</button>' : ''}</div>`}
+    <div class="hd">${isNew ? 'Details' : 'Edit'}</div><div class="grp">
+      <label class="fr"><span>Name</span><input id="p_name" value="${esc(p.name)}" placeholder="Required"></label>
+      <label class="fr"><span>Phone</span><input id="p_phone" inputmode="tel" value="${esc(p.phone || '')}" placeholder="Optional"></label>
+      ${tg('p_active', 'Active', p.active !== false)}</div>
+    <p class="ft">Inactive ${t} are hidden when you add a ride. Their old rides stay.</p>
+    <div class="hd">Notes</div><div class="grp"><label class="fr"><textarea id="p_notes" placeholder="Car, preferences, anything">${esc(p.notes || '')}</textarea></label></div>
+    ${rs.length ? `<div class="hd">Latest rides</div><div class="grp">${rs.slice(0, 8).map(rideRow).join('')}</div>${rs.length > 8 ? `<p class="ft">Showing 8 of ${rs.length}. Search the name in Rides to see all.</p>` : ''}` : ''}
+    ${isNew ? '' : `<div class="grp danger-zone"><button class="cell center red" id="p_del">Delete ${word}</button></div>`}`, isNew ? 'Add' : 'Save');
+  const g = id => bg.querySelector('#' + id);
+  g('sv').onclick = async () => {
+    const name = g('p_name').value.trim(); if (!name) return toast('Enter a name');
+    const row = {name, phone: g('p_phone').value.trim(), notes: g('p_notes').value.trim()};
+    row.active = g('p_active').checked;
+    if (!isNew) row.id = p.id;
+    g('sv').disabled = true;
+    try { await api.save(t, row); S[t] = await api.list(t); closeSheet(); render(true); toast(isNew ? `${word} added` : 'Saved'); } catch (e) { g('sv').disabled = false; fail(e); }
+  };
+  if (!isNew) g('p_del').onclick = () => ask(`${p.name} will be deleted. Their old rides stay in the list.`, `Delete ${word}`, async () => { await api.del(t, p.id); S[t] = await api.list(t); S.rides = await api.list('rides'); closeSheet(); render(true); toast('Deleted'); });
+  if (g('p_settle')) g('p_settle').onclick = () => actionSheet(`Mark all of ${p.name}'s open rides as paid (${money(owe)})?`, [{label: 'Mark as Paid', run: async () => { await api.markAll(col, p.id, t === 'drivers' ? 'driver_settled' : 'rider_paid'); S.rides = await api.list('rides'); closeSheet(); render(true); toast('Marked as paid'); }}]);
+}
+
+function loginForm(p) {
+  const isNew = !p; p = p || {full_name: '', email: '', is_admin: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: false};
+  const self = p.id && S.me.id === p.id;
+  const bg = sheet(isNew ? 'New Login' : p.full_name, `
+    <div class="hd">Person</div><div class="grp">
+      <label class="fr"><span>Name</span><input id="u_name" value="${esc(p.full_name)}" placeholder="Required"></label>
+      ${isNew ? `<label class="fr"><span>Email</span><input id="u_email" type="email" autocapitalize="none" autocomplete="off" placeholder="Required"></label>
+      <label class="fr"><span>Password</span><input id="u_pw" type="text" autocapitalize="none" autocomplete="off" placeholder="At least 6 characters"></label>` : `<div class="fr"><span>Email</span><span class="grow sec" style="text-align:right">${esc(p.email || '')}</span></div>`}</div>
+    <div class="hd">Can see</div><div class="grp">
+      ${tg('u_rides', 'Rides', p.see_rides, 'See, add and edit rides')}${tg('u_drivers', 'Drivers', p.see_drivers)}${tg('u_riders', 'Riders', p.see_riders)}${tg('u_reports', 'Reports', p.see_reports, 'Money totals and charts')}</div>
+    ${self ? '' : `<div class="grp" style="margin-top:20px">${tg('u_admin', 'Admin', p.is_admin, 'Sees everything, manages logins and prices')}</div>`}
+    ${isNew ? '' : `<div class="hd">Change password</div><div class="grp"><label class="fr"><span>New</span><input id="u_npw" type="text" autocapitalize="none" autocomplete="off" placeholder="At least 6 characters"></label><button class="cell center blue" id="u_setpw">Set Password</button></div>
+      ${self ? '' : '<div class="grp danger-zone"><button class="cell center red" id="u_del">Delete Login</button></div>'}`}`, isNew ? 'Create' : 'Save');
+  const g = id => bg.querySelector('#' + id);
+  g('sv').onclick = async () => {
+    const name = g('u_name').value.trim(); if (!name) return toast('Enter a name');
+    const flags = {full_name: name, see_rides: g('u_rides').checked, see_drivers: g('u_drivers').checked, see_riders: g('u_riders').checked, see_reports: g('u_reports').checked};
+    if (!self) flags.is_admin = g('u_admin').checked;
+    g('sv').disabled = true;
+    try {
+      let id = p.id;
+      if (isNew) { const em = g('u_email').value.trim(); if (!em) throw new Error('Enter an email'); id = await api.createUser(em, g('u_pw').value, name); }
+      await api.save('profiles', {id, ...flags});
+      S.profiles = await api.list('profiles'); if (self) S.me = {...S.me, ...flags}; closeSheet(); render(true); toast(isNew ? 'Login created' : 'Saved');
+    } catch (e) { g('sv').disabled = false; fail(e); }
+  };
+  if (!isNew) {
+    g('u_setpw').onclick = async () => { try { await api.setPassword(p.id, g('u_npw').value); g('u_npw').value = ''; toast('Password changed'); } catch (e) { fail(e); } };
+    if (g('u_del')) g('u_del').onclick = () => ask(`${p.full_name} won't be able to sign in anymore.`, 'Delete Login', async () => { await api.deleteUser(p.id); S.profiles = await api.list('profiles'); closeSheet(); render(true); toast('Login deleted'); });
+  }
+}
+
+/* ---------------- TAPS ---------------- */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  if (a === 'tab') { if (S.tab === el.dataset.k && !S.sub && S.tab === 'home') return refresh(); clearNav(); S.tab = el.dataset.k; S.sub = null; S.q = ''; render(); top0(); }
+  else if (a === 'sub') { S.sub = el.dataset.k; S.q = ''; render(); top0(); pushNav(() => { S.sub = null; S.q = ''; render(); top0(); }); }
+  else if (a === 'back') goBack();
+  else if (a === 'look') { setLook(el.dataset.k); render(true); }
+  else if (a === 'refresh') refresh();
+  else if (a === 'home') { clearNav(); const was = S.tab === 'home' && !S.sub; S.tab = 'home'; S.sub = null; S.q = ''; top0(); if (was) refresh(); else { render(); refresh(); } }
+  else if (a === 'unpaid') { clearNav(); S.tab = 'rides'; S.sub = null; S.q = ''; S.filter = el.dataset.k || 'unpaid'; render(); top0(); }
+  else if (a === 'filter') { S.filter = el.dataset.k; render(true); }
+  else if (a === 'newride') rideForm();
+  else if (a === 'ride') rideForm(S.rides.find(r => String(r.ride_no) === el.dataset.id));
+  else if (a === 'newperson') personForm(el.dataset.t);
+  else if (a === 'person') personForm(el.dataset.t, S[el.dataset.t].find(p => p.id === el.dataset.id));
+  else if (a === 'mon') { const [y, m] = S.repMonth.split('-').map(Number); S.repMonth = monthKey(new Date(y, m - 1 + +el.dataset.d, 1)); render(true); }
+  else if (a === 'newlogin') loginForm();
+  else if (a === 'login') loginForm(S.profiles.find(p => p.id === el.dataset.id));
+  else if (a === 'close') goBack();
+  else if (a === 'out') actionSheet(`Signed in as ${S.me.email || S.me.full_name}`, [{label: 'Sign Out', danger: true, run: async () => { clearNav(); await api.signOut(); S.me = null; S.tab = 'home'; S.sub = null; renderLogin(); }}]);
+  else if (a === 'savesettings') {
+    const s = {base_fee: num($('#s_base').value), per_mile: num($('#s_mile').value), per_minute: num($('#s_min').value), minimum_fare: num($('#s_minf').value), airport_fee: num($('#s_air').value), driver_percent: Math.min(100, num($('#s_pct').value))};
+    try { await api.saveSettings(s); S.settings = {...S.settings, ...s}; toast('Prices saved'); } catch (x) { fail(x); }
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && NAV.stack.length) goBack(); });
+
+async function start() {
+  if (!history.state || history.state.n == null) { history.replaceState({n: 0}, ''); history.pushState({n: 0}, ''); }
+  $('#root').innerHTML = '<div class="empty" style="padding-top:40vh">Loading…</div>';
+  try { S.me = await api.me(); await loadAll(); render(); }
+  catch (e) { fail(e); renderLogin('Could not load your account: ' + (e.message || e)); }
+}
+(async () => { try { (await api.session()) ? start() : renderLogin(); } catch (e) { renderLogin(e.message); } })();
+}
+</script>
+</body>
+</html>
