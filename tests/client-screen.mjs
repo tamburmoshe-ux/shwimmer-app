@@ -11,7 +11,7 @@ await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fil
 await p.click('.tabs [data-k=riders]'); await p.waitForTimeout(300);
 await p.click('[data-act=person][data-t=riders]:has-text("Sarah Goldberg")'); await p.waitForTimeout(600); await shot('1main');
 const heads = await p.$$eval('#sheet .hd', h => h.map(x => x.textContent.trim()));
-check('main screen is grouped into sections', JSON.stringify(heads) === JSON.stringify(['Billing', 'Rides and addresses', 'Contact details', 'Notes']), heads.join(' / '));
+check('main screen is grouped into sections', heads[0] === 'Billing' && heads[1] === 'Rides and addresses' && !heads.includes('Contact details'), heads.join(' / '));
 const acts = await p.$$eval('#sheet .call a', a => a.map(x => x.textContent.trim() + '=' + x.getAttribute('href')));
 check('Call and WhatsApp buttons under the name', acts.some(a => a.startsWith('Call=tel:')) && acts.some(a => /^WhatsApp=https:\/\/wa\.me\/\d{11,}$/.test(a)), acts.join(' , '));
 check('long invoice list no longer on the main screen', !(await p.$('#sheet #p_inv')), 'p_inv on main: ' + !!(await p.$('#sheet #p_inv')));

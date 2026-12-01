@@ -39,9 +39,9 @@ await p.click('#f_drv'); await p.waitForTimeout(300); await p.click('#picker [da
 log('share @70% of 120.50:', await p.inputValue('#f_share'), 'keep:', await p.textContent('#f_keep'));
 await p.fill('#f_pct','75'); await p.dispatchEvent('#f_pct','input'); log('share @75%:', await p.inputValue('#f_share'));
 await p.fill('#f_pct','70'); await p.dispatchEvent('#f_pct','input');
-await p.fill('#f_tolls','10'); await p.dispatchEvent('#f_tolls','input'); await p.click('#f_tby button[data-v=driver]');
+// tolls removed from the app (round 4)
 await p.fill('#f_exp','5'); await p.dispatchEvent('#f_exp','input');
-log('price 120.50, tolls 10 by driver, exp 5: share', await p.inputValue('#f_share'), 'driver gets', await p.textContent('#f_dgets'), 'keep', await p.textContent('#f_keep'));
+log('price 120.50, exp 5: share', await p.inputValue('#f_share'), 'driver gets', await p.textContent('#f_dgets'), 'keep', await p.textContent('#f_keep'));
 await p.fill('#f_share','130'); await p.dispatchEvent('#f_share','input');
 log('share>price note:', await p.textContent('#f_keepsub'));
 await p.click('#sv'); await p.waitForTimeout(200); log('share>price save toast:', await p.evaluate(()=>document.querySelector('.toast')?.textContent)); log('review opened anyway?', await p.evaluate(()=>!!document.querySelector('[data-ok]')));
@@ -81,7 +81,7 @@ await d.goto('file:///tmp/demo.html?trip='+tok); await d.waitForTimeout(700); aw
 log('confirm:', await d.textContent('.trip-end h1'));
 await d.click('#t_yes'); await d.waitForTimeout(700); await d.screenshot({path:`/tmp/t/v2/${scheme}-15driver.png`, fullPage:true});
 log('nav link:', await d.getAttribute('.nav-btn','href'));
-await d.fill('#t_wait','20'); await d.fill('#t_tolls','12'); await d.fill('#t_paid','8'); await d.fill('#t_rep','Client asked to stop at pharmacy');
+await d.fill('#t_wait','20'); await d.fill('#t_paid','8'); await d.fill('#t_rep','Client asked to stop at pharmacy');
 await d.click('#t_fin'); await d.waitForTimeout(300); await d.click('.as button[data-i="0"]'); await d.waitForTimeout(800);
 log('driver finish:', await d.textContent('.trip-end h1'));
 await d.reload(); await d.waitForTimeout(700); log('after finish reopen:', await d.textContent('.trip-end h1'));

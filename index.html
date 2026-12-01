@@ -316,6 +316,8 @@ main{padding-bottom:24px}
 .ph-head{text-align:center;padding:22px 16px 0}.ph-head .ph-name{font-size:28px;font-weight:600;margin-top:10px;line-height:1.15}.call a{flex:0 1 96px}
 .selrow.done{opacity:.55}
 .grip{flex:none;width:30px;height:30px;display:grid;place-items:center;color:var(--sec);touch-action:none;cursor:grab;margin-left:2px}.grip svg{width:18px;height:18px}.trip{transition:transform .15s}.trip.dragging{transition:none;position:relative;z-index:6;background:var(--cell);box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:10px}
+.tp-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:12px 0 0}.tp-head h1{font-size:26px;margin:0;font-weight:700}.tp-head span{color:var(--sec);font-size:14px}.tp-head b{color:var(--label)}.tp-sub{margin:0 0 8px;color:var(--sec);font-size:14px}.tp-sub b{color:var(--label)}.grp.tp{margin-bottom:10px}.grp.tp .cell,.grp.tp .fr{min-height:44px;padding-top:6px;padding-bottom:6px}.tp-acts{display:flex;gap:8px}.icbtn{width:36px;height:36px;border-radius:50%;background:var(--fill);color:var(--blue);display:grid;place-items:center}.icbtn svg{width:19px;height:19px}.big-btn.tp-nav{margin:0 0 10px}.tp-dist{opacity:.75;font-weight:400;margin-left:4px}.tpage #t_fin{margin-top:2px}
+.nb.pill.dots{background:var(--fill);color:var(--label);min-width:48px;letter-spacing:1px;font-weight:700}.ph-head{padding:12px 16px 0}.ph-head .av.lg{width:64px;height:64px;font-size:24px}.ph-head .ph-name{font-size:24px;margin-top:6px}.call{margin-top:10px}
 </style>
 </head>
 <body>
@@ -804,7 +806,7 @@ function viewBook(t) {
       <span class="grow"><span style="display:block">${esc(p.name)}${p.active === false ? ' <span class="sec f13">· Inactive</span>' : ''}</span><span class="sec f15">${rs.length} ride${rs.length === 1 ? '' : 's'}${p.phone ? ' · ' + esc(p.phone) : ''}</span></span>
       ${owe ? `<span class="owe-r"><span class="money orange f15">${money(owe)}</span><span class="sec f13">${t === 'riders' ? 'owed to you' : 'you owe'}</span></span>` : ''}${chev}</button>`; }).join('')}</div>`).join('')
     : `<div class="empty"><b>No ${t === 'drivers' ? 'Drivers' : 'Clients'}</b>Tap + at the top to add one.</div>`}
-    ${list.length ? `<p class="ft" style="padding-top:12px">${t === 'drivers' ? 'Orange amounts are what you still owe the driver, including tolls and money they paid for clients.' : 'Orange amounts are what the client still owes you.'}</p>` : ''}`;
+    ${list.length ? `<p class="ft" style="padding-top:12px">${t === 'drivers' ? 'Orange amounts are what you still owe the driver, including money they paid for clients.' : 'Orange amounts are what the client still owes you.'}</p>` : ''}`;
   bind();
 }
 
@@ -823,7 +825,7 @@ function viewReports(m) {
     <div class="grp" style="margin-top:20px"><div class="hero two"><div><span class="sec f15">You kept</span><div class="n green">${money(t.kept)}</div></div><div><span class="sec f15">Collected</span><div class="n">${money(t.col)}</div></div></div>
       <p class="hero-sub sec f13">${diff >= 0 ? '↑' : '↓'} ${money(Math.abs(diff))} kept compared with ${esc(monthName(per[4].mk, 1))}. “You kept” is what you earned, paid or not. “Collected” is money clients already paid.</p></div>
     <div class="hd">Summary</div><div class="grp">
-      ${row('Total from rides', money(t.in))}${row('Drivers’ share', money(t.drv), '', 'All driver pay this month, paid or not, incl. tolls and money they paid for clients')}${row('Paid out to drivers', money(t.paidOut))}${row('Rides', rs.length)}${row('Driven by you', t.self)}</div>
+      ${row('Total from rides', money(t.in))}${row('Drivers’ share', money(t.drv), '', 'All driver pay this month, paid or not, incl. money they paid for clients')}${row('Paid out to drivers', money(t.paidOut))}${row('Rides', rs.length)}${row('Driven by you', t.self)}</div>
     <div class="hd">Still open</div><div class="grp">${row('Clients', money(t.owe) + (t.owe ? ' owed to you' : ''), t.owe ? 'orange' : '')}${row('You owe drivers', money(t.unpaid), t.unpaid ? 'orange' : '')}</div>
     <div class="hd">Last 6 months</div><div class="grp"><div class="legend"><span><i style="background:#34c759"></i>You kept</span><span><i style="background:var(--drv)"></i>Drivers and tolls</span></div>
       <div class="bars">${per.map(x => `<div class="r"><span class="${x.mk === k ? 'b' : 'sec'}">${esc(monthName(x.mk, 1))}</span><div class="t" style="width:${Math.max(2, x.p / max * 100)}%"><u style="width:${x.p ? Math.max(0, x.k) / x.p * 100 : 0}%"></u><i style="flex:1"></i></div><span class="money" style="text-align:right">${money(x.k)}</span></div>`).join('')}</div></div>
@@ -873,7 +875,7 @@ function viewPrices(m) {
   m.innerHTML = `<div class="hd" style="padding-top:4px">Fare</div><div class="grp">${f('s_base', 'Base fee', s.base_fee, '$')}${f('s_mile', 'Per mile', s.per_mile, '$')}${f('s_min', 'Per minute', s.per_minute, '$')}</div>
     <p class="ft">Minutes are the drive time with traffic.</p>
     <div class="hd">Extras</div><div class="grp">${f('s_minf', 'Minimum ride', s.minimum_fare, '$')}${f('s_air', 'Airport extra', s.airport_fee, '$')}</div>
-    <p class="ft">The airport extra is added when the pickup or drop-off is an airport. Tolls are entered on each ride.</p>
+    <p class="ft">The airport extra is added when the pickup or drop-off is an airport. </p>
     <div class="hd">Driver</div><div class="grp">${f('s_pct', 'Driver gets', s.driver_percent, '%', '1')}</div>
     <p class="ft">The starting split for a new ride. You can change it on every ride.</p>
     <div class="grp" style="margin-top:20px"><div class="cell"><span class="grow">20 mi, 35 min ride</span><span class="money b" id="s_ex"></span></div></div>
@@ -970,6 +972,8 @@ function actionSheet(msg, actions) {
   document.body.appendChild(bg);
   pushNav(() => shut(true));
 }
+/* run fn once a pending history.back() from closing a sheet or menu has finished, so the next screen gets its own Back step */
+const afterNav = fn => { let n = 0; const go = () => NAV.silent && n++ < 50 ? setTimeout(go, 20) : fn(); setTimeout(go, 0); };
 const ask = (msg, yes, run) => actionSheet(msg, [{label: yes, danger: true, run}]);
 const tg = (id, label, on, sub) => `<div class="cell"><span class="grow">${label}${sub ? `<span class="sec f13" style="display:block">${sub}</span>` : ''}</span><label class="tg"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} aria-label="${esc(label)}"><i></i></label></div>`;
 const opts = (list, sel, first) => first + list.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
@@ -1042,7 +1046,7 @@ function tripLog(r) {
     ${extra.map(([l, v]) => `<div class="cell"><span class="grow">${l}</span><span class="sec">${v}</span></div>`).join('')}
     ${r.driver_report ? `<div class="cell"><span class="grow" style="white-space:pre-wrap">${esc(r.driver_report)}</span></div>` : ''}
     ${outlayIn ? '<div class="cell"><span class="grow sec f13">What the driver paid for the client is included in "Driver gets".</span></div>' : ''}
-    ${canApply ? '<button type="button" class="cell center blue" data-act="applylog">Add Driver\'s Tolls and Expenses to This Ride</button>' : ''}</div>
+    ${canApply ? '<button type="button" class="cell center blue" data-act="applylog">Add What the Driver Paid to This Ride</button>' : ''}</div>
     ${r.driver_finished_at ? '<p class="ft">The driver\'s link closed when they tapped Finish.</p>' : ''}`;
 }
 /* open a ride: review first, Edit at the top */
@@ -1112,9 +1116,7 @@ function rideForm(r, pre) {
     <p class="ft" id="f_estnote">${C.GOOGLE_KEY ? 'Miles and time from Google Maps with traffic. You can change them.' : 'Demo estimate: not real Google Maps or traffic data yet. You can change the miles and time.'}</p>
     <div class="hd">Price</div><div class="grp">
       <label class="fr"><span class="b">Price</span><span class="pre">$</span><input id="f_price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.price)}" style="flex:0 1 120px;font-weight:600"></label>
-      <label class="fr"><span>Tolls</span><span class="pre">$</span><input id="f_tolls" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.tolls || '')}" style="flex:0 1 120px"></label>
-      <div class="fr" id="f_tbyrow"><span>Tolls paid by</span><div class="seg mini" id="f_tby"><button type="button" data-v="company">Company</button><button type="button" data-v="driver">Driver</button></div></div></div>
-    <p class="ft">The price is what the client pays, including tolls. Tolls go back to whoever paid them.</p>
+</div>
     <div class="hd">Driver</div><div class="grp">
       <button type="button" class="cell av-row pick" id="f_drv"></button>
       <div id="f_drvbox">
@@ -1135,10 +1137,11 @@ function rideForm(r, pre) {
   const pts = () => [g('f_from').value.trim(), ...st.stops.map((_, i) => (g('f_s' + i) || {}).value || '').map(v => v.trim()), g('f_to').value.trim()];
   const drawRoute = keep => {
     const vals = keep || [src.pickup || '', ...st.stops, src.dropoff || ''];
-    const field = (id, dot, ph, v, rm) => `<label class="fr sug trip"><i class="dot ${dot}"></i><input id="${id}" class="left" autocomplete="off" placeholder="${ph}" value="${esc(v)}"><ul hidden></ul>${rm != null ? `<button type="button" class="rmstop" data-rm="${rm}" aria-label="Remove stop">${I.x}</button>` : ''}<span class="grip" role="button" aria-label="Drag to move up or down">${I.grip}</span></label>`;
+    const field = (id, dot, ph, v, rm) => `<label class="fr sug trip"><i class="dot ${dot}"></i><input id="${id}" class="left" autocomplete="off" placeholder="${ph}" value="${esc(v)}"><ul hidden></ul>${rm != null ? `<button type="button" class="rmstop" data-rm="${rm}" aria-label="Remove stop">${I.x}</button>` : `<button type="button" class="rmstop clr" data-clr="${id}" aria-label="Clear address">${I.x}</button>`}<span class="grip" role="button" aria-label="Drag to move up or down">${I.grip}</span></label>`;
     g('f_route').innerHTML = `<i class="rline"></i>${field('f_from', 'a', 'Pickup address', vals[0])}${st.stops.map((_, i) => field('f_s' + i, 's', 'Stop ' + (i + 1), vals[i + 1] || '', i)).join('')}${field('f_to', 'b', 'Drop-off address', vals[vals.length - 1])}`;
     bg.querySelectorAll('#f_route input').forEach(auto);
-    bg.querySelectorAll('.rmstop').forEach(b => b.onclick = e => { e.preventDefault(); const v = pts(); v.splice(+b.dataset.rm + 1, 1); st.stops.splice(+b.dataset.rm, 1); drawRoute(v); estimate(); });
+    bg.querySelectorAll('[data-clr]').forEach(b => b.onclick = e => { e.preventDefault(); const inp = g(b.dataset.clr); inp.value = ''; inp.focus(); showQuote(); });
+    bg.querySelectorAll('[data-rm]').forEach(b => b.onclick = e => { e.preventDefault(); const v = pts(); v.splice(+b.dataset.rm + 1, 1); st.stops.splice(+b.dataset.rm, 1); drawRoute(v); estimate(); });
     /* drag the handle to move pickup, stops and drop-off up or down */
     const rows = [...g('f_route').querySelectorAll('.trip')];
     rows.forEach((row, i) => {
@@ -1208,8 +1211,8 @@ function rideForm(r, pre) {
     const box = g('f_q'), mi = g('f_mi').value, mn = minutes();
     if (mi === '' && mn == null) { box.innerHTML = '<div class="cell sec f15">Enter the pickup and drop-off to get an estimate and a suggested price.</div>'; return; }
     const p = pts(), air = p.some(isAirport);
-    const q = quote(S.settings, num(mi), num(mn), air, g('f_tolls').value); st.sug = q.total;
-    const notes = [air ? 'airport +' + money(S.settings.airport_fee) : '', num(g('f_tolls').value) ? 'tolls ' + money(g('f_tolls').value) : '', q.minApplied ? 'minimum price' : ''].filter(Boolean).join(' · ');
+    const q = quote(S.settings, num(mi), num(mn), air, 0); st.sug = q.total;
+    const notes = [air ? 'airport +' + money(S.settings.airport_fee) : '', q.minApplied ? 'minimum price' : ''].filter(Boolean).join(' · ');
     box.innerHTML = `<div class="cell"><span class="grow"><span style="display:block">Suggested price</span><span class="sec f13">${esc(notes || 'From your price rules')}</span></span><span class="money b" style="font-size:22px">${money(q.total)}</span></div><button type="button" class="cell center blue" id="f_use">Use ${money(q.total)}</button>`;
     g('f_use').onclick = () => { g('f_price').value = q.total; priceTouched = true; update(); toast('Price set to ' + money(q.total)); };
     if (!priceTouched) { g('f_price').value = q.total; update(); }
@@ -1217,11 +1220,10 @@ function rideForm(r, pre) {
   ['f_mi', 'f_h', 'f_m'].forEach(id => g(id).oninput = () => { distTouched = true; showQuote(); });
 
   /* ---- money ---- */
-  const read = () => ({price: num(g('f_price').value), tolls: num(g('f_tolls').value), tolls_paid_by: tby, driver_id: st.driver, driver_share: num(g('f_share').value), driver_expenses: num(g('f_exp').value)});
+  const read = () => ({price: num(g('f_price').value), tolls: num(src.tolls), tolls_paid_by: tby, driver_id: st.driver, driver_share: num(g('f_share').value), driver_expenses: num(g('f_exp').value)});
   const update = from => {
     const drv = st.driver;
-    g('f_drvbox').hidden = g('f_dpaidbox').hidden = g('f_tbyrow').hidden = !drv;
-    bg.querySelectorAll('#f_tby button').forEach(b => b.classList.toggle('on', b.dataset.v === tby));
+    g('f_drvbox').hidden = g('f_dpaidbox').hidden = !drv;
     const x0 = rideMath(read());
     if (drv && lock === 'pct') g('f_share').value = shareFor(x0.fare, g('f_pct').value);
     if (drv && lock === 'share') g('f_pct').value = x0.fare > 0 ? r2(num(g('f_share').value) / x0.fare * 100) : '';
@@ -1233,11 +1235,9 @@ function rideForm(r, pre) {
     g('f_keepsub').classList.toggle('red', neg || over);
   };
   g('f_price').oninput = () => { priceTouched = true; update(); };
-  g('f_tolls').oninput = () => { update(); showQuote(); };
   g('f_exp').oninput = () => update();
   g('f_pct').oninput = () => { lock = 'pct'; update(); };
   g('f_share').oninput = () => { lock = 'share'; update(); };
-  bg.querySelectorAll('#f_tby button').forEach(b => b.onclick = () => { tby = b.dataset.v; update(); });
 
   /* ---- people and time ---- */
   const person = (p, sub) => `<span class="av">${esc(initials(p.name))}</span><span class="grow"><span style="display:block">${esc(p.name)}</span><span class="sec f15">${esc(sub)}</span></span>${chev}`;
@@ -1319,9 +1319,16 @@ function personForm(t, p) {
   const waNum = (() => { const d = tel.replace(/\D/g, ''); return d.length === 10 ? '1' + d : d; })();
   const navRow = (id, icon, title, sub, extra = '') => `<button type="button" class="cell ico-row" id="${id}"><span class="ic">${icon}</span><span class="grow"><span style="display:block">${title}</span>${sub ? `<span class="sec f13">${sub}</span>` : ''}</span>${extra}${chev}</button>`;
   const addrSub = () => addrs.length ? esc(addrs.map(a => a.label || a.address).join(', ')) : 'None yet';
-  const bg = sheet(isNew ? `New ${word}` : p.name, `
-    ${isNew ? '' : `<div class="ph-head"><span class="av lg">${esc(initials(p.name))}</span><div class="ph-name">${esc(p.name)}</div>${tel ? `<div class="sec f15">${esc(p.phone)}</div>` : ''}</div>
-      ${tel ? `<div class="call"><a href="tel:${esc(tel)}">${I.phone}Call</a><a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener">${I.wa}WhatsApp</a><a href="sms:${esc(tel)}">${I.msg}Message</a></div>` : ''}
+  const fields = () => `<div class="hd">${isNew ? 'Details' : 'Contact details'}</div><div class="grp">
+      <label class="fr"><span>Name</span><input id="p_name" value="${esc(p.name)}" placeholder="Required"></label>
+      <label class="fr"><span>Phone</span><input id="p_phone" inputmode="tel" value="${esc(p.phone || '')}" placeholder="Optional"></label>
+      ${tg('p_active', 'Active', p.active !== false)}</div>
+    <p class="ft">Inactive ${isC ? 'clients' : 'drivers'} are hidden when you add a ride. Their old rides stay.</p>
+    <div class="hd">Notes</div><div class="grp"><label class="fr"><textarea id="p_notes" placeholder="${isC ? 'Preferences, anything' : 'Car, preferences, anything'}">${esc(p.notes || '')}</textarea></label></div>`;
+  const bg = sheet(isNew ? `New ${word}` : p.name, isNew ? `${fields()}
+    ${isC ? `<div class="hd">Saved addresses</div><div class="grp" id="p_addr"></div><p class="ft">Saved with the client when you tap Add.</p>` : ''}` : `
+    <div class="ph-head"><span class="av lg">${esc(initials(p.name))}</span><div class="ph-name">${esc(p.name)}</div>${tel ? `<div class="sec f15">${esc(p.phone)}</div>` : ''}${p.active === false ? `<div class="chips" style="justify-content:center">${chip('Inactive', 'warn')}</div>` : ''}</div>
+      ${tel ? `<div class="call"><a href="tel:${esc(tel)}">${I.phone}Call</a><a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener">${I.wa}WhatsApp</a><a href="sms:${esc(tel)}">${I.msg}Text</a></div>` : ''}
       <div class="hd">${isC ? 'Billing' : 'Pay'}</div><div class="grp">
         <div class="cell"><span class="grow">${isC ? 'Owed to you' : 'You still owe'}</span><span class="money ${owe ? 'orange b' : 'sec'}">${money(owe)}</span></div>
         <div class="cell"><span class="grow">${isC ? 'Spent in total' : 'Earned in total'}</span><span class="money sec">${money(total)}</span></div>
@@ -1329,15 +1336,9 @@ function personForm(t, p) {
         ${owe ? `<button class="cell center blue" id="p_settle">${isC ? 'Mark All Paid' : 'Mark Everything as Paid'}</button>` : ''}</div>
       <div class="hd">${isC ? 'Rides and addresses' : 'Rides'}</div><div class="grp">
         ${navRow('p_hist', I.clock, 'Ride History', `${rs.length} ride${rs.length === 1 ? '' : 's'}`)}
-        ${isC ? navRow('p_addrs', I.star, 'Saved Addresses', `<span id="p_addrsub">${addrSub()}</span>`) : ''}</div>`}
-    <div class="hd">${isNew ? 'Details' : 'Contact details'}</div><div class="grp">
-      <label class="fr"><span>Name</span><input id="p_name" value="${esc(p.name)}" placeholder="Required"></label>
-      <label class="fr"><span>Phone</span><input id="p_phone" inputmode="tel" value="${esc(p.phone || '')}" placeholder="Optional"></label>
-      ${tg('p_active', 'Active', p.active !== false)}</div>
-    <p class="ft">Inactive ${isC ? 'clients' : 'drivers'} are hidden when you add a ride. Their old rides stay.</p>
-    ${isC && isNew ? `<div class="hd">Saved addresses</div><div class="grp" id="p_addr"></div><p class="ft">Saved with the client when you tap Add.</p>` : ''}
-    <div class="hd">Notes</div><div class="grp"><label class="fr"><textarea id="p_notes" placeholder="${isC ? 'Preferences, anything' : 'Car, preferences, anything'}">${esc(p.notes || '')}</textarea></label></div>
-    ${isNew ? '' : `<div class="grp danger-zone"><button class="cell center red" id="p_del">Delete ${word}</button></div>`}`, isNew ? 'Add' : 'Save');
+        ${isC ? navRow('p_addrs', I.star, 'Saved Addresses', `<span id="p_addrsub">${addrSub()}</span>`) : ''}</div>
+      ${p.notes ? `<div class="hd">Notes</div><div class="grp"><div class="cell"><span class="grow f15" style="white-space:pre-wrap">${esc(p.notes)}</span></div></div>` : ''}`, isNew ? 'Add' : '•••');
+  if (!isNew) { const d = bg.querySelector('#sv'); d.classList.add('dots'); d.setAttribute('aria-label', 'Edit or delete'); }
   const g = id => bg.querySelector('#' + id);
 
   /* saved addresses: a new client keeps them until Add; an existing client saves them right away */
@@ -1410,15 +1411,23 @@ function personForm(t, p) {
     fill();
   };
 
-  g('sv').onclick = async () => {
-    const name = g('p_name').value.trim(); if (!name) return toast('Enter a name');
-    const row = {name, phone: g('p_phone').value.trim(), notes: g('p_notes').value.trim(), active: g('p_active').checked};
+  /* save the contact fields from the given container (the new-client form, or the Edit page) */
+  const saveFrom = async (root, done) => {
+    const q = id => root.querySelector('#' + id);
+    const name = q('p_name').value.trim(); if (!name) return toast('Enter a name');
+    const row = {name, phone: q('p_phone').value.trim(), notes: q('p_notes').value.trim(), active: q('p_active').checked};
     if (isC) row.addresses = addrs;
     if (!isNew) row.id = p.id;
-    g('sv').disabled = true;
-    try { const sv = await api.save(t, row); S[t] = await api.list(t); closeSheet(); render(true); toast(sv && sv._skipped ? 'Saved. Addresses need the database update to be kept.' : isNew ? `${word} added` : 'Saved'); } catch (e) { fail(e); }
+    try { const sv = await api.save(t, row); S[t] = await api.list(t); if (done) done(); toast(sv && sv._skipped ? 'Saved. Addresses need the database update to be kept.' : isNew ? `${word} added` : 'Saved'); } catch (e) { fail(e); }
   };
-  if (!isNew) g('p_del').onclick = () => ask(`${p.name} will be deleted. Their old rides stay in the list.`, `Delete ${word}`, async () => { await api.del(t, p.id); S[t] = await api.list(t); S.rides = await api.list('rides'); closeSheet(); render(true); toast('Deleted'); });
+  const del = () => ask(`${p.name} will be deleted. Their old rides stay in the list.`, `Delete ${word}`, async () => { await api.del(t, p.id); S[t] = await api.list(t); S.rides = await api.list('rides'); closeSheet(); render(true); toast('Deleted'); });
+  const editContact = () => {
+    const L = layer('Edit ' + word, 'Back', `${fields()}<div class="grp danger-zone"><button class="cell center red" id="p_del">Delete ${word}</button></div>`, 'Save');
+    L.el.querySelector('[data-ok]').onclick = () => saveFrom(L.el, () => { L.close(); render(true); personForm(t, S[t].find(x => x.id === p.id)); });
+    L.el.querySelector('#p_del').onclick = () => { L.close(); afterNav(del); };
+  };
+  if (isNew) g('sv').onclick = () => { g('sv').disabled = true; saveFrom(bg, () => { closeSheet(); render(true); }).finally(() => { if (g('sv')) g('sv').disabled = false; }); };
+  else g('sv').onclick = () => actionSheet(p.name, [{label: 'Edit Contact', run: () => afterNav(editContact)}, {label: `Delete ${word}`, danger: true, run: () => afterNav(del)}]);
   if (g('p_settle')) g('p_settle').onclick = () => actionSheet(`Mark all of ${p.name}'s open rides as paid (${money(owe)})?`, [{label: 'Mark as Paid', run: async () => { await api.markAll(col, p.id, isC ? 'rider_paid' : 'driver_settled'); S.rides = await api.list('rides'); closeSheet(); render(true); toast('Marked as paid'); }}]);
 }
 
@@ -1487,10 +1496,10 @@ function xlsx(sheets) {
   return new Blob([...parts, ...central, end], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 function exportExcel(rides, label) {
-  const head = ['Ride', 'Date', 'Client', 'Driver', 'Pickup', 'Stops', 'Drop-off', 'Miles', 'Minutes', 'Price', 'Tolls', 'Tolls paid by', 'Driver %', 'Driver share', 'Driver paid for client', 'Driver gets', 'You kept', 'Client paid', 'Invoiced', 'Driver paid'];
-  const rows = [head, ...rides.map(r => { const x = rideMath(r); return [r.ride_code || code(r.ride_no), new Date(r.ride_at).toLocaleString('en-US'), riderName(r.rider_id), driverName(r.driver_id), r.pickup || '', stopsOf(r).join(' | '), r.dropoff || '', r.miles == null ? '' : num(r.miles), r.minutes == null ? '' : num(r.minutes), x.price, x.tolls, x.tolls ? (x.tollsDriver ? 'Driver' : 'Company') : '', r.driver_id ? r2(pctOf(r)) : '', x.share, x.exp, x.driverGets, x.kept, r.rider_paid ? 'Yes' : 'No', r.invoice_id ? 'Yes' : 'No', r.driver_id ? (r.driver_settled ? 'Yes' : 'No') : ''];})];
+  const head = ['Ride', 'Date', 'Client', 'Driver', 'Pickup', 'Stops', 'Drop-off', 'Miles', 'Minutes', 'Price', 'Driver %', 'Driver share', 'Driver paid for client', 'Driver gets', 'You kept', 'Client paid', 'Invoiced', 'Driver paid'];
+  const rows = [head, ...rides.map(r => { const x = rideMath(r); return [r.ride_code || code(r.ride_no), new Date(r.ride_at).toLocaleString('en-US'), riderName(r.rider_id), driverName(r.driver_id), r.pickup || '', stopsOf(r).join(' | '), r.dropoff || '', r.miles == null ? '' : num(r.miles), r.minutes == null ? '' : num(r.minutes), x.price, r.driver_id ? r2(pctOf(r)) : '', x.share, x.exp, x.driverGets, x.kept, r.rider_paid ? 'Yes' : 'No', r.invoice_id ? 'Yes' : 'No', r.driver_id ? (r.driver_settled ? 'Yes' : 'No') : ''];})];
   const t = rides.reduce((a, r) => { const x = rideMath(r); a.p += x.price; a.c += r.rider_paid ? x.price : 0; a.d += x.driverGets; a.k += x.kept; a.o += r.rider_paid ? 0 : x.price; return a; }, {p: 0, c: 0, d: 0, k: 0, o: 0});
-  const sum = [['Summary', label], ['Rides', rides.length], ['Total from rides', r2(t.p)], ['Collected from clients', r2(t.c)], ['Owed to you by clients', r2(t.o)], ["Drivers' share (incl. tolls and expenses they paid)", r2(t.d)], ['You kept', r2(t.k)]];
+  const sum = [['Summary', label], ['Rides', rides.length], ['Total from rides', r2(t.p)], ['Collected from clients', r2(t.c)], ['Owed to you by clients', r2(t.o)], ["Drivers' share (incl. what they paid for clients)", r2(t.d)], ['You kept', r2(t.k)]];
   const blob = xlsx([{name: 'Summary', rows: sum}, {name: 'Rides', rows}]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `YLS rides ${label}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   toast('Excel file ready');
@@ -1593,29 +1602,27 @@ function renderTrip(token) {
     }
     const when = new Date(t.at), stops = (t.stops || []).filter(Boolean);
     const tel = String(t.rider_phone || '').replace(/[^\d+]/g, '');
-    const place = (label, text, dot) => `<div class="cell rv-pt"><i class="dot ${dot}"></i><span class="grow"><span class="sec f13" style="display:block">${label}</span>${esc(text || 'No address')}</span>${text ? `<a class="mini-btn" href="${nav(text)}" target="_blank" rel="noopener">Go</a>` : ''}</div>`;
-    shell(`<h1 class="lh" style="padding:0;margin:18px 0 2px">Trip ${esc(t.code)}</h1>
-      <p class="ls" style="margin:0 0 6px">${esc(when.toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'}))} · <b style="color:var(--label)">${esc(tm(when))}</b></p>
-      <p class="ls f15" style="margin:0 0 14px">Driver: <b style="color:var(--label)">${esc(t.driver || '')}</b></p>
-      <div class="hd">Client</div><div class="grp"><div class="cell av-row"><span class="av">${esc(initials(t.rider || '?'))}</span><span class="grow"><span style="display:block">${esc(t.rider || 'Client')}</span><span class="sec f15">${esc(t.rider_phone || '')}</span></span>${tel ? `<a class="mini-btn" href="tel:${esc(tel)}">Call</a>` : ''}</div></div>
-      <div class="hd">Route</div><div class="grp">${place('Pickup', t.pickup, 'a')}${stops.map((s, i) => place('Stop ' + (i + 1), s, 's')).join('')}${place('Drop-off', t.dropoff, 'b')}</div>
-      ${t.miles || t.minutes ? `<p class="ft">${t.miles ? esc(t.miles) + ' mi' : ''}${t.miles && t.minutes ? ' · ' : ''}${t.minutes ? 'about ' + hm(t.minutes) : ''}</p>` : ''}
-      ${t.pickup && t.dropoff ? `<a class="big-btn nav-btn" href="${navAll(t)}" target="_blank" rel="noopener">${I.pin}Start Navigation in Google Maps</a>` : ''}
-      ${t.note ? `<div class="hd">Note from the office</div><div class="grp"><div class="cell"><span class="grow" style="white-space:pre-wrap">${esc(t.note)}</span></div></div>` : ''}
-      <div class="hd">Trip log</div><div class="grp">
+    const place = (label, text, dot) => `<div class="cell rv-pt"><i class="dot ${dot}"></i><span class="grow f15"><span class="sec f13" style="display:block">${label}</span>${esc(text || 'No address')}</span>${text ? `<a class="mini-btn" href="${nav(text)}" target="_blank" rel="noopener">Go</a>` : ''}</div>`;
+    const wa = (() => { const d = tel.replace(/\D/g, ''); return d.length === 10 ? '1' + d : d; })();
+    shell(`<div class="tp-head"><h1>Trip ${esc(t.code)}</h1><span>${esc(when.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}))} · <b>${esc(tm(when))}</b></span></div>
+      <p class="tp-sub">Driver: <b>${esc(t.driver || '')}</b></p>
+      <div class="grp tp"><div class="cell av-row"><span class="av">${esc(initials(t.rider || '?'))}</span><span class="grow"><span style="display:block" class="b">${esc(t.rider || 'Client')}</span><span class="sec f13">${esc(t.rider_phone || '')}</span></span>
+        ${tel ? `<span class="tp-acts"><a class="icbtn" href="tel:${esc(tel)}" aria-label="Call">${I.phone}</a><a class="icbtn" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" aria-label="WhatsApp">${I.wa}</a><a class="icbtn" href="sms:${esc(tel)}" aria-label="Text">${I.msg}</a></span>` : ''}</div></div>
+      <div class="grp tp">${place('Pickup', t.pickup, 'a')}${stops.map((s, i) => place('Stop ' + (i + 1), s, 's')).join('')}${place('Drop-off', t.dropoff, 'b')}</div>
+      ${t.pickup && t.dropoff ? `<a class="big-btn nav-btn tp-nav" href="${navAll(t)}" target="_blank" rel="noopener">${I.pin}Navigate${t.miles || t.minutes ? ` <span class="tp-dist">${t.miles ? esc(t.miles) + ' mi' : ''}${t.miles && t.minutes ? ' · ' : ''}${t.minutes ? hm(t.minutes) : ''}</span>` : ''}</a>` : ''}
+      ${t.note ? `<div class="grp tp"><div class="cell"><span class="grow f15" style="white-space:pre-wrap"><span class="sec f13" style="display:block">Note from the office</span>${esc(t.note)}</span></div></div>` : ''}
+      <div class="grp tp">
         ${t.started ? `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(tm(t.started))}</span></div>` : '<button class="cell center blue b" id="t_start">Start Trip</button>'}
-        <label class="fr"><span>Wait / layover</span><input id="t_wait" type="number" inputmode="numeric" min="0" placeholder="0" style="flex:0 0 70px"><span class="pre" style="margin-left:4px">min</span></label>
-        <label class="fr"><span>Tolls I paid</span><span class="pre">$</span><input id="t_tolls" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" style="flex:0 1 110px"></label>
-        <label class="fr"><span>I paid for the client<small class="sec f13" style="display:block">Food, supplies… added to your pay</small></span><span class="pre">$</span><input id="t_paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" style="flex:0 1 110px"></label>
-        <label class="fr"><textarea id="t_rep" placeholder="Anything else? What you paid for, extra stops, parking, damage…"></textarea></label></div>
-      <button class="big-btn" id="t_fin">Finish Trip</button>
-      <p class="ft" style="text-align:center">Tapping Finish sends this trip log to the office and closes this link.</p>`);
-    const keep = () => ['t_wait', 't_tolls', 't_paid', 't_rep'].map(id => $('#' + id).value);
-    if ($('#t_start')) $('#t_start').onclick = async () => { const v = keep(); try { await api.tripStart(token); toast('Trip started'); renderTrip(token); setTimeout(() => ['t_wait', 't_tolls', 't_paid', 't_rep'].forEach((id, i) => { if ($('#' + id)) $('#' + id).value = v[i]; }), 700); } catch (e) { fail(e); } };
+        <label class="fr"><span>Wait / layover</span><input id="t_wait" type="number" inputmode="numeric" min="0" placeholder="0" style="flex:0 0 60px"><span class="pre" style="margin-left:4px">min</span></label>
+        <label class="fr"><span>I paid for the client<small class="sec f13" style="display:block">Food etc. · added to your pay</small></span><span class="pre">$</span><input id="t_paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" style="flex:0 1 90px"></label>
+        <label class="fr"><input id="t_rep" class="left" placeholder="Note for the office (optional)"></label></div>
+      <button class="big-btn" id="t_fin">Finish Trip</button>`);
+    const keep = () => ['t_wait', 't_paid', 't_rep'].map(id => $('#' + id).value);
+    if ($('#t_start')) $('#t_start').onclick = async () => { const v = keep(); try { await api.tripStart(token); toast('Trip started'); renderTrip(token); setTimeout(() => ['t_wait', 't_paid', 't_rep'].forEach((id, i) => { if ($('#' + id)) $('#' + id).value = v[i]; }), 700); } catch (e) { fail(e); } };
     $('#t_fin').onclick = () => actionSheet('Finish this trip? The office gets your trip log and this link closes.', [{label: 'Finish Trip', run: async () => {
-      const x = {wait: Math.max(0, Math.round(num($('#t_wait').value))) || null, tolls: Math.max(0, r2(num($('#t_tolls').value))) || null, paid: Math.max(0, r2(num($('#t_paid').value))) || null};
+      const x = {wait: Math.max(0, Math.round(num($('#t_wait').value))) || null, tolls: null, paid: Math.max(0, r2(num($('#t_paid').value))) || null};
       const note = $('#t_rep').value.trim();
-      const report = [x.wait ? `Wait / layover: ${x.wait} min` : '', x.tolls ? `Tolls the driver paid: ${money(x.tolls)}` : '', x.paid ? `Driver paid for the client: ${money(x.paid)}` : '', note].filter(Boolean).join('\n');
+      const report = [x.wait ? `Wait / layover: ${x.wait} min` : '', x.paid ? `Driver paid for the client: ${money(x.paid)}` : '', note].filter(Boolean).join('\n');
       try { await api.tripFinish(token, report, x); sessionStorage.removeItem(okKey); closed('Trip finished', 'Thank you. The office has your trip log. This link is now closed.'); } catch (e) { fail(e); }
     }}]);
   }).catch(e => closed('Something went wrong', esc(e.message || String(e))));
