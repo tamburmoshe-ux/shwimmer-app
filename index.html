@@ -294,9 +294,11 @@ const isAirport = t => /airport|\bJFK\b|\bLGA\b|\bEWR\b|LaGuardia|Newark Liberty
 
 /* ---------------- DATA: real Supabase ---------------- */
 function supaApi() {
-  const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
+  const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY, {auth: {flowType: 'implicit', detectSessionInUrl: true, persistSession: true}});
+  const back = () => location.origin + location.pathname;
+  const mail = async email => ok(await sb.auth.signInWithOtp({email, options: {shouldCreateUser: true, emailRedirectTo: back()}}));
   const keyOf = t => t === 'rides' ? 'ride_no' : 'id';
-  const strip = {rides: ['ride_code', 'owner_share', 'created_at', 'updated_at', 'created_by'], drivers: ['created_at'], riders: ['created_at'], profiles: ['created_at', 'email', 'is_owner', 'created_by']};
+  const strip = {rides: ['ride_code', 'owner_share', 'created_at', 'updated_at', 'created_by'], drivers: ['created_at'], riders: ['created_at'], profiles: ['created_at', 'email', 'is_owner', 'created_by', 'needs_password']};
   const ok = ({data, error}) => { if (error) throw error; return data; };
   return {
     async session() { return (await sb.auth.getSession()).data.session; },
@@ -322,7 +324,16 @@ function supaApi() {
     async saveSettings(s) { const r = {...s}; delete r.id; delete r.updated_at; ok(await sb.from('settings').update(r).eq('id', 1)); },
     async createUser(email, password, name) { return ok(await sb.rpc('admin_create_user', {p_email: email, p_password: password, p_name: name})); },
     async setPassword(id, password) { ok(await sb.rpc('admin_set_password', {p_user: id, p_password: password})); },
-    async deleteUser(id) { ok(await sb.rpc('admin_delete_user', {p_user: id})); }
+    async deleteUser(id) { ok(await sb.rpc('admin_delete_user', {p_user: id})); },
+    async invite(email, name, f) {
+      email = email.trim().toLowerCase();
+      ok(await sb.rpc('invite_login', {p_email: email, p_name: name, p_admin: !!f.is_admin, p_add_logins: !!f.can_add_logins, p_rides: !!f.see_rides, p_drivers: !!f.see_drivers, p_riders: !!f.see_riders, p_reports: !!f.see_reports}));
+      await mail(email);
+    },
+    async resendInvite(email) { await mail(email); },
+    async invites() { const r = await sb.rpc('my_invites'); return r.error ? [] : r.data || []; },
+    async cancelInvite(email) { ok(await sb.rpc('cancel_invite', {p_email: email})); },
+    async setMyPassword(pw) { ok(await sb.auth.updateUser({password: pw})); ok(await sb.rpc('password_is_set')); }
   };
 }
 
@@ -378,6 +389,15 @@ function demoApi() {
     },
     async setPassword(id, p) { if ((p || '').length < 6) throw new Error('Password must be at least 6 characters'); return wait(1); },
     async deleteUser(id) { if (id === 'me') throw new Error('You cannot delete your own login'); D.profiles = D.profiles.filter(p => p.id !== id); return wait(1); },
+    async invite(email, full_name, f) {
+      email = email.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Enter a valid email');
+      if (D.profiles.some(p => p.email === email)) throw new Error('Could not invite this email. Try a different email.');
+      D.invites = (D.invites || []).filter(i => i.email !== email); D.invites.unshift({email, full_name, ...f, created_at: new Date().toISOString()}); return wait(1);
+    },
+    async resendInvite() { return wait(1); },
+    async invites() { return wait([...(D.invites || [])]); },
+    async cancelInvite(email) { D.invites = (D.invites || []).filter(i => i.email !== email); return wait(1); },
+    async setMyPassword(pw) { if ((pw || '').length < 6) throw new Error('Password must be at least 6 characters'); return wait(1); },
     places
   };
 }
@@ -455,7 +475,7 @@ async function loadAll() {
   if (can('drivers') || can('rides')) jobs.push(api.list('drivers').then(d => S.drivers = d).catch(() => S.drivers = []));
   if (can('riders') || can('rides')) jobs.push(api.list('riders').then(d => S.riders = d).catch(() => S.riders = []));
   if (can('rides') || can('reports')) jobs.push(api.list('rides').then(d => S.rides = d));
-  if (canLogins()) jobs.push(api.list('profiles').then(d => S.profiles = d));
+  if (canLogins()) { jobs.push(api.list('profiles').then(d => S.profiles = d)); jobs.push(api.invites().then(d => S.invites = d).catch(() => S.invites = [])); }
   await Promise.all(jobs);
 }
 
@@ -497,9 +517,10 @@ const backBtn = (label, attr) => `<button class="nb l back" ${attr} aria-label="
 const screenTitle = () => S.sub ? SUBS[S.sub] : (TABS.find(([k]) => k === S.tab) || [, 'Home'])[1];
 
 /* ---------------- LOGIN ---------------- */
+const CAR = '<svg width="40" height="40" viewBox="0 0 24 24" fill="#fff"><path d="M5.2 10.4 6.6 6.6A2.5 2.5 0 0 1 8.9 5h6.2a2.5 2.5 0 0 1 2.3 1.6l1.4 3.8A2.6 2.6 0 0 1 20.5 13v4.5a1 1 0 0 1-1 1h-1.2v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H8.1v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H4.5a1 1 0 0 1-1-1V13a2.6 2.6 0 0 1 1.7-2.6ZM7 10h10l-1.2-3.1a1 1 0 0 0-.9-.6H9.1a1 1 0 0 0-.9.6Zm-.5 5.3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm11 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z"/></svg>';
 function renderLogin(err) {
   $('#root').innerHTML = `<div class="login">
-    <div class="icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="#fff"><path d="M5.2 10.4 6.6 6.6A2.5 2.5 0 0 1 8.9 5h6.2a2.5 2.5 0 0 1 2.3 1.6l1.4 3.8A2.6 2.6 0 0 1 20.5 13v4.5a1 1 0 0 1-1 1h-1.2v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H8.1v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H4.5a1 1 0 0 1-1-1V13a2.6 2.6 0 0 1 1.7-2.6ZM7 10h10l-1.2-3.1a1 1 0 0 0-.9-.6H9.1a1 1 0 0 0-.9.6Zm-.5 5.3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm11 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z"/></svg></div>
+    <div class="icon">${CAR}</div>
     <h1 class="lh">Sign in</h1>
     <p class="ls"><span class="brand"><b>YLS</b><span>Chauffeur Service</span></span></p>${DEMO ? '<p class="ls f13">Sample mode. Use any email and password.</p>' : ''}
     <form id="lf" novalidate>
@@ -700,8 +721,9 @@ function viewLogins(m) {
   const list = loginList();
   m.innerHTML = `${list.length ? '' : '<div class="empty" style="padding:24px 16px 4px"><b>No logins yet</b>Add one for each person who should use the app.</div>'}<div class="grp">${list.map(p => `<button class="cell av-row" data-act="login" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.full_name))}</span>
       <span class="grow"><span style="display:block">${esc(p.full_name)}${p.id === S.me.id ? ' <span class="sec">(you)</span>' : ''}</span><span class="sec f15">${esc(loginSub(p))}</span></span>${chev}</button>`).join('')}</div>
-    <div class="grp" style="margin-top:20px"><button class="cell blue" data-act="newlogin">Add Login…</button></div>
-    <p class="ft">${S.me.is_admin ? 'Each person signs in with their own email and password. Tap a person to choose what they can see, change their password, or remove them.' : 'You can add logins and manage the ones you added. They can only see what you can see.'}</p>`;
+    ${(S.invites || []).length ? `<div class="hd">Invited, waiting to join</div><div class="grp">${S.invites.map(i => `<button class="cell av-row" data-act="invite" data-id="${esc(i.email)}"><span class="av empty-av">${I.msg}</span><span class="grow"><span style="display:block">${esc(i.full_name || i.email)}</span><span class="sec f15">${esc(i.email)}</span></span><span class="sec f15">Waiting</span>${chev}</button>`).join('')}</div>` : ''}
+    <div class="grp" style="margin-top:20px"><button class="cell blue b" data-act="newlogin" data-k="invite">Invite by Email…</button><button class="cell blue" data-act="newlogin">Add Login with Password…</button></div>
+    <p class="ft">${S.me.is_admin ? 'Invite someone by email: they get a link, choose their own password, and they\'re in. Tap a person to choose what they can see, change their password, or remove them.' : 'You can invite people and manage the ones you added. They can only see what you can see.'}</p>`;
 }
 function viewLook(m) {
   const cur = getLook();
@@ -958,20 +980,21 @@ function personForm(t, p) {
   if (g('p_settle')) g('p_settle').onclick = () => actionSheet(`Mark all of ${p.name}'s open rides as paid (${money(owe)})?`, [{label: 'Mark as Paid', run: async () => { await api.markAll(col, p.id, t === 'drivers' ? 'driver_settled' : 'rider_paid'); S.rides = await api.list('rides'); closeSheet(); render(true); toast('Marked as paid'); }}]);
 }
 
-function loginForm(p) {
-  const isNew = !p; p = p || {full_name: '', email: '', is_admin: false, can_add_logins: false, see_rides: can('rides'), see_drivers: can('drivers'), see_riders: can('riders'), see_reports: false};
+function loginForm(p, mode) {
+  const isNew = !p, inv = isNew && mode === 'invite'; p = p || {full_name: '', email: '', is_admin: false, can_add_logins: false, see_rides: can('rides'), see_drivers: can('drivers'), see_riders: can('riders'), see_reports: false};
   const self = p.id && S.me.id === p.id, boss = S.me.is_admin;
   const secs = [['rides', 'Rides', 'See, add and edit rides'], ['drivers', 'Drivers'], ['riders', 'Riders'], ['reports', 'Reports', 'Money totals and charts']].filter(([k]) => boss || can(k));
-  const bg = sheet(isNew ? 'New Login' : p.full_name, `
+  const bg = sheet(inv ? 'Invite' : isNew ? 'New Login' : p.full_name, `
     <div class="hd">Person</div><div class="grp">
       <label class="fr"><span>Name</span><input id="u_name" value="${esc(p.full_name)}" placeholder="Required"></label>
       ${isNew ? `<label class="fr"><span>Email</span><input id="u_email" type="email" autocapitalize="none" autocomplete="off" placeholder="Required"></label>
-      <label class="fr"><span>Password</span><input id="u_pw" type="text" autocapitalize="none" autocomplete="off" placeholder="At least 6 characters"></label>` : `<div class="fr"><span>Email</span><span class="grow sec" style="text-align:right">${esc(p.email || '')}</span></div>`}</div>
+      ${inv ? '' : `<label class="fr"><span>Password</span><input id="u_pw" type="text" autocapitalize="none" autocomplete="off" placeholder="At least 6 characters"></label>`}` : `<div class="fr"><span>Email</span><span class="grow sec" style="text-align:right">${esc(p.email || '')}</span></div>`}</div>
     <div class="hd">Can see</div><div class="grp">
       ${secs.map(([k, l, d]) => tg('u_' + k, l, p['see_' + k], d)).join('')}</div>
     ${self ? '' : `<div class="grp" style="margin-top:20px">${tg('u_logins', 'Can add logins', p.can_add_logins, 'Can add new logins and manage the ones they add. They can only give what they can see.')}${boss ? tg('u_admin', 'Admin', p.is_admin, 'Sees everything, manages all logins and prices') : ''}</div>`}
     ${isNew ? '' : `<div class="hd">Change password</div><div class="grp"><label class="fr"><span>New</span><input id="u_npw" type="text" autocapitalize="none" autocomplete="off" placeholder="At least 6 characters"></label><button class="cell center blue" id="u_setpw">Set Password</button></div>
-      ${self ? '' : '<div class="grp danger-zone"><button class="cell center red" id="u_del">Delete Login</button></div>'}`}`, isNew ? 'Create' : 'Save');
+      ${self ? '' : '<div class="grp danger-zone"><button class="cell center red" id="u_del">Delete Login</button></div>'}`}
+    ${inv ? '<p class="ft">They get an email with a link. They tap it, choose their own password, and they\'re in.</p>' : ''}`, inv ? 'Send' : isNew ? 'Create' : 'Save');
   const g = id => bg.querySelector('#' + id);
   g('sv').onclick = async () => {
     const name = g('u_name').value.trim(); if (!name) return toast('Enter a name');
@@ -981,6 +1004,10 @@ function loginForm(p) {
     g('sv').disabled = true;
     try {
       let id = p.id;
+      if (inv) {
+        const em = g('u_email').value.trim(); if (!em) throw new Error('Enter an email');
+        await api.invite(em, name, flags); S.invites = await api.invites(); closeSheet(); render(true); toast('Invite sent'); return;
+      }
       if (isNew) { const em = g('u_email').value.trim(); if (!em) throw new Error('Enter an email'); id = await api.createUser(em, g('u_pw').value, name); }
       await api.save('profiles', {id, ...flags});
       S.profiles = await api.list('profiles'); if (self) S.me = {...S.me, ...flags}; closeSheet(); render(true); toast(isNew ? 'Login created' : 'Saved');
@@ -1009,7 +1036,10 @@ document.addEventListener('click', async e => {
   else if (a === 'newperson') personForm(el.dataset.t);
   else if (a === 'person') personForm(el.dataset.t, S[el.dataset.t].find(p => p.id === el.dataset.id));
   else if (a === 'mon') { const [y, m] = S.repMonth.split('-').map(Number); S.repMonth = monthKey(new Date(y, m - 1 + +el.dataset.d, 1)); render(true); }
-  else if (a === 'newlogin') loginForm();
+  else if (a === 'newlogin') loginForm(null, el.dataset.k);
+  else if (a === 'invite') { const i = (S.invites || []).find(x => x.email === el.dataset.id); if (i) actionSheet(`Invite to ${i.email}`, [
+    {label: 'Send the Email Again', run: async () => { try { await api.resendInvite(i.email); toast('Invite sent again'); } catch (e) { fail(e); } }},
+    {label: 'Cancel Invite', danger: true, run: async () => { await api.cancelInvite(i.email); S.invites = await api.invites(); render(true); toast('Invite canceled'); }}]); }
   else if (a === 'login') loginForm(S.profiles.find(p => p.id === el.dataset.id));
   else if (a === 'close') goBack();
   else if (a === 'out') actionSheet(`Signed in as ${S.me.email || S.me.full_name}`, [{label: 'Sign Out', danger: true, run: async () => { clearNav(); await api.signOut(); S.me = null; S.tab = 'home'; S.sub = null; renderLogin(); }}]);
@@ -1020,13 +1050,42 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && NAV.stack.length) goBack(); });
 
+function renderSetPassword(err) {
+  $('#root').innerHTML = `<div class="login">
+    <div class="icon">${CAR}</div>
+    <h1 class="lh">Welcome${S.me && S.me.full_name ? ', ' + esc(S.me.full_name.split(' ')[0]) : ''}</h1>
+    <p class="ls"><span class="brand"><b>YLS</b><span>Chauffeur Service</span></span></p>
+    <p class="ls f15" style="margin-top:-14px">Choose a password. You'll sign in with it and ${esc(S.me.email || 'your email')}.</p>
+    <form id="pf" novalidate>
+      <label class="fl"><input id="np1" type="password" autocomplete="new-password" placeholder=" "><span>New password</span></label>
+      <label class="fl"><input id="np2" type="password" autocomplete="new-password" placeholder=" "><span>Type it again</span></label>
+      ${err ? `<p class="lerr">${esc(err)}</p>` : ''}
+      <button class="big-btn" id="pb">Continue</button>
+    </form></div>`;
+  $('#pf').onsubmit = async e => {
+    e.preventDefault(); const a = $('#np1').value, b = $('#np2').value;
+    if (a.length < 6) return renderSetPassword('Use at least 6 characters.');
+    if (a !== b) return renderSetPassword('The two passwords don\'t match.');
+    $('#pb').disabled = true; $('#pb').innerHTML = '<span class="spin"></span>';
+    try { await api.setMyPassword(a); S.me.needs_password = false; await loadAll(); render(); toast('Password saved'); }
+    catch (x) { renderSetPassword(x.message || String(x)); }
+  };
+}
 async function start() {
   if (!history.state || history.state.n == null) { history.replaceState({n: 0}, ''); history.pushState({n: 0}, ''); }
   $('#root').innerHTML = '<div class="empty" style="padding-top:40vh">Loading…</div>';
-  try { S.me = await api.me(); await loadAll(); render(); }
+  try { S.me = await api.me(); if (S.me.needs_password) return renderSetPassword(); await loadAll(); render(); }
   catch (e) { fail(e); renderLogin('Could not load your account: ' + (e.message || e)); }
 }
-(async () => { try { (await api.session()) ? start() : renderLogin(); } catch (e) { renderLogin(e.message); } })();
+(async () => {
+  const h = new URLSearchParams(location.hash.slice(1)), linkErr = h.get('error_description') || h.get('error');
+  try {
+    const ses = await api.session();
+    if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+    if (ses) start();
+    else renderLogin(linkErr ? (/expired|invalid/i.test(linkErr) ? 'This invite link has expired. Ask for a new invite.' : linkErr.replace(/\+/g, ' ')) : undefined);
+  } catch (e) { renderLogin(e.message); }
+})();
 }
 </script>
 </body>
