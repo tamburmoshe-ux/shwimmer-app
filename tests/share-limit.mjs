@@ -34,6 +34,7 @@ await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fil
 const cl = await p.evaluate(() => { const y = window.__yls; const by = {}; y.S.rides.forEach(r => { if (!r.rider_id) return; const b = by[r.rider_id] ||= {paid: 0, all: 0, sum: 0}; b.all++; b.sum += +r.price || 0; if (r.rider_paid) b.paid++; });
   const id = Object.keys(by).find(k => by[k].paid > 0 && by[k].paid < by[k].all); const c = y.S.riders.find(x => x.id === id); return {name: c.name, ...by[id]}; });
 await p.click('.tabs [data-k=riders]'); await p.waitForTimeout(300); await p.click(`.cell:has-text("${cl.name}")`); await p.waitForTimeout(500);
+await p.click('#p_billing'); await p.waitForTimeout(400);
 const rows = await p.$$eval('#p_inv input[type=checkbox]', a => a.length);
 check(`client list shows every ride incl. ${cl.paid} paid`, rows === cl.all, `${rows} of ${cl.all}`);
 const sel = await p.evaluate(() => { const y = window.__yls; const boxes = [...document.querySelectorAll('#p_inv input[type=checkbox]')]; const rides = boxes.map(b => y.S.rides.find(r => r.ride_no === +b.value));

@@ -68,9 +68,10 @@ await p.click('.paid-btn'); await p.waitForTimeout(300); await p.click('.as butt
 log('mark paid from row:', before, '->', await p.evaluate(()=>document.querySelectorAll('.paid-btn').length));
 await p.click('.tabs [data-k=riders]'); await p.waitForTimeout(300);
 await p.click('[data-act=person][data-t=riders]:has-text("owed to you")'); await p.waitForTimeout(600); await full('11client');
+await p.click('#p_billing'); await p.waitForTimeout(400); await full('11billing');
 const boxes = await p.$$('#p_inv input[type=checkbox]'); log('unpaid rides on client:', boxes.length);
 if (boxes.length) { await boxes[0].check(); if (boxes[1]) await boxes[1].check(); await p.waitForTimeout(100); log('selected sum:', await p.textContent('#p_selsum')); await p.click('#p_invsel'); await p.waitForTimeout(600); await full('12invoice'); log('invoice total:', await p.evaluate(()=>document.querySelector('.invoice tfoot')?.textContent.trim())); await p.click('.sheet-bg:last-child [data-x]'); await p.waitForTimeout(300); }
-await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+for (let k = 0; k < 4 && await p.$('.sheet-bg'); k++) { await p.keyboard.press('Escape'); await p.waitForTimeout(350); } log('all sheets closed:', !(await p.$('.sheet-bg')));
 await p.click('.tabs [data-k=reports]'); await p.waitForTimeout(300); await full('13reports');
 const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-act=xls][data-k=month]')]);
 await dl.saveAs('/tmp/t/v2/export.xlsx'); log('excel saved');
