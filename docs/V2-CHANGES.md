@@ -25,7 +25,7 @@ This file exists in two places with the same text: `docs/V2-CHANGES.md` in the G
 
 ## Tests (run locally on the demo build)
 - Calculations (`node calc.test.mjs`): 12 of 12 passed.
-- Figure checks on Home, Reports and Drivers (`node figures.mjs`): 18 of 18 passed.
+- Figure checks on Home, Reports (including By driver) and Drivers (`node figures.mjs`): 30 of 30 passed, and every sample ride keeps share ≤ price.
 - Share limit and invoices (`node share-limit.mjs`): 9 of 9 passed.
 - SQL file text, read only (`node sql-static.test.mjs`): 7 of 7 passed.
 - No stale "share above price" wording in the SQL and report files (`node stale-claims.test.mjs`): passed.
