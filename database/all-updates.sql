@@ -355,4 +355,39 @@ grant execute on function public.invite_login(text,text,boolean,boolean,boolean,
   public.my_invites(), public.cancel_invite(text), public.password_is_set(),
   public.admin_create_user(text,text,text) to authenticated;
 
+
+-- P1. Rides the head admin adds don't record who added them
+create or replace function public.hide_head_admin_on_rides() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.is_owner() or exists (select 1 from public.profiles where id = new.created_by and is_owner) then
+    new.created_by := null;
+  end if;
+  return new;
+end; $$;
+drop trigger if exists hide_head_admin_on_rides on public.rides;
+create trigger hide_head_admin_on_rides before insert or update on public.rides
+  for each row execute function public.hide_head_admin_on_rides();
+revoke execute on function public.hide_head_admin_on_rides() from anon, public;
+
+-- P2. Logins added by an admin (including the head admin) don't record who added them
+create or replace function public.hide_admin_creator() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.profiles where id = new.created_by and (is_admin or is_owner)) then
+    new.created_by := null;
+  end if;
+  return new;
+end; $$;
+drop trigger if exists hide_admin_creator on public.profiles;
+create trigger hide_admin_creator before insert or update of created_by on public.profiles
+  for each row execute function public.hide_admin_creator();
+revoke execute on function public.hide_admin_creator() from anon, public;
+
+-- P3. Clean up anything already saved
+update public.rides set created_by = null
+  where created_by in (select id from public.profiles where is_owner);
+update public.profiles set created_by = null
+  where created_by in (select id from public.profiles where is_admin or is_owner);
+
 -- Done. You should see "Success. No rows returned".

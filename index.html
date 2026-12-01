@@ -460,7 +460,7 @@ const MANUAL = !C.GOOGLE_KEY && !DEMO;
 const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], profiles: [], settings: null, filter: 'month', q: '', repMonth: monthKey(new Date())};
 const can = sec => S.me && (S.me.is_admin || S.me['see_' + sec]);
 const canLogins = () => !!S.me && (S.me.is_admin || S.me.can_add_logins);
-const roleOf = p => p.is_owner ? 'Head admin' : p.is_admin ? 'Admin' : '';
+const roleOf = p => p.is_admin || p.is_owner ? 'Admin' : '';
 const driverName = id => id ? (S.drivers.find(d => d.id === id) || {}).name || 'Removed driver' : 'Me';
 const riderName = id => id ? (S.riders.find(d => d.id === id) || {}).name || 'Removed rider' : 'No rider';
 const short = a => String(a || '').trim().replace(/, (USA|United States)$/, '');
