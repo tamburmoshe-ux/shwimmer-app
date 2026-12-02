@@ -18,11 +18,17 @@ const mk = async (perm) => {
   const hd = await p.textContent('#livebox .hd');
   check('dashboard shows "Live now" with the live ride', /Live now · 1/.test(hd), hd.trim());
   const row = await p.textContent('#livebox [data-act=live]');
-  check('live row: driver, client, started, last location', /Yossi Levi/.test(row) && /Brian Murphy/.test(row) && /On trip 2\d min/.test(row) && /seen just now/.test(row), row.replace(/\s+/g, ' ').trim());
+  check('live row: driver, client, started, last location', /Yossi Levi/.test(row) && /Brian Murphy/.test(row) && /Started \d{1,2}:\d\d/.test(row) && /seen just now/.test(row), row.replace(/\s+/g, ' ').trim());
   const fit = await p.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
   check('dashboard still fits the screen', fit[0] <= fit[1] + 1, fit.join(' vs '));
   await p.waitForTimeout(200); await p.screenshot({path: `/tmp/t/v2/r7-${scheme}-1home.png`});
-  await p.click('#livebox [data-act=live]'); await p.waitForTimeout(600);
+  // a driver opens a link with location off: shows right away, with the open time
+  await p.evaluate(async () => { const y = window.__yls; const r = y.S.rides.find(r => r.driver_id && !r.driver_token && r.ride_no < 40); const tok = await y.api.tripLink(r.ride_no); await y.api.tripOpened(tok); });
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(500);
+  const rows2 = await p.$$eval('#livebox [data-act=live]', a => a.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+  check('opened link with location off shows on Live now', rows2.length === 2 && rows2.some(t => /Opened \d{1,2}:\d\d [AP]M, not started · location off/.test(t)), rows2.join(' || '));
+  await p.screenshot({path: `/tmp/t/v2/r9-${scheme}-home.png`});
+  await p.click('#livebox [data-act=live]:has-text("Yossi Levi")'); await p.waitForTimeout(600);
   const src = await p.getAttribute('#lv_map', 'src');
   check('live view shows the driver on a map', /marker=40\.6215,-74\.0712/.test(src || ''), (src || '').slice(0, 120));
   const gm = await p.getAttribute('.sheet-bg a.tp-nav', 'href');
@@ -46,7 +52,7 @@ const mk = async (perm) => {
   const fin = await p.evaluate(() => window.__yls.S.rides.find(r => r.driver_finished_at));
   check('finished ride keeps no location', fin && fin.driver_lat == null && fin.driver_lng == null, JSON.stringify(fin && [fin.driver_lat, fin.driver_lng]));
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
-  check('dashboard: "No rides going on right now"', /No rides going on right now/.test(await p.textContent('#livebox')), (await p.textContent('#livebox')).trim());
+  check('dashboard: finished ride gone, opened one stays', (await p.$$('#livebox [data-act=live]')).length === 1 && /Opened /.test(await p.textContent('#livebox')), (await p.textContent('#livebox')).replace(/\s+/g, ' ').trim());
 }
 
 // --- driver link: allowed ---
@@ -61,6 +67,13 @@ const tok = 'ab'.repeat(24);
   await p.screenshot({path: `/tmp/t/v2/r7-${scheme}-3driver.png`});
   await p.click('#t_start'); await p.waitForTimeout(900);
   check('location keeps going after Start Trip', /^On ·/.test(await p.textContent('#t_locsub')), await p.textContent('#t_locsub'));
+}
+// --- driver link: pressing Go starts the trip ---
+{ const {p} = await mk(false);
+  await p.goto('file:///tmp/demo.html?trip=' + 'cd'.repeat(24)); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(900);
+  const [pop] = await Promise.all([p.waitForEvent('popup', {timeout: 3000}).catch(() => null), p.click('.tpage a.mini-btn >> nth=0')]); if (pop) await pop.close();
+  await p.waitForTimeout(500);
+  check('pressing Go starts the trip and shows the start time', !(await p.$('#t_start')) && /Started\s*\d{1,2}:\d\d/.test(await p.textContent('.tpage')), (await p.textContent('.grp.tp:has(#t_loc)')).replace(/\s+/g, ' ').slice(0, 90));
 }
 // --- driver link: denied ---
 { const {p} = await mk(false);
