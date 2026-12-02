@@ -343,6 +343,8 @@ main{padding-bottom:24px}
 @media (prefers-reduced-motion:reduce){.cform .fold .fchev{transition:none}}
 .tp-step.cur{background:light-dark(#eaf6ee,#0f2a18)}.tp-step.cur .sec{color:#1f9d45;font-weight:600}.tp-step.done{opacity:.55}.mini-btn.arr{background:#34c759;color:#fff}.lv-step.cur{background:light-dark(#eaf6ee,#0f2a18)}.lv-step.cur .sec{color:#1f9d45;font-weight:600}.lv-step.done{opacity:.55}
 .live-map{height:230px}
+.grp.rmon{margin-top:10px}.grp.rmon .cell{min-height:44px;padding-top:4px;padding-bottom:4px}
+.seg.rtabs button{flex:1 1 auto;font-size:12.5px;padding:0 7px;letter-spacing:-.1px}.grp.rmon .cell{min-height:40px}.grp.rmon .nb{transform:scale(.85)}
 </style>
 </head>
 <body>
@@ -677,7 +679,7 @@ function applyLook() {
 applyLook();
 /* ---------------- STATE ---------------- */
 const MANUAL = !C.GOOGLE_KEY && !DEMO;
-const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], profiles: [], settings: null, filter: 'month', q: '', repMonth: monthKey(new Date())};
+const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], profiles: [], settings: null, filter: 'month', q: '', repMonth: monthKey(new Date()), rideMonth: monthKey(new Date())};
 const can = sec => S.me && (S.me.is_admin || S.me['see_' + sec]);
 const canLogins = () => !!S.me && (S.me.is_admin || S.me.can_add_logins);
 const roleOf = p => p.is_admin || p.is_owner ? 'Admin' : '';
@@ -830,9 +832,7 @@ function searchBox(ph, redraw) {
 /* ---------------- RIDES ---------------- */
 function inFilter(r) {
   const k = monthKey(r.ride_at), now = new Date();
-  if (S.filter === 'month') return k === monthKey(now);
-  if (S.filter === 'last') return k === monthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-  if (S.filter === 'unpaid') return !r.rider_paid || (r.driver_id && !r.driver_settled);
+  if (S.filter === 'month') return k === (S.rideMonth || monthKey(now));
   if (S.filter === 'rowes') return !r.rider_paid;
   if (S.filter === 'dowes') return !!r.driver_id && !r.driver_settled;
   return true;
@@ -852,8 +852,8 @@ function viewRides(m) {
   const list = S.rides.filter(inFilter).filter(r => !q || [r.ride_code, r.pickup, r.dropoff, riderName(r.rider_id), driverName(r.driver_id)].join(' ').toLowerCase().includes(q));
   const tot = list.reduce((a, r) => (a.p += num(r.price), a.m += rideMath(r).kept, a), {p: 0, m: 0});
   const [sb, bind] = searchBox('Search', () => viewRides(m));
-  m.innerHTML = `<div class="seg" role="tablist">${[['month', 'This Month'], ['last', 'Last Month'], ['unpaid', 'Unpaid'], ['all', 'All']].map(([k, l]) => `<button class="${S.filter === k ? 'on' : ''}" data-act="filter" data-k="${k}">${l}</button>`).join('')}</div>
-    ${S.filter === 'rowes' || S.filter === 'dowes' ? `<div class="fpill"><span>${S.filter === 'rowes' ? 'Rides the client hasn\'t paid' : 'Rides the driver hasn\'t been paid for'}</span><button data-act="filter" data-k="all" aria-label="Clear filter">${I.x}</button></div>` : ''}
+  m.innerHTML = `<div class="seg rtabs" role="tablist">${[['all', 'All'], ['dowes', 'Drivers unpaid'], ['rowes', 'Client owes'], ['month', S.rideMonth === monthKey(new Date()) ? 'This month' : monthName(S.rideMonth, 1)]].map(([k, l]) => `<button class="${S.filter === k ? 'on' : ''}" data-act="filter" data-k="${k}">${esc(l)}</button>`).join('')}</div>
+    ${S.filter === 'month' ? `<div class="grp rmon"><div class="cell"><button class="nb bkonly" data-act="rmon" data-d="-1" aria-label="Previous month"><span class="bk">${I.chevL}</span></button><span class="grow b" style="text-align:center">${esc(monthName(S.rideMonth))}</span><button class="nb bkonly" data-act="rmon" data-d="1" aria-label="Next month"><span class="bk">${I.chevR}</span></button></div></div>` : ''}
     ${sb}
     ${S.filter === 'rowes' ? `<div class="grp stats two"><div><span>Rides</span><b>${list.length}</b></div><div><span>Owed to you</span><b class="orange">${money(tot.p)}</b></div></div>` : S.filter === 'dowes' ? `<div class="grp stats two"><div><span>Rides</span><b>${list.length}</b></div><div><span>You owe drivers</span><b class="orange">${money(list.reduce((a, r) => a + rideMath(r).driverGets, 0))}</b></div></div>` : `<div class="grp stats"><div><span>Rides</span><b>${list.length}</b></div><div><span>Total</span><b>${money(tot.p)}</b></div><div><span>You kept</span><b class="green">${money(tot.m)}</b></div></div>`}
     ${list.length ? `<div class="hd">${list.length === 1 ? '1 ride' : list.length + ' rides'}</div><div class="grp">${list.map(rideRow).join('')}</div><div class="fab-space"></div>` : `<div class="empty"><b>${S.filter === 'rowes' || S.filter === 'dowes' ? 'All paid up' : 'No rides'}</b>${S.filter === 'rowes' || S.filter === 'dowes' ? 'Nothing is owed right now.' : 'Tap New Ride to add one.'}</div>`}`;
@@ -898,6 +898,7 @@ function viewReports(m) {
     <div class="grp" style="margin-top:20px"><div class="hero two"><div><span class="sec f15">You kept in ${esc(monthName(k, 1))}</span><div class="n green">${money(t.kept)}</div></div><div><span class="sec f15">Collected</span><div class="n">${money(t.col)}</div></div></div>
       <div class="stats in"><div><span>Rides</span><b>${rs.length}</b></div><div><span>Total</span><b>${money(t.in)}</b></div>${k === monthKey(new Date()) ? `<div><span>Today</span><b>${money(rs.filter(r => new Date(r.ride_at).toDateString() === new Date().toDateString()).reduce((a, r) => a + rideMath(r).price, 0))}</b></div>` : `<div><span>Owed to you</span><b>${money(t.owe)}</b></div>`}</div>
       <p class="hero-sub sec f13" style="padding-top:10px">${diff >= 0 ? '↑' : '↓'} ${money(Math.abs(diff))} kept compared with ${esc(monthName(per[4].mk, 1))}. “You kept” is what you earned, paid or not. “Collected” is money clients already paid.</p></div>
+    ${needsAttention()}
     <div class="hd">Summary</div><div class="grp">
       ${row('Total from rides', money(t.in))}${row('Drivers’ share', money(t.drv), '', 'All driver pay this month, paid or not, incl. money they paid for clients')}${row('Paid out to drivers', money(t.paidOut))}${row('Rides', rs.length)}${row('Driven by you', t.self)}</div>
     <div class="hd">Still open</div><div class="grp">${row('Clients', money(t.owe) + (t.owe ? ' owed to you' : ''), t.owe ? 'orange' : '')}${row('You owe drivers', money(t.unpaid), t.unpaid ? 'orange' : '')}</div>
@@ -911,22 +912,21 @@ function viewReports(m) {
 
 /* ---------------- HOME ---------------- */
 function greet() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
-function viewHome(m) {
-  const today = new Date().toDateString(), mk = monthKey(new Date());
-  const sum = list => list.reduce((a, r) => { const x = rideMath(r); a.n++; a.p += x.price; a.k += x.kept; if (r.rider_paid) a.c += x.price; return a; }, {n: 0, p: 0, k: 0, c: 0});
-  const td = sum(S.rides.filter(r => new Date(r.ride_at).toDateString() === today));
-  const mo = sum(S.rides.filter(r => monthKey(r.ride_at) === mk));
-  const lmk = monthKey(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)), lm = sum(S.rides.filter(r => monthKey(r.ride_at) === lmk));
+function needsAttention() {
   const riderOwe = S.rides.filter(r => !r.rider_paid), drvOwe = S.rides.filter(r => r.driver_id && !r.driver_settled);
   const oweSum = riderOwe.reduce((a, r) => a + num(r.price), 0), drvSum = drvOwe.reduce((a, r) => a + rideMath(r).driverGets, 0);
-  const first = /@/.test(S.me.full_name || '') ? '' : String(S.me.full_name || '').split(/\s/)[0];
-  const showMoney = can('rides') || can('reports');
-  m.innerHTML = `<p class="greet">${greet()}${first ? ', ' + esc(first) : ''}</p>
-    ${can('rides') ? '<div id="livebox"></div>' : ''}
-    ${showMoney ? `    <div class="hd">Needs attention</div><div class="grp">
+  return `<div class="hd">Needs attention</div><div class="grp">
       <button class="cell ico-row" data-act="unpaid" data-k="rowes"><span class="ic">${I.dollar}</span><span class="grow">Clients owe you<span class="sec f13" style="display:block">${riderOwe.length} unpaid ride${riderOwe.length === 1 ? '' : 's'}</span></span><span class="owe-r"><span class="money ${oweSum ? 'orange' : 'sec'}">${money(oweSum)}</span>${oweSum ? '<span class="sec f13">owed to you</span>' : ''}</span>${chev}</button>
-      <button class="cell ico-row" data-act="unpaid" data-k="dowes"><span class="ic">${I.drivers()}</span><span class="grow">You owe drivers<span class="sec f13" style="display:block">${drvOwe.length} ride${drvOwe.length === 1 ? '' : 's'} not paid out</span></span><span class="money ${drvSum ? 'orange' : 'sec'}">${money(drvSum)}</span>${chev}</button></div>` : ''}
-    ${!showMoney && !can('rides') ? '<div class="empty"><b>Welcome</b>Your login has no sections turned on yet. Ask the admin.</div>' : ''}
+      <button class="cell ico-row" data-act="unpaid" data-k="dowes"><span class="ic">${I.drivers()}</span><span class="grow">You owe drivers<span class="sec f13" style="display:block">${drvOwe.length} ride${drvOwe.length === 1 ? '' : 's'} not paid out</span></span><span class="money ${drvSum ? 'orange' : 'sec'}">${money(drvSum)}</span>${chev}</button></div>`;
+}
+function viewHome(m) {
+  const first = /@/.test(S.me.full_name || '') ? '' : String(S.me.full_name || '').split(/\s/)[0];
+  const from = Date.now() - 864e5, to = Date.now();
+  const recent = can('rides') ? S.rides.filter(r => { const t = new Date(r.ride_at).getTime(); return t >= from && t <= to; }).sort((a, b) => new Date(b.ride_at) - new Date(a.ride_at)) : [];
+  m.innerHTML = `<p class="greet">${greet()}${first ? ', ' + esc(first) : ''}</p>
+    ${can('rides') ? `<div id="livebox"></div>
+    <div class="hd">Last 24 hours</div>${recent.length ? `<div class="grp" id="recent">${recent.map(rideRow).join('')}</div><div class="fab-space"></div>` : '<div class="grp"><div class="cell sec">No rides in the last 24 hours</div></div>'}` : ''}
+    ${!can('rides') && !can('reports') ? '<div class="empty"><b>Welcome</b>Your login has no sections turned on yet. Ask the admin.</div>' : ''}
 `;
   fillLive(); startLivePoll();
 }
@@ -1737,7 +1737,7 @@ document.addEventListener('click', async e => {
   else if (a === 'look') { setLook(el.dataset.k); render(true); }
   else if (a === 'refresh') refresh();
   else if (a === 'home') { clearNav(); const was = S.tab === 'home' && !S.sub; S.tab = 'home'; S.sub = null; S.q = ''; top0(); if (was) refresh(); else { render(); refresh(); } }
-  else if (a === 'unpaid') { clearNav(); S.tab = 'rides'; S.sub = null; S.q = ''; S.filter = el.dataset.k || 'unpaid'; render(); top0(); }
+  else if (a === 'unpaid') { clearNav(); S.tab = 'rides'; S.sub = null; S.q = ''; S.filter = el.dataset.k || 'all'; render(); top0(); }
   else if (a === 'filter') { S.filter = el.dataset.k; render(true); }
   else if (a === 'newride') rideForm();
   else if (a === 'live') liveView(+el.dataset.id);
@@ -1753,6 +1753,7 @@ document.addEventListener('click', async e => {
   else if (a === 'xls') { const k = el.dataset.k; exportExcel(k === 'all' ? S.rides : S.rides.filter(r => monthKey(r.ride_at) === S.repMonth), k === 'all' ? 'all' : S.repMonth); }
   else if (a === 'newperson') personForm(el.dataset.t);
   else if (a === 'person') personForm(el.dataset.t, S[el.dataset.t].find(p => p.id === el.dataset.id));
+  else if (a === 'rmon') { const [y, m] = S.rideMonth.split('-').map(Number); S.rideMonth = monthKey(new Date(y, m - 1 + +el.dataset.d, 1)); render(true); }
   else if (a === 'mon') { const [y, m] = S.repMonth.split('-').map(Number); S.repMonth = monthKey(new Date(y, m - 1 + +el.dataset.d, 1)); render(true); }
   else if (a === 'newlogin') loginForm(null, el.dataset.k);
   else if (a === 'invite') { const i = (S.invites || []).find(x => x.email === el.dataset.id); if (i) actionSheet(`Invite to ${i.email}`, [
