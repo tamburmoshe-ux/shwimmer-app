@@ -320,6 +320,10 @@ main{padding-bottom:24px}
 .nb.pill.dots{background:var(--fill);color:var(--label);min-width:48px;letter-spacing:1px;font-weight:700}.ph-head{padding:12px 16px 0}.ph-head .av.lg{width:64px;height:64px;font-size:24px}.ph-head .ph-name{font-size:24px;margin-top:6px}.call{margin-top:10px}
 .seg.pmode{margin:8px 16px 6px}
 .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sec);margin-right:6px;vertical-align:1px}.live-dot.on{background:#34c759;box-shadow:0 0 0 0 #34c75988;animation:livep 1.6s infinite}@keyframes livep{70%{box-shadow:0 0 0 7px #34c75900}100%{box-shadow:0 0 0 0 #34c75900}}.live-ic{background:#34c759!important;color:#fff}.live-map{margin:12px 16px 10px;border-radius:var(--rad);overflow:hidden;height:300px;background:var(--fill)}.live-map iframe{width:100%;height:100%;border:0;display:block}.live-nomap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:0 30px}.live-nomap svg{width:28px;height:28px}.loc-on{color:#34c759}.loc-off{color:var(--orange,#ff9500)}
+.fr input.rv{flex:0 0 84px!important;text-align:right!important;padding-left:0;margin-left:auto}.fr .unit{color:var(--sec);font-size:17px;margin-left:5px;min-width:14px}.fr .unit.pre{margin-left:auto;margin-right:0}.fr .unit.pre+input.rv{margin-left:4px;text-align:right!important;flex:0 0 84px!important}.fr input.rv.b{font-weight:600}.hmbox input{width:44px!important}.hmbox .unit{margin-left:2px;margin-right:6px}.hmbox .unit:last-child{margin-right:0}
+#f_drvbox>.fr:first-child:before,#f_q>.cell:first-of-type:before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}#f_q+.fr:before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}.fr input.rv,.fr .unit.pre+input.rv{flex:0 0 auto!important;min-width:1.5ch}.hmbox input{width:auto}.fr:has(.unit.pre)>.unit.pre{margin-left:auto}
+.fr input.rv,.hmbox input{padding:0!important}.fr input.rv::-webkit-inner-spin-button,.fr input.rv::-webkit-outer-spin-button,.hmbox input::-webkit-inner-spin-button,.hmbox input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;display:none}.fr .unit{min-width:0}.hmbox{gap:0}.hmbox .unit{margin:0 10px 0 4px}.hmbox .unit:last-child{margin-right:0}
+.fr input.rv+.unit{margin-left:-7px}.fr .unit.pre{margin-right:-8px}
 </style>
 </head>
 <body>
@@ -1178,32 +1182,32 @@ function rideForm(r, pre) {
   const mins0 = src.minutes != null ? Math.round(num(src.minutes)) : null;
   const bg = sheet(isNew ? (pre ? 'Repeat Ride' : 'New Ride') : `Edit ${r.ride_code || code(r.ride_no)}`, `
     <div class="hd">Client</div><div class="grp"><button type="button" class="cell av-row pick" id="f_rider"></button></div>
-    <div class="hd">Route</div><div class="grp" style="position:relative;z-index:4">
-      <label class="fr dt"><span>Pickup time</span><span class="dtv" id="f_atv"></span>${chev}<input id="f_at" type="datetime-local" value="${toLocalInput(src.ride_at)}" aria-label="Pickup time"></label>
-      <div class="route-box" id="f_route"></div>
-      <button type="button" class="cell blue" id="f_addstop"><span class="ic sm">${I.plus}</span><span class="grow">Add a Stop</span></button></div>
-    <div class="hd">Distance and time</div><div class="grp">
-      <label class="fr"><span>Miles</span><input id="f_mi" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${esc(src.miles ?? '')}"></label>
-      <div class="fr"><span>Travel time</span><span class="hmbox"><input id="f_h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${mins0 != null ? Math.floor(mins0 / 60) : ''}" aria-label="Hours"><span class="sec">h</span><input id="f_m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" value="${mins0 != null ? mins0 % 60 : ''}" aria-label="Minutes"><span class="sec">min</span></span></div>
-      <div id="f_q"></div></div>
-    <p class="ft" id="f_estnote">${C.GOOGLE_KEY ? 'Miles and time from Google Maps with traffic. You can change them.' : 'Demo estimate: not real Google Maps or traffic data yet. You can change the miles and time.'}</p>
-    <div class="hd">Price</div><div class="grp">
-      <label class="fr"><span class="b">Price</span><span class="pre">$</span><input id="f_price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.price)}" style="flex:0 1 120px;font-weight:600"></label>
-</div>
     <div class="hd">Driver</div><div class="grp">
       <button type="button" class="cell av-row pick" id="f_drv"></button>
       <div id="f_drvbox">
-        <label class="fr"><span>Driver gets</span><input id="f_pct" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(r2(st.pct))}" style="flex:0 0 64px"><span class="pre" style="margin-left:2px">%</span></label>
-        <label class="fr"><span>Driver share</span><span class="pre">$</span><input id="f_share" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.driver_share)}" style="flex:0 1 120px"></label>
-        <label class="fr"><span>Driver paid for client</span><span class="pre">$</span><input id="f_exp" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(num(src.driver_expenses) || '')}" style="flex:0 1 120px"></label>
-        <div class="cell"><span class="grow">Driver gets in total</span><span class="money b" id="f_dgets"></span></div></div>
-      <div class="cell"><span class="grow b">You keep</span><span class="money green b" id="f_keep" style="font-size:20px"></span></div></div>
+        <label class="fr"><span>Driver gets</span><input id="f_pct" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(r2(st.pct))}" class="rv"><span class="unit">%</span></label>
+        <label class="fr"><span>Driver share</span><span class="unit pre">$</span><input id="f_share" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.driver_share)}" class="rv"></label>
+        <label class="fr"><span>Driver paid for client</span><span class="unit pre">$</span><input id="f_exp" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(num(src.driver_expenses) || '')}" class="rv"></label>
+        <div class="cell"><span class="grow">Driver gets in total</span><span class="money b" id="f_dgets"></span></div></div></div>
+    <div class="hd">Route</div><div class="grp" style="position:relative;z-index:4">
+      <label class="fr dt"><span>Pickup time</span><span class="dtv" id="f_atv"></span>${chev}<input id="f_at" type="datetime-local" value="${toLocalInput(src.ride_at)}" aria-label="Pickup time"></label>
+      <div class="route-box" id="f_route"></div>
+      <button type="button" class="cell blue" id="f_addstop"><span class="ic sm">${I.plus}</span><span class="grow">Add a Stop</span></button>
+      <label class="fr"><span>Distance</span><input id="f_mi" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${esc(src.miles ?? '')}" class="rv"><span class="unit">mi</span></label>
+      <div class="fr"><span>Time</span><span class="hmbox"><input id="f_h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${mins0 != null ? Math.floor(mins0 / 60) : ''}" aria-label="Hours"><span class="unit">h</span><input id="f_m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" value="${mins0 != null ? mins0 % 60 : ''}" aria-label="Minutes"><span class="unit">min</span></span></div></div>
+    <p class="ft" id="f_estnote">${C.GOOGLE_KEY ? 'Distance and time from Google Maps with traffic. You can change them.' : 'Demo estimate: not real Google Maps or traffic data yet. You can change the distance and time.'}</p>
+    <div class="hd">Price</div><div class="grp">
+      <div id="f_q"></div>
+      <label class="fr"><span>Price</span><span class="unit pre">$</span><input id="f_price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.price)}" class="rv b"></label>
+      <div class="cell"><span class="grow">You keep</span><span class="money green b" id="f_keep"></span></div></div>
     <p class="ft" id="f_keepsub"></p>
     <div class="hd">Note for the driver</div><div class="grp"><label class="fr"><textarea id="f_dnote" placeholder="Flight number, door, sign name… (the driver sees this)">${esc(src.driver_instructions || '')}</textarea></label></div>
     <div class="hd">Payment</div><div class="grp">${tg('f_rpaid', 'Client paid', src.rider_paid)}<div id="f_dpaidbox">${tg('f_dpaid', 'Driver was paid', src.driver_settled)}</div></div>
     <div class="hd">Notes</div><div class="grp"><label class="fr"><textarea id="f_notes" placeholder="Anything to remember (only you see this)">${esc(src.notes || '')}</textarea></label></div>
     ${isNew ? '' : '<div class="grp danger-zone"><button class="cell center red" id="f_del">Delete Ride</button></div>'}`, 'Review');
   const g = id => bg.querySelector('#' + id);
+  const fitNums = () => bg.querySelectorAll('input.rv, .hmbox input').forEach(i => i.style.setProperty('width', Math.max(1.5, String(i.value || i.placeholder || '').length + .6) + 'ch', 'important'));
+  bg.addEventListener('input', e => { if (e.target.matches('input.rv, .hmbox input')) fitNums(); });
   let tby = src.tolls_paid_by === 'driver' ? 'driver' : 'company';
 
   /* ---- route fields (pickup, stops, drop-off) ---- */
@@ -1278,18 +1282,18 @@ function rideForm(r, pre) {
       g('f_mi').value = e.miles; g('f_h').value = Math.floor(e.minutes / 60); g('f_m').value = e.minutes % 60;
       if (e.error) toast('Google route failed, showing an estimate: ' + e.error);
     }
-    showQuote();
+    showQuote(); fitNums();
   };
   let pmode = localStorage.getItem('yl_pmode') === 'hour' ? 'hour' : 'mile';
   const showQuote = () => {
     const box = g('f_q'), mi = g('f_mi').value, mn = minutes();
     const seg = `<div class="seg pmode" id="f_pmode"><button type="button" data-v="mile" class="${pmode === 'mile' ? 'on' : ''}">By mile</button><button type="button" data-v="hour" class="${pmode === 'hour' ? 'on' : ''}">By hour</button></div>`;
     const need = pmode === 'mile' ? mi === '' : mn == null;
-    if (need) box.innerHTML = seg + '<div class="cell sec f15">Enter the pickup and drop-off to get a suggested price.</div>';
+    if (need) box.innerHTML = seg + '<div class="cell sec f15">Add the pickup and drop-off to get a suggested price.</div>';
     else {
       const total = quote(S.settings, pmode, mi, mn); st.sug = total;
       const how = pmode === 'mile' ? `${num(mi)} mi × ${money(S.settings.per_mile)}` : `${hm(mn)} at ${money(hourRate(S.settings))}/hr`;
-      box.innerHTML = seg + `<div class="cell"><span class="grow"><span style="display:block">Suggested price</span><span class="sec f13">${esc(how)}</span></span><span class="money b" style="font-size:22px">${money(total)}</span></div><button type="button" class="cell center blue" id="f_use">Use ${money(total)}</button>`;
+      box.innerHTML = seg + `<div class="cell"><span class="grow"><span style="display:block">Suggested</span><span class="sec f13">${esc(how)}</span></span><span class="money sec">${money(total)}</span><button type="button" class="mini-btn" id="f_use" aria-label="Use ${money(total)}">Use</button></div>`;
       g('f_use').onclick = () => { g('f_price').value = total; priceTouched = true; update(); toast('Price set to ' + money(total)); };
       if (!priceTouched) { g('f_price').value = total; update(); }
     }
@@ -1309,8 +1313,8 @@ function rideForm(r, pre) {
     g('f_dgets').textContent = money(x.driverGets);
     g('f_keep').textContent = money(x.kept); g('f_keep').className = 'money b ' + (x.kept < 0 ? 'red' : 'green');
     const neg = num(g('f_price').value) < 0, over = !!drv && shareTooHigh(read());
-    g('f_keepsub').textContent = neg ? 'Price can\'t be negative.' : over ? SHARE_MSG + ' (' + money(x.price) + ').' : drv && x.driverGets > x.price ? 'With what the driver paid for the client, the driver gets more than the price, so you lose ' + money(-x.kept) + ' on this ride.' : drv ? `${r2(num(g('f_pct').value))}% of ${money(x.fare)} (the price without tolls${x.exp ? ' and what the driver paid' : ''}).` : '';
-    g('f_keepsub').classList.toggle('red', neg || over);
+    g('f_keepsub').textContent = neg ? 'Price can\'t be negative.' : over ? SHARE_MSG + ' (' + money(x.price) + ').' : drv && x.driverGets > x.price ? 'With what the driver paid for the client, the driver gets more than the price, so you lose ' + money(-x.kept) + ' on this ride.' : drv ? `Driver gets ${r2(num(g('f_pct').value))}% of ${money(x.fare)}${x.exp ? ' (the price minus what the driver paid for the client)' : ''}.` : '';
+    g('f_keepsub').classList.toggle('red', neg || over); fitNums();
   };
   g('f_price').oninput = () => { priceTouched = true; update(); };
   g('f_exp').oninput = () => update();

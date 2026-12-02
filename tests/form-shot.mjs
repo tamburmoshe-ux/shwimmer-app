@@ -1,0 +1,18 @@
+import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const scheme = process.argv[2] || 'light';
+const b = await chromium.launch(); const ctx = await b.newContext({...devices['iPhone 14'], viewport: {width: 390, height: 844}, deviceScaleFactor: 2, colorScheme: scheme});
+const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(600);
+await p.click('.tabs [data-k=rides]'); await p.click('#fab'); await p.waitForTimeout(400);
+await p.click('#f_drv'); await p.waitForTimeout(300); await p.click('.cell.av-row:has-text("Yossi Levi")'); await p.waitForTimeout(300);
+await p.fill('#f_from', 'JFK Airport, Queens, NY'); await p.fill('#f_to', 'Lakewood, NJ'); await p.click('#f_price'); await p.waitForTimeout(800);
+const heads = await p.$$eval('#sheet .hd', h => h.map(x => x.textContent.trim()));
+console.log('sections:', heads.join(' / '));
+const s = await p.$('#sheet .sheet');
+await p.evaluate(() => document.querySelector('#sheet .sheet').scrollTop = 0); await p.waitForTimeout(200);
+await p.screenshot({path: `/tmp/t/v2/r8-${scheme}-a.png`});
+await p.evaluate(() => { const e = document.querySelector('#sheet .sheet'); e.scrollTop = document.querySelector('#f_route').getBoundingClientRect().top + e.scrollTop - 120; }); await p.waitForTimeout(200);
+await p.screenshot({path: `/tmp/t/v2/r8-${scheme}-b.png`});
+console.log('price', await p.inputValue('#f_price'), 'share', await p.inputValue('#f_share'), 'keep', await p.textContent('#f_keep'));
+await p.click('#f_use'); console.log('errors', errs);
+await b.close();
