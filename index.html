@@ -895,8 +895,9 @@ function viewReports(m) {
   const prev = per[4].k, diff = t.kept - prev;
   const row = (l, v, c, sub) => `<div class="cell"><span class="grow">${l}${sub ? `<span class="sec f13" style="display:block">${sub}</span>` : ''}</span><span class="money ${c || 'sec'}">${v}</span></div>`;
   m.innerHTML = `<div class="grp"><div class="cell"><button class="nb bkonly" data-act="mon" data-d="-1" aria-label="Previous month"><span class="bk">${I.chevL}</span></button><span class="grow b" style="text-align:center">${esc(monthName(k))}</span><button class="nb bkonly" data-act="mon" data-d="1" aria-label="Next month"><span class="bk">${I.chevR}</span></button></div></div>
-    <div class="grp" style="margin-top:20px"><div class="hero two"><div><span class="sec f15">You kept</span><div class="n green">${money(t.kept)}</div></div><div><span class="sec f15">Collected</span><div class="n">${money(t.col)}</div></div></div>
-      <p class="hero-sub sec f13">${diff >= 0 ? '↑' : '↓'} ${money(Math.abs(diff))} kept compared with ${esc(monthName(per[4].mk, 1))}. “You kept” is what you earned, paid or not. “Collected” is money clients already paid.</p></div>
+    <div class="grp" style="margin-top:20px"><div class="hero two"><div><span class="sec f15">You kept in ${esc(monthName(k, 1))}</span><div class="n green">${money(t.kept)}</div></div><div><span class="sec f15">Collected</span><div class="n">${money(t.col)}</div></div></div>
+      <div class="stats in"><div><span>Rides</span><b>${rs.length}</b></div><div><span>Total</span><b>${money(t.in)}</b></div>${k === monthKey(new Date()) ? `<div><span>Today</span><b>${money(rs.filter(r => new Date(r.ride_at).toDateString() === new Date().toDateString()).reduce((a, r) => a + rideMath(r).price, 0))}</b></div>` : `<div><span>Owed to you</span><b>${money(t.owe)}</b></div>`}</div>
+      <p class="hero-sub sec f13" style="padding-top:10px">${diff >= 0 ? '↑' : '↓'} ${money(Math.abs(diff))} kept compared with ${esc(monthName(per[4].mk, 1))}. “You kept” is what you earned, paid or not. “Collected” is money clients already paid.</p></div>
     <div class="hd">Summary</div><div class="grp">
       ${row('Total from rides', money(t.in))}${row('Drivers’ share', money(t.drv), '', 'All driver pay this month, paid or not, incl. money they paid for clients')}${row('Paid out to drivers', money(t.paidOut))}${row('Rides', rs.length)}${row('Driven by you', t.self)}</div>
     <div class="hd">Still open</div><div class="grp">${row('Clients', money(t.owe) + (t.owe ? ' owed to you' : ''), t.owe ? 'orange' : '')}${row('You owe drivers', money(t.unpaid), t.unpaid ? 'orange' : '')}</div>
@@ -922,10 +923,7 @@ function viewHome(m) {
   const showMoney = can('rides') || can('reports');
   m.innerHTML = `<p class="greet">${greet()}${first ? ', ' + esc(first) : ''}</p>
     ${can('rides') ? '<div id="livebox"></div>' : ''}
-    ${showMoney ? `<div class="grp" style="margin-top:8px"><div class="hero two"><div><span class="sec f15">You kept in ${esc(monthName(mk, 1))}</span><div class="n green">${money(mo.k)}</div></div><div><span class="sec f15">Collected</span><div class="n">${money(mo.c)}</div></div></div>
-      <div class="stats in"><div><span>Rides</span><b>${mo.n}</b></div><div><span>Total</span><b>${money(mo.p)}</b></div><div><span>Today</span><b>${money(td.p)}</b></div></div>
-      ${!mo.n && lm.n ? `<p class="hero-sub sec f13" style="padding-top:10px">No rides yet in ${esc(monthName(mk))}. Last month you kept ${money(lm.k)} from ${lm.n} rides.</p>` : ''}</div>
-    <div class="hd">Needs attention</div><div class="grp">
+    ${showMoney ? `    <div class="hd">Needs attention</div><div class="grp">
       <button class="cell ico-row" data-act="unpaid" data-k="rowes"><span class="ic">${I.dollar}</span><span class="grow">Clients owe you<span class="sec f13" style="display:block">${riderOwe.length} unpaid ride${riderOwe.length === 1 ? '' : 's'}</span></span><span class="owe-r"><span class="money ${oweSum ? 'orange' : 'sec'}">${money(oweSum)}</span>${oweSum ? '<span class="sec f13">owed to you</span>' : ''}</span>${chev}</button>
       <button class="cell ico-row" data-act="unpaid" data-k="dowes"><span class="ic">${I.drivers()}</span><span class="grow">You owe drivers<span class="sec f13" style="display:block">${drvOwe.length} ride${drvOwe.length === 1 ? '' : 's'} not paid out</span></span><span class="money ${drvSum ? 'orange' : 'sec'}">${money(drvSum)}</span>${chev}</button></div>` : ''}
     ${!showMoney && !can('rides') ? '<div class="empty"><b>Welcome</b>Your login has no sections turned on yet. Ask the admin.</div>' : ''}

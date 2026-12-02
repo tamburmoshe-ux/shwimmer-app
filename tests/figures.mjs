@@ -23,15 +23,14 @@ const fixtureOk = await p.evaluate(() => window.__yls.S.rides.every(r => !(+r.dr
 console.log(fixtureOk ? 'ok  ' : 'FAIL', 'every sample/test ride keeps driver share <= price (PDF section 7)'); if (!fixtureOk) process.exitCode = 1;
 const m = s => +String(s).replace(/[^0-9.-]/g, '');
 const results = []; const check = (name, got, want) => { const ok = Math.abs(m(got) - want) < 0.005; results.push(ok); console.log(ok ? 'ok  ' : 'FAIL', name, '| screen:', String(got).trim(), '| expected:', want); };
-const heroN = await p.$$eval('.hero.two .n', e => e.map(x => x.textContent)); const stats = await p.$$eval('.stats.in b', e => e.map(x => x.textContent));
-check('Home: you kept this month', heroN[0], exp.kept); check('Home: collected this month', heroN[1], exp.collected);
-check('Home: rides this month', stats[0], exp.rides); check('Home: total this month', stats[1], exp.total); check('Home: today', stats[2], exp.today);
+const homeCards = await p.$$eval('#main .hero', e => e.length); check('Home: month card moved off the dashboard', homeCards, 0);
 const att = await p.$$eval('[data-act=unpaid] .money', e => e.map(x => x.textContent));
 check('Home: clients owe you (positive)', att[0], exp.clientsOwe); check('Home: you owe drivers', att[1], exp.driversOwed);
 console.log('     owed label:', await p.$eval('[data-act=unpaid][data-k=rowes] .owe-r', e => e.innerText.replace(/\n/g, ' ')));
 await p.click('.tabs [data-k=reports]'); await p.waitForTimeout(300);
 const rep = await p.$$eval('#main .grp .cell', e => Object.fromEntries(e.map(c => { const s = c.querySelectorAll(':scope > span'); return [s[0]?.childNodes[0]?.textContent?.trim(), s[s.length - 1]?.textContent]; })));
-const rh = await p.$$eval('.hero.two .n', e => e.map(x => x.textContent));
+const rh = await p.$$eval('.hero.two .n', e => e.map(x => x.textContent)); const stats = await p.$$eval('.stats.in b', e => e.map(x => x.textContent));
+check('Reports: rides this month', stats[0], exp.rides); check('Reports: total this month', stats[1], exp.total); check('Reports: today', stats[2], exp.today);
 check('Reports: you kept', rh[0], exp.kept); check('Reports: collected', rh[1], exp.collected);
 check('Reports: total from rides', rep['Total from rides'], exp.total); check('Reports: drivers’ share', rep['Drivers’ share'], exp.drvShare);
 check('Reports: still open, clients', rep['Clients'], exp.monthOwe); check('Reports: still open, you owe drivers', rep['You owe drivers'], exp.monthDrvOpen);
