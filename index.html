@@ -559,7 +559,7 @@ function demoApi() {
     async tripOpened(token) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (r) r.driver_opened_at = r.driver_opened_at || new Date().toISOString(); return wait(1); },
     async tripLocation(token, p) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (r) Object.assign(r, {driver_lat: p.lat, driver_lng: p.lng, driver_loc_acc: p.acc, driver_loc_at: new Date().toISOString()}); D.lastLoc = p; return wait(1); },
     async liveRides() { return wait(D.rides.filter(r => !r.driver_finished_at && r.driver_token).map(fill)); },
-    async tripFinish(token, report, x) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); Object.assign(r, {driver_finished_at: new Date().toISOString(), driver_report: (report || '').trim() || null, driver_token: null, driver_lat: null, driver_lng: null, driver_loc_acc: null, driver_wait_minutes: x.wait, driver_tolls: x.tolls, driver_paid_out: x.paid}); if (num(x.paid) > 0) r.driver_expenses = Math.max(num(r.driver_expenses), r2(num(x.paid))); D.done = true; return wait(1); },
+    async tripFinish(token, report, x) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); Object.assign(r, {driver_finished_at: new Date().toISOString(), driver_report: (report || '').trim() || null, driver_token: null, driver_lat: null, driver_lng: null, driver_loc_acc: null, driver_wait_minutes: x.wait, driver_tolls: x.tolls, driver_paid_out: x.paid}); if (num(x.paid) > 0) { r.price = r2(num(r.price) + Math.max(0, r2(num(x.paid)) - num(r.driver_expenses))); r.driver_expenses = Math.max(num(r.driver_expenses), r2(num(x.paid))); } D.done = true; return wait(1); },
     places
   };
 }
@@ -638,11 +638,13 @@ function quote(s, mode, miles, minutes) {   /* by hour: charged to the minute (1
   return Math.round(mode === 'hour' ? hourRate(s) * num(minutes) / 60 : num(s.per_mile) * num(miles));
 }
 /* each driver's own pay rule: a % of the price, or a fixed amount per ride. No rule = the default % in Settings. */
+/* "None" is stored as pay_type 'amount' with no value (no database change needed): no pay is filled in on rides */
 function driverPay(d, s) {
   if (d && d.pay_type === 'amount' && d.pay_value != null) return {type: 'amount', value: num(d.pay_value)};
+  if (d && d.pay_type === 'amount') return {type: 'none', value: null};
   return {type: 'percent', value: d && d.pay_type === 'percent' && d.pay_value != null ? num(d.pay_value) : num(s.driver_percent)};
 }
-const payText = (d, s) => { const p = driverPay(d, s); return p.type === 'amount' ? money(p.value) + ' per ride' : r2(p.value) + '% of the price' + (d && d.pay_value != null ? '' : ' (default)'); };
+const payText = (d, s) => { const p = driverPay(d, s); return p.type === 'none' ? 'None, you type it on each ride' : p.type === 'amount' ? money(p.value) + ' per ride' : r2(p.value) + '% of the price' + (d && d.pay_value != null ? '' : ' (default)'); };
 
 /* ---------------- APPEARANCE ---------------- */
 const LOOKS = {auto: 'Automatic', light: 'Light', dark: 'Dark'};
@@ -760,6 +762,7 @@ function renderLogin(err) {
 
 /* ---------------- MAIN FRAME ---------------- */
 function render(keepScroll) {
+  if (S.me && !S.trip) startLivePoll();
   const y = $('#sc') ? $('#sc').scrollTop : 0;
   const tabs = visibleTabs();
   if (S.tab !== 'settings' && !tabs.some(([k]) => k === S.tab)) S.tab = 'home';
@@ -931,15 +934,23 @@ function startLivePoll() {
   liveT = setInterval(pollLive, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLive(); });
 }
+/* background refresh, on every screen: driver links every 15 s, everything else every minute.
+   It never redraws under an open form or sheet, so nothing you are typing is lost. */
+let liveSig = '', pollN = 0;
+const busy = () => !!($('#sheet') || $('.sheet-bg') || $('#picker') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)));
 async function pollLive() {
   if (document.hidden || !S.me || !can('rides')) return;
-  if (!(S.tab === 'home' && !S.sub) && !liveOpen) return;
   try {
+    pollN++;
+    if (pollN % 4 === 0 && !busy()) { await loadAll(); S.loadedAt = Date.now(); render(true); return; }   /* new rides, payments, finished trips */
     const rows = await api.liveRides(); mergeRides(rows);
     const open = new Set(rows.map(r => r.ride_no));
     if (S.rides.some(r => r.driver_token && !open.has(r.ride_no))) S.rides = await api.list('rides');   /* a trip finished: reload to get its log */
+    const sig = JSON.stringify(S.rides.filter(r => r.driver_token || isLive(r)).map(r => [r.ride_no, r.driver_token, r.driver_opened_at, r.driver_started_at, r.driver_finished_at, r.driver_loc_at, r.driver_status]));
+    const changed = sig !== liveSig; liveSig = sig;
     fillLive();
     if (liveOpen) liveOpen();
+    if (changed && !(S.tab === 'home' && !S.sub) && !busy()) render(true);
   } catch (e) { /* offline or the database update is missing: try again on the next tick */ }
 }
 function liveView(no) {
@@ -1180,7 +1191,7 @@ function rideView(r) {
     else if (a === 'repeat') rideForm(null, r);
     else if (a === 'rpaid' || a === 'dpaid') { const f = a === 'rpaid' ? 'rider_paid' : 'driver_settled'; try { await patchRides([r.ride_no], {[f]: !r[f]}); rideView(findRide(r.ride_no)); toast('Saved'); } catch (x) { fail(x); } }
     else if (a === 'invone') r.invoice_id ? showInvoiceFor(r) : makeInvoice(r.rider_id, [r]);
-    else if (a === 'applylog') { try { await patchRides([r.ride_no], {tolls: num(r.driver_tolls) || num(r.tolls), tolls_paid_by: num(r.driver_tolls) ? 'driver' : r.tolls_paid_by, driver_expenses: Math.max(num(r.driver_expenses), num(r.driver_paid_out))}); rideView(findRide(r.ride_no)); toast('Added to driver pay'); } catch (x) { fail(x); } }
+    else if (a === 'applylog') { try { const add = Math.max(0, r2(num(r.driver_paid_out) - num(r.driver_expenses))); await patchRides([r.ride_no], {price: r2(num(r.price) + add), tolls: num(r.driver_tolls) || num(r.tolls), tolls_paid_by: num(r.driver_tolls) ? 'driver' : r.tolls_paid_by, driver_expenses: Math.max(num(r.driver_expenses), num(r.driver_paid_out))}); rideView(findRide(r.ride_no)); toast('Added to driver pay'); } catch (x) { fail(x); } }
   });
 }
 const findRide = no => S.rides.find(x => x.ride_no === no);
@@ -1218,11 +1229,11 @@ function rideForm(r, pre) {
   const bg = sheet(isNew ? (pre ? 'Repeat Ride' : 'New Ride') : `Edit ${r.ride_code || code(r.ride_no)}`, `
     <div class="grp" style="margin-top:10px"><button type="button" class="cell av-row pick" id="f_rider"></button>
       <button type="button" class="cell av-row pick" id="f_drv"></button>
-      <button type="button" class="cell fold" id="f_paytog" aria-expanded="false"><span class="grow">Driver pay</span><span class="sec" id="f_paysum"></span><span class="fchev">${chev}</span></button>
+      <button type="button" class="cell fold" id="f_paytog" aria-expanded="false"><span class="grow">Driver gets</span><span class="sec" id="f_paysum"></span><span class="fchev">${chev}</span></button>
       <div id="f_drvbox" hidden>
-        <label class="fr"><span>Driver gets</span><input id="f_pct" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(r2(st.pct))}" class="rv"><span class="unit">%</span></label>
+        <label class="fr"><span>Percent of the price</span><input id="f_pct" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(r2(st.pct))}" class="rv"><span class="unit">%</span></label>
         <label class="fr"><span>Driver share</span><span class="unit pre">$</span><input id="f_share" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.driver_share)}" class="rv"></label>
-        <label class="fr"><span>Driver paid for client</span><span class="unit pre">$</span><input id="f_exp" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(num(src.driver_expenses) || '')}" class="rv"></label>
+        <label class="fr"><span>Paid for client<small class="sec f13" style="display:block">Added to the price, all to the driver</small></span><span class="unit pre">$</span><input id="f_exp" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(num(src.driver_expenses) || '')}" class="rv"></label>
         <div class="cell"><span class="grow">Driver gets in total</span><span class="money b" id="f_dgets"></span></div></div></div>
     <div class="hd">Route</div><div class="grp" style="position:relative;z-index:4">
       <label class="fr dt"><span>Pickup time</span><span class="dtv" id="f_atv"></span>${chev}<input id="f_at" type="datetime-local" value="${toLocalInput(src.ride_at)}" aria-label="Pickup time"></label>
@@ -1334,8 +1345,8 @@ function rideForm(r, pre) {
       const total = quote(S.settings, pmode, mi, mn); st.sug = total;
       const how = pmode === 'mile' ? `${num(mi)} mi × ${money(S.settings.per_mile)}` : `${hm(mn)} at ${money(hourRate(S.settings))}/hr`;
       box.innerHTML = seg + `<div class="cell"><span class="grow"><span style="display:block">Suggested</span><span class="sec f13">${esc(how)}</span></span><span class="money sec">${money(total)}</span><button type="button" class="mini-btn" id="f_use" aria-label="Use ${money(total)}">Use</button></div>`;
-      g('f_use').onclick = () => { g('f_price').value = total; priceTouched = true; update(); toast('Price set to ' + money(total)); };
-      if (!priceTouched) { g('f_price').value = total; update(); }
+      g('f_use').onclick = () => { const v = r2(total + num(g('f_exp').value)); g('f_price').value = v; priceTouched = true; update(); toast('Price set to ' + money(v)); };
+      if (!priceTouched) { g('f_price').value = r2(total + num(g('f_exp').value)); update(); }
     }
     box.querySelectorAll('#f_pmode button').forEach(b => b.onclick = () => { pmode = b.dataset.v; localStorage.setItem('yl_pmode', pmode); showQuote(); });
   };
@@ -1358,14 +1369,16 @@ function rideForm(r, pre) {
     if (drv && !neg && !over && x.driverGets <= x.price) g('f_keepsub').textContent = '';
     g('f_keepsub').hidden = !g('f_keepsub').textContent;
     if (over && g('f_drvbox').hidden) g('f_paytog').click();   /* show the pay fields when the share is the problem */
-    g('f_paysum').textContent = drv ? `${r2(num(g('f_pct').value))}% · ${money(x.driverGets)}` : '';
+    g('f_paysum').textContent = drv ? (g('f_share').value === '' && !num(g('f_exp').value) ? 'Not set' : `${r2(num(g('f_pct').value))}% · ${money(x.driverGets)}`) : '';
     fitNums();
   };
   g('f_price').oninput = () => { priceTouched = true; update(); };
-  g('f_exp').oninput = () => update();
+  let exp0 = num(g('f_exp').value);
+  g('f_exp').oninput = () => { const e = num(g('f_exp').value), d = r2(e - exp0); exp0 = e; if (d && g('f_price').value !== '') g('f_price').value = r2(num(g('f_price').value) + d); update(); };
   /* the driver's own pay rule fills in the share; it stays editable on the ride */
   const applyPay = () => { const d = S.drivers.find(x => x.id === st.driver), rule = driverPay(d, S.settings);
-    if (rule.type === 'amount') { g('f_share').value = rule.value; lock = 'share'; } else { g('f_pct').value = r2(rule.value); lock = 'pct'; } };
+    if (rule.type === 'none') { g('f_share').value = ''; g('f_pct').value = ''; lock = 'share'; if (g('f_drvbox').hidden && g('f_paytog')) setTimeout(() => { if (g('f_drvbox').hidden) g('f_paytog').click(); g('f_share').focus(); }, 50); }
+    else if (rule.type === 'amount') { g('f_share').value = rule.value; lock = 'share'; } else { g('f_pct').value = r2(rule.value); lock = 'pct'; } };
   g('f_pct').oninput = () => { lock = 'pct'; update(); };
   g('f_share').oninput = () => { lock = 'share'; update(); };
 
@@ -1453,14 +1466,16 @@ function personForm(t, p) {
   const navRow = (id, icon, title, sub, extra = '') => `<button type="button" class="cell ico-row" id="${id}"><span class="ic">${icon}</span><span class="grow"><span style="display:block">${title}</span>${sub ? `<span class="sec f13">${sub}</span>` : ''}</span>${extra}${chev}</button>`;
   const addrSub = () => addrs.length ? esc(addrs.map(a => a.label || a.address).join(', ')) : 'None yet';
   const pay0 = driverPay(p, S.settings);
-  const payFields = () => `<div class="hd">Pay rate</div><div class="seg" id="p_ptype"><button type="button" data-v="percent" class="${pay0.type === 'percent' ? 'on' : ''}">Percent</button><button type="button" data-v="amount" class="${pay0.type === 'amount' ? 'on' : ''}">Fixed amount</button></div>
-    <div class="grp" style="margin-top:8px"><label class="fr"><span id="p_plabel">${pay0.type === 'amount' ? 'Per ride' : 'Driver gets'}</span><span class="pre" id="p_ppre"${pay0.type === 'amount' ? '' : ' hidden'}>$</span><input id="p_pval" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(r2(pay0.value))}" style="flex:0 0 80px;margin-left:auto;text-align:right"><span class="pre" id="p_ppct" style="margin-left:2px"${pay0.type === 'amount' ? ' hidden' : ''}>%</span></label></div>
-    <p class="ft">Fills in the driver's pay on each new ride. You can still change it on any ride.</p>`;
+  const payFields = () => `<div class="hd">Pay rate</div><div class="seg" id="p_ptype"><button type="button" data-v="percent" class="${pay0.type === 'percent' ? 'on' : ''}">Percent</button><button type="button" data-v="amount" class="${pay0.type === 'amount' ? 'on' : ''}">Fixed amount</button><button type="button" data-v="none" class="${pay0.type === 'none' ? 'on' : ''}">None</button></div>
+    <div class="grp" style="margin-top:8px" id="p_pvalbox"${pay0.type === 'none' ? ' hidden' : ''}><label class="fr"><span id="p_plabel">${pay0.type === 'amount' ? 'Per ride' : 'Driver gets'}</span><span class="pre" id="p_ppre"${pay0.type === 'amount' ? '' : ' hidden'}>$</span><input id="p_pval" type="number" inputmode="decimal" min="0" step="0.01" value="${pay0.value == null ? '' : esc(r2(pay0.value))}" style="flex:0 0 80px;margin-left:auto;text-align:right"><span class="pre" id="p_ppct" style="margin-left:2px"${pay0.type === 'amount' ? ' hidden' : ''}>%</span></label></div>
+    <p class="ft">Fills in the driver's pay on each new ride. You can still change it on any ride. None leaves it empty for you to type.</p>`;
   const wirePay = root => { const q = id => root.querySelector('#' + id); if (!q('p_ptype')) return;
-    q('p_ptype').querySelectorAll('button').forEach(b => b.onclick = () => { q('p_ptype').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); const amt = b.dataset.v === 'amount';
+    q('p_ptype').querySelectorAll('button').forEach(b => b.onclick = () => { q('p_ptype').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); const amt = b.dataset.v === 'amount'; q('p_pvalbox').hidden = b.dataset.v === 'none'; if (b.dataset.v === 'none') { q('p_pval').value = ''; return; }
       q('p_plabel').textContent = amt ? 'Per ride' : 'Driver gets'; q('p_ppre').hidden = !amt; q('p_ppct').hidden = amt; q('p_pval').value = amt ? '' : r2(num(S.settings.driver_percent)); q('p_pval').focus(); }); };
   const readPay = root => { const q = id => root.querySelector('#' + id); if (!q('p_ptype')) return {};
     const type = q('p_ptype').querySelector('.on').dataset.v, v = q('p_pval').value;
+    if (type === 'none') return {pay_type: 'amount', pay_value: null};
+    if (type === 'amount' && v === '') return {pay_type: 'percent', pay_value: null};   /* fixed with no amount = the default % */
     return {pay_type: type, pay_value: v === '' ? null : type === 'percent' ? Math.min(100, num(v)) : num(v)}; };
   const fields = () => `<div class="hd">${isNew ? 'Details' : 'Contact details'}</div><div class="grp">
       <label class="fr"><span>Name</span><input id="p_name" value="${esc(p.name)}" placeholder="Required"></label>

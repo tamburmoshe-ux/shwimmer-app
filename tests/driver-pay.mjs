@@ -60,6 +60,22 @@ await p.click('.tabs [data-k=drivers]'); await p.waitForTimeout(300); await p.cl
 await p.fill('#p_name', 'Test Driver'); await p.click('#p_ptype [data-v=amount]'); await p.fill('#p_pval', '45'); await p.click('#sheet [data-ok], #sheet #sv'); await p.waitForTimeout(500);
 const td = await drv('Test Driver');
 check('new driver saved with a fixed $45', td && td.pay_type === 'amount' && td.pay_value === 45, JSON.stringify(td && [td.pay_type, td.pay_value]));
+// "None": no pay filled in on rides
+await closeAll(); await p.click('.tabs [data-k=drivers]'); await p.waitForTimeout(300);
+await p.click('[data-act=person][data-t=drivers]:has-text("Ahmed Khan")'); await p.waitForTimeout(500);
+await p.click('#p_pay'); await p.waitForTimeout(400);
+await p.click('#p_ptype [data-v=none]'); await p.waitForTimeout(100);
+check('None hides the amount field', await p.isHidden('#p_pvalbox'), 'hidden');
+await p.click('[data-ok]:visible'); await p.waitForTimeout(400);
+check('None saved and shown on the contact', /None/.test(await p.textContent('#p_pay')) && (await drv('Ahmed Khan')).pay_value == null && (await drv('Ahmed Khan')).pay_type === 'amount', (await p.textContent('#p_pay')).trim());
+await closeAll(); await p.click('.tabs [data-k=rides]'); await p.click('#fab'); await p.waitForTimeout(400);
+await p.fill('#f_price', '200'); await p.dispatchEvent('#f_price', 'input');
+await pickDriver('Ahmed Khan'); await p.waitForTimeout(200);
+check('driver with None: pay left empty, pay fields open to type it', (await p.inputValue('#f_share')) === '' && await p.isVisible('#f_share') && /Not set/.test(await p.textContent('#f_paysum')), `share "${await p.inputValue('#f_share')}", ${await p.textContent('#f_paysum')}`);
+await p.fill('#f_share', '90'); await p.dispatchEvent('#f_share', 'input'); await p.waitForTimeout(100);
+check('typing the pay works', /\$90/.test(await p.textContent('#f_paysum')) && (await p.textContent('#f_keep')) === '$110', (await p.textContent('#f_paysum')) + ' / keep ' + await p.textContent('#f_keep'));
+await closeAll();
+
 // Mark paid on a ride row: separate choices for client and driver
 await closeAll(); await p.click('.tabs [data-k=rides]'); await p.click('[data-act=filter][data-k=all]'); await p.waitForTimeout(300);
 const no = await p.evaluate(() => window.__yls.S.rides.find(r => !r.rider_paid && r.driver_id && !r.driver_settled).ride_no);
