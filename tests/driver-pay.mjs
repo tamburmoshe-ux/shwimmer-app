@@ -4,6 +4,8 @@ import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index
 const scheme = process.argv[2] || 'light';
 const b = await chromium.launch(); const ctx = await b.newContext({...devices['iPhone 14'], viewport: {width: 390, height: 844}, deviceScaleFactor: 2, colorScheme: scheme});
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+const openPay = async () => { if (await p.$('#f_drvbox[hidden]')) { await p.click('#f_paytog'); await p.waitForTimeout(100); } };
+const openMore = async () => { if (await p.$('#f_more[hidden]')) { await p.click('#f_moretog'); await p.waitForTimeout(100); } };
 let pass = 0, fail = 0; const check = (name, ok, got) => { ok ? pass++ : fail++; console.log(ok ? 'ok  ' : 'FAIL', name, '|', got); };
 const shot = async n => { await p.waitForTimeout(300); await p.screenshot({path: `/tmp/t/v2/r6-${scheme}-${n}.png`}); };
 const closeAll = async () => { for (let i = 0; i < 6 && await p.$('#sheet .sheet'); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(250); } };
@@ -48,7 +50,7 @@ await pickDriver('Marcus Reed');
 check('Marcus (fixed $55): share = $55 whatever the price', (await p.inputValue('#f_share')) === '55', '$' + await p.inputValue('#f_share'));
 await p.fill('#f_price', '300'); await p.dispatchEvent('#f_price', 'input'); await p.waitForTimeout(100);
 check('fixed amount stays when the price changes', (await p.inputValue('#f_share')) === '55', '$' + await p.inputValue('#f_share'));
-await p.fill('#f_share', '70'); await p.dispatchEvent('#f_share', 'input'); await p.waitForTimeout(100);
+await openPay(); await p.fill('#f_share', '70'); await p.dispatchEvent('#f_share', 'input'); await p.waitForTimeout(100);
 check('still editable on the ride', (await p.inputValue('#f_share')) === '70' && /Driver gets/.test(await p.textContent('#sheet')), '$' + await p.inputValue('#f_share'));
 await shot('3ride');
 await closeAll();

@@ -1,0 +1,35 @@
+// Compact New Ride form (design 1): fits one iPhone screen; driver pay and extras fold open in place.
+// Demo build, no network.  Run: node compact-form.mjs [light|dark]
+import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const scheme = process.argv[2] || 'light';
+const b = await chromium.launch(); const ctx = await b.newContext({...devices['iPhone 14'], viewport: {width: 390, height: 844}, deviceScaleFactor: 2, colorScheme: scheme});
+const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+let pass = 0, fail = 0; const check = (name, ok, got) => { ok ? pass++ : fail++; console.log(ok ? 'ok  ' : 'FAIL', name, '|', got); };
+const fits = () => p.evaluate(() => { const s = document.querySelector('#sheet .sheet'); return [s.scrollHeight, s.clientHeight]; });
+await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(600);
+await p.click('.tabs [data-k=rides]'); await p.click('#fab'); await p.waitForTimeout(400);
+let f = await fits(); check('empty New Ride fits one screen', f[0] <= f[1] + 1, f.join(' vs '));
+await p.click('#f_rider'); await p.waitForTimeout(300); await p.click('.cell.av-row:has-text("Brian Murphy")'); await p.waitForTimeout(300);
+await p.click('#f_drv'); await p.waitForTimeout(300); await p.click('.cell.av-row:has-text("Yossi Levi")'); await p.waitForTimeout(300);
+await p.fill('#f_from', 'JFK Airport, Queens, NY'); await p.fill('#f_to', 'Lakewood, NJ'); await p.click('#f_price'); await p.waitForTimeout(800);
+f = await fits(); check('filled ride (client, driver, route, price) fits one screen', f[0] <= f[1] + 1, f.join(' vs '));
+check('client and driver in one card, role on the right', /Brian Murphy\s*Client/.test(await p.textContent('#f_rider')) && /Yossi Levi\s*Driver/.test(await p.textContent('#f_drv')), (await p.textContent('#f_rider')).trim() + ' / ' + (await p.textContent('#f_drv')).trim());
+check('driver pay folded, summary shows % and amount', await p.isHidden('#f_drvbox') && /75% · \$\d+/.test(await p.textContent('#f_paysum')), await p.textContent('#f_paysum'));
+await p.screenshot({path: `/tmp/t/v2/r10-${scheme}-1form.png`});
+await p.click('#f_paytog'); await p.waitForTimeout(250);
+check('tapping Driver pay opens the pay fields', await p.isVisible('#f_pct') && await p.isVisible('#f_share') && await p.isVisible('#f_exp'), 'visible');
+await p.fill('#f_pct', '80'); await p.dispatchEvent('#f_pct', 'input'); await p.waitForTimeout(100);
+check('summary follows the % you type', /^80% · /.test(await p.textContent('#f_paysum')), await p.textContent('#f_paysum'));
+await p.click('#f_paytog'); await p.waitForTimeout(250);
+check('tapping again folds it', await p.isHidden('#f_drvbox'), 'hidden');
+check('Distance and Time are separate rows inside Route', !!(await p.$('.grp:has(#f_route) #f_mi')) && !!(await p.$('.grp:has(#f_route) #f_h')), 'in Route');
+check('More row: summary when closed', /Not paid/.test(await p.textContent('#f_moresum')) && await p.isHidden('#f_more'), await p.textContent('#f_moresum'));
+await p.click('#f_moretog'); await p.waitForTimeout(250);
+await p.fill('#f_dnote', 'Flight UA 1520'); await p.click('#f_rpaid + i, label.tg:has(#f_rpaid)'); await p.waitForTimeout(150);
+check('More opens note, payment and notes; summary updates', await p.isVisible('#f_notes') && /Note · Client paid/.test(await p.textContent('#f_moresum')), await p.textContent('#f_moresum'));
+await p.screenshot({path: `/tmp/t/v2/r10-${scheme}-2more.png`});
+await p.click('#sv'); await p.waitForTimeout(400);
+check('Review still opens with everything filled in', !!(await p.$('[data-ok]')) && /Flight UA 1520/.test(await p.textContent('body')), 'review open');
+console.log('JS errors:', errs.length ? errs.join(' | ') : 'none');
+console.log(`\n${pass} of ${pass + fail} compact-form checks passed (${scheme})`);
+await b.close(); process.exit(fail || errs.length ? 1 : 0);

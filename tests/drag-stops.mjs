@@ -11,7 +11,7 @@ const drag = async (from, to) => { await (await p.$$('#f_route .trip'))[from].sc
   await p.screenshot({path: `/tmp/t/v2/drag-${from}-${to}.png`}); await p.mouse.up(); await p.waitForTimeout(300); };
 await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(600);
 await p.click('.tabs [data-k=rides]'); await p.click('#fab'); await p.waitForTimeout(400);
-await p.fill('#f_from', 'A Pickup St'); await p.click('#f_addstop'); await p.fill('#f_s0', 'S1 First Stop'); await p.click('#f_addstop'); await p.fill('#f_s1', 'S2 Second Stop'); await p.fill('#f_to', 'B Dropoff Ave'); await p.click('#f_dnote'); await p.waitForTimeout(300);
+await p.fill('#f_from', 'A Pickup St'); await p.click('#f_addstop'); await p.fill('#f_s0', 'S1 First Stop'); await p.click('#f_addstop'); await p.fill('#f_s1', 'S2 Second Stop'); await p.fill('#f_to', 'B Dropoff Ave'); await p.click('#f_price'); await p.waitForTimeout(300);
 check('every row has a drag handle', (await p.$$('#f_route .grip')).length === 4, (await p.$$('#f_route .grip')).length);
 check('start order', JSON.stringify(await order()) === JSON.stringify(['A Pickup St', 'S1 First Stop', 'S2 Second Stop', 'B Dropoff Ave']), (await order()).join(' > '));
 await drag(2, 1);

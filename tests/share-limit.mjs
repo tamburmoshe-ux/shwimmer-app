@@ -3,6 +3,8 @@
 import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 const b = await chromium.launch(); const ctx = await b.newContext({...devices['iPhone 14'], viewport: {width: 390, height: 844}, deviceScaleFactor: 1});
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+const openPay = async () => { if (await p.$('#f_drvbox[hidden]')) { await p.click('#f_paytog'); await p.waitForTimeout(100); } };
+const openMore = async () => { if (await p.$('#f_more[hidden]')) { await p.click('#f_moretog'); await p.waitForTimeout(100); } };
 let pass = 0, fail = 0; const check = (name, ok, got) => { ok ? pass++ : fail++; console.log(ok ? 'ok  ' : 'FAIL', name, '|', got); };
 await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(600);
 
@@ -12,17 +14,17 @@ await p.click('#f_rider'); await p.waitForTimeout(300); await p.click('#picker .
 await p.fill('#f_from', '55 Water St, Manhattan, NY'); await p.fill('#f_to', 'Lakewood, NJ');
 await p.fill('#f_price', '100'); await p.dispatchEvent('#f_price', 'input');
 await p.click('#f_drv'); await p.waitForTimeout(300); await p.click('#picker [data-id]:not([data-id=""])'); await p.waitForTimeout(300);
-await p.fill('#f_share', '100.01'); await p.dispatchEvent('#f_share', 'input');
+await openPay(); await p.fill('#f_share', '100.01'); await p.dispatchEvent('#f_share', 'input');
 const note = await p.textContent('#f_keepsub');
 check('form warns when share > price', /can't be more than the ride price/.test(note), note);
 await p.click('#sv'); await p.waitForTimeout(250);
 const toast = await p.evaluate(() => document.querySelector('.toast')?.textContent || '');
 check('Review/Save is refused', /can't be more than the ride price/.test(toast) && !(await p.$('[data-ok]')), toast);
 // % above 100 also refused
-await p.fill('#f_pct', '120'); await p.dispatchEvent('#f_pct', 'input'); await p.click('#sv'); await p.waitForTimeout(250);
+await openPay(); await p.fill('#f_pct', '120'); await p.dispatchEvent('#f_pct', 'input'); await p.click('#sv'); await p.waitForTimeout(250);
 check('120% (share above price) refused', !(await p.$('[data-ok]')), await p.inputValue('#f_share'));
 // share exactly equal to price is allowed
-await p.fill('#f_share', '100'); await p.dispatchEvent('#f_share', 'input'); await p.click('#sv'); await p.waitForTimeout(400);
+await openPay(); await p.fill('#f_share', '100'); await p.dispatchEvent('#f_share', 'input'); await p.click('#sv'); await p.waitForTimeout(400);
 check('share equal to price reaches review', !!(await p.$('[data-ok]')), await p.inputValue('#f_share'));
 
 // 2. Data layer (demo) refuses it too, like the database constraint

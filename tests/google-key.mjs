@@ -14,7 +14,7 @@ const open = async file => { const ctx = await b.newContext({...devices['iPhone 
 // 1. no key (the real build): zero Google requests, demo labels
 { const {p, calls, errs} = await open('demo.html');
   await p.click('.tabs [data-k=rides]'); await p.click('#fab'); await p.waitForTimeout(400);
-  await p.type('#f_from', 'JFK'); await p.waitForTimeout(400); await p.fill('#f_to', 'Lakewood, NJ'); await p.click('#f_dnote'); await p.waitForTimeout(500);
+  await p.type('#f_from', 'JFK'); await p.waitForTimeout(400); await p.fill('#f_to', 'Lakewood, NJ'); await p.click('#f_price'); await p.waitForTimeout(500);
   check('without a key: no request goes to Google', calls.length === 0, calls.length + ' requests');
   check('without a key: estimate labeled as demo', (await p.textContent('#f_estnote')).startsWith('Demo estimate'), await p.textContent('#f_estnote'));
   check('no JS errors (no key)', !errs.length, errs.join('; ') || 'none'); await p.context().close(); }
@@ -26,9 +26,9 @@ const open = async file => { const ctx = await b.newContext({...devices['iPhone 
   const sug = await p.$$eval('#f_route ul:not([hidden]) li', l => l.map(x => x.textContent));
   check('with a key: suggestions come from Google Places', sug.some(x => x.includes('Real Street')) && calls.some(c => c.u.includes('places:autocomplete') && c.key === 'TEST-KEY'), sug.join(' | '));
   await p.click('#f_route ul:not([hidden]) li:has-text("Real Street")'); await p.waitForTimeout(300);
-  await p.fill('#f_to', 'Lakewood, NJ'); await p.click('#f_dnote'); await p.waitForTimeout(800);
+  await p.fill('#f_to', 'Lakewood, NJ'); await p.click('#f_price'); await p.waitForTimeout(800);
   check('with a key: miles and time from Google Routes', (await p.inputValue('#f_mi')) === '12.3' && (await p.inputValue('#f_h')) === '0' && (await p.inputValue('#f_m')) === '37', `${await p.inputValue('#f_mi')} mi, ${await p.inputValue('#f_h')} h ${await p.inputValue('#f_m')} min`);
-  await p.click('#f_addstop'); await p.fill('#f_s0', 'Penn Station, Manhattan, NY'); await p.click('#f_dnote'); await p.waitForTimeout(800);
+  await p.click('#f_addstop'); await p.fill('#f_s0', 'Penn Station, Manhattan, NY'); await p.click('#f_price'); await p.waitForTimeout(800);
   const rc = calls.filter(c => c.u.includes('computeRoutes')).pop();
   check('stops are sent to Google as waypoints', rc && rc.body.intermediates.length === 1 && rc.body.intermediates[0].address === 'Penn Station, Manhattan, NY' && rc.body.routingPreference === 'TRAFFIC_AWARE', JSON.stringify(rc && rc.body.intermediates));
   check('route with the stop updates miles and time', (await p.inputValue('#f_mi')) === '17.3' && (await p.inputValue('#f_m')) === '47', `${await p.inputValue('#f_mi')} mi, ${await p.inputValue('#f_h')} h ${await p.inputValue('#f_m')} min`);
