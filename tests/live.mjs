@@ -18,7 +18,7 @@ const mk = async (perm) => {
   const hd = await p.textContent('#livebox .hd');
   check('dashboard shows "Live now" with the live ride', /Live now · 1/.test(hd), hd.trim());
   const row = await p.textContent('#livebox [data-act=live]');
-  check('live row: driver, client, started, last location', /Yossi Levi/.test(row) && /Brian Murphy/.test(row) && /Started \d{1,2}:\d\d/.test(row) && /seen just now/.test(row), row.replace(/\s+/g, ' ').trim());
+  check('live row: driver, client, started, last location', /Yossi Levi/.test(row) && /Brian Murphy/.test(row) && /On the way to stop 1 · wait 12 min · paid \$8 · seen just now/.test(row), row.replace(/\s+/g, ' ').trim());
   const fit = await p.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
   check('dashboard still fits the screen', fit[0] <= fit[1] + 1, fit.join(' vs '));
   await p.waitForTimeout(200); await p.screenshot({path: `/tmp/t/v2/r7-${scheme}-1home.png`});
@@ -74,6 +74,22 @@ const tok = 'ab'.repeat(24);
   const [pop] = await Promise.all([p.waitForEvent('popup', {timeout: 3000}).catch(() => null), p.click('.tpage a.mini-btn >> nth=0')]); if (pop) await pop.close();
   await p.waitForTimeout(500);
   check('pressing Go starts the trip and shows the start time', !(await p.$('#t_start')) && /Started\s*\d{1,2}:\d\d/.test(await p.textContent('.tpage')), (await p.textContent('.grp.tp:has(#t_loc)')).replace(/\s+/g, ' ').slice(0, 90));
+}
+// --- driver link: step through the addresses ---
+{ const {p} = await mk(false);
+  await p.goto('file:///tmp/demo.html?trip=' + 'ef'.repeat(24)); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(900);
+  const sub = async i => (await p.textContent(`.tp-step[data-leg="${i}"] .sec`)).trim();
+  const last = (await p.$$('.tp-step')).length - 1;
+  const [pop1] = await Promise.all([p.waitForEvent('popup', {timeout: 3000}).catch(() => null), p.click('.tp-step[data-leg="0"] [data-go]')]); if (pop1) await pop1.close(); await p.waitForTimeout(300);
+  check('Go on pickup: "On the way" and an Arrived button', /Pickup · On the way/.test(await sub(0)) && !!(await p.$('#t_arr')), await sub(0));
+  await p.click('#t_arr'); await p.waitForTimeout(300);
+  check('Arrived: shows arrival time and waiting', /Pickup · Arrived \d{1,2}:\d\d [AP]M · waiting 0 min/.test(await sub(0)), await sub(0));
+  await p.fill('#t_wait', '15'); await p.dispatchEvent('#t_wait', 'input');
+  const [pop2] = await Promise.all([p.waitForEvent('popup', {timeout: 3000}).catch(() => null), p.click(`.tp-step[data-leg="${last}"] [data-go]`)]); if (pop2) await pop2.close(); await p.waitForTimeout(300);
+  check('Go on drop-off: pickup done, on the way to drop-off', /Done/.test(await sub(0)) && /Drop-off · On the way/.test(await sub(last)), (await sub(0)) + ' | ' + (await sub(last)));
+  const fit = await p.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
+  check('driver page with status still fits one screen', fit[0] <= fit[1] + 1, fit.join(' vs '));
+  await p.screenshot({path: `/tmp/t/v2/r11-${scheme}-driver.png`});
 }
 // --- driver link: denied ---
 { const {p} = await mk(false);
