@@ -83,13 +83,34 @@ const tok = 'ab'.repeat(24);
   const [pop1] = await Promise.all([p.waitForEvent('popup', {timeout: 3000}).catch(() => null), p.click('.tp-step[data-leg="0"] [data-go]')]); if (pop1) await pop1.close(); await p.waitForTimeout(300);
   check('Go on pickup: "On the way" and an Arrived button', /Pickup · On the way/.test(await sub(0)) && !!(await p.$('#t_arr')), await sub(0));
   await p.click('#t_arr'); await p.waitForTimeout(300);
-  check('Arrived: shows arrival time and waiting', /Pickup · Arrived \d{1,2}:\d\d [AP]M · waiting 0 min/.test(await sub(0)), await sub(0));
+  check('Arrived: shows arrival time and waiting', /Pickup · Arrived \d{1,2}:\d\d [AP]M, waiting 0 min/.test(await sub(0)), await sub(0));
   await p.fill('#t_wait', '15'); await p.dispatchEvent('#t_wait', 'input');
+  check('waiting at pickup shows a Picked up button', !!(await p.$('#t_pick')), 'button');
+  await p.click('#t_pick'); await p.waitForTimeout(300);
+  check('Picked up: pickup shows the time', /Pickup · Picked up \d{1,2}:\d\d [AP]M/.test(await sub(0)), await sub(0));
   const [pop2] = await Promise.all([p.waitForEvent('popup', {timeout: 3000}).catch(() => null), p.click(`.tp-step[data-leg="${last}"] [data-go]`)]); if (pop2) await pop2.close(); await p.waitForTimeout(300);
-  check('Go on drop-off: pickup done, on the way to drop-off', /Done/.test(await sub(0)) && /Drop-off · On the way/.test(await sub(last)), (await sub(0)) + ' | ' + (await sub(last)));
+  check('Go on drop-off: pickup done, on the way to drop-off', /Done|Picked up/.test(await sub(0)) && /Drop-off · On the way/.test(await sub(last)), (await sub(0)) + ' | ' + (await sub(last)));
+  check('last address shows Dropped off instead of Arrived', !!(await p.$('#t_drop')) && !(await p.$('#t_arr')), 'button');
+  await p.click('#t_drop'); await p.waitForTimeout(300);
+  check('Dropped off: shows the time, pickup keeps its time', /Drop-off · Dropped off \d{1,2}:\d\d [AP]M/.test(await sub(last)) && /Picked up/.test(await sub(0)), (await sub(0)) + ' | ' + (await sub(last)));
   const fit = await p.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
   check('driver page with status still fits one screen', fit[0] <= fit[1] + 1, fit.join(' vs '));
   await p.screenshot({path: `/tmp/t/v2/r11-${scheme}-driver.png`});
+}
+// --- office: Picked up / Dropped off on the dashboard ---
+{ const {p} = await mk(false);
+  await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(700);
+  const t0 = new Date(Date.now() - 9 * 60000).toISOString();
+  await p.evaluate(async t0 => { const y = window.__yls; const r = y.S.rides.find(r => r.driver_token); await y.api.tripStatus(r.driver_token, {leg: 1, phase: 'to', at: t0, picked: t0, wait: 0, paid: 0}); }, t0);
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(500);
+  check('dashboard: "Picked up 3:05 PM · On the way to stop 1"', /Picked up \d{1,2}:\d\d [AP]M · On the way to stop 1/.test(await p.textContent('#livebox')), (await p.textContent('#livebox')).replace(/\s+/g, ' ').slice(0, 110));
+  await p.evaluate(async t0 => { const y = window.__yls; const r = y.S.rides.find(r => r.driver_token); await y.api.tripStatus(r.driver_token, {leg: 2, phase: 'done', at: new Date().toISOString(), picked: t0, wait: 0, paid: 0}); }, t0);
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(500);
+  check('dashboard: "Dropped off …"', /Dropped off \d{1,2}:\d\d [AP]M/.test(await p.textContent('#livebox')), (await p.textContent('#livebox')).replace(/\s+/g, ' ').slice(0, 110));
+  await p.click('#livebox [data-act=live]:has-text("Yossi Levi")'); await p.waitForTimeout(500);
+  const steps = await p.$$eval('.lv-step .sec', a => a.map(x => x.textContent.trim()));
+  check('live view: each address with its time', /Pickup · Picked up/.test(steps[0]) && /Drop-off · Dropped off/.test(steps[steps.length - 1]), steps.join(' | '));
+  await p.screenshot({path: `/tmp/t/v2/r14-${scheme}-office.png`});
 }
 // --- driver link: denied ---
 { const {p} = await mk(false);

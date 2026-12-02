@@ -471,7 +471,7 @@ function demoApi() {
   const D = {
     settings: {id: 1, per_mile: 3, per_hour: 75, driver_percent: 70},
     profiles: [
-      {id: 'me', full_name: 'Moshe (you)', email: 'you@example.com', is_owner: true, is_admin: true, can_add_logins: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: true},
+      {id: 'me', full_name: 'Moshe', email: 'you@example.com', is_owner: true, is_admin: true, can_add_logins: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: true},
       {id: 'p2', full_name: 'Dispatcher Dana', email: 'dana@example.com', is_admin: false, can_add_logins: true, see_rides: true, see_drivers: true, see_riders: true, see_reports: false}
     ],
     drivers: [['David Cohen', '(347) 555-0141'], ['Yossi Levi', '(718) 555-0199', 'percent', 75], ['Marcus Reed', '(917) 555-0123', 'amount', 60], ['Ahmed Khan', '(646) 555-0177']].map(([name, phone, pay_type, pay_value]) => ({id: uid(), name, phone, notes: '', active: true, pay_type: pay_type || 'percent', pay_value: pay_value ?? null})),
@@ -626,10 +626,23 @@ const agoText = t => { const s = Math.max(0, Math.round((Date.now() - new Date(t
 /* live trip status the driver link reports: leg = which address (0 pickup, last drop-off), phase 'to' or 'at' */
 const tripPts = r => [r.pickup, ...(Array.isArray(r.stops) ? r.stops.filter(Boolean) : []), r.dropoff];
 const legName = (r, i) => { const n = tripPts(r).length; return i === 0 ? 'pickup' : i === n - 1 ? 'drop-off' : 'stop ' + i; };
+/* phases: 'to' on the way, 'at' arrived and waiting, 'done' picked up (pickup) or dropped off (last address) */
+const waitMins = s => s && s.at ? Math.max(0, Math.floor((Date.now() - new Date(s.at)) / 60000)) : 0;
+function stepText(s, i, n) {
+  s = s || {}; const last = i === n - 1;
+  if (i === 0 && s.picked && s.leg > 0) return 'Picked up ' + tm(s.picked);
+  if (s.leg > i) return 'Done';
+  if (s.leg !== i) return '';
+  if (s.phase === 'done') return (i === 0 ? 'Picked up ' : last ? 'Dropped off ' : 'Done ') + tm(s.at);
+  if (s.phase === 'at') return `Arrived ${tm(s.at)}, waiting ${waitMins(s)} min`;
+  return 'On the way';
+}
 function statusLine(r) {
   const s = r.driver_status; if (!s || s.leg == null || s.leg < 0) return '';
-  const mins = s.at ? Math.max(0, Math.floor((Date.now() - new Date(s.at)) / 60000)) : 0;
-  return s.phase === 'at' ? `At ${legName(r, s.leg)}, waiting ${mins} min` : `On the way to ${legName(r, s.leg)}`;
+  const n = tripPts(r).length, last = s.leg === n - 1;
+  if (s.phase === 'done') return s.leg === 0 ? 'Picked up ' + tm(s.at) : last ? 'Dropped off ' + tm(s.at) : 'Done at ' + legName(r, s.leg);
+  const base = s.phase === 'at' ? `At ${legName(r, s.leg)}, waiting ${waitMins(s)} min` : `On the way to ${legName(r, s.leg)}`;
+  return s.picked && s.leg > 0 ? `Picked up ${tm(s.picked)} · ${base}` : base;
 }
 const statusExtras = r => { const s = r.driver_status || {}; return [num(s.wait) > 0 ? `wait ${Math.round(num(s.wait))} min` : '', num(s.paid) > 0 ? `paid ${money(s.paid)}` : ''].filter(Boolean).join(' · '); };
 /* Suggested price: by mile or by hour, nothing else. Hours are rounded up to the next quarter hour. */
@@ -969,7 +982,7 @@ function liveView(no) {
       <div class="grp tp"><div class="cell av-row"><span class="av">${esc(initials(d.name || '?'))}</span><span class="grow"><span style="display:block" class="b">${esc(d.name || 'Driver')}</span><span class="sec f13">${esc(r.driver_loc_at && Date.now() - new Date(r.driver_loc_at) < LOC_FRESH ? 'Location seen ' + agoText(r.driver_loc_at) : 'Location off')}</span></span>
         ${tel ? `<span class="tp-acts"><a class="icbtn" href="tel:${esc(tel)}" aria-label="Call driver">${I.phone}</a><a class="icbtn" href="sms:${esc(tel)}" aria-label="Text driver">${I.msg}</a></span>` : ''}</div></div>
       <div class="grp tp">${tripPts(r).map((a, i) => { const s = r.driver_status || {}, cur = s.leg === i, done = s.leg > i;
-        return `<div class="cell rv-pt lv-step${cur ? ' cur' : ''}${done ? ' done' : ''}"><i class="dot ${i === 0 ? 'a' : i === tripPts(r).length - 1 ? 'b' : 's'}"></i><span class="grow f15"><span class="sec f13" style="display:block">${esc(legName(r, i).replace(/^./, c => c.toUpperCase()))}${cur ? ' · ' + esc(statusLine(r).replace(/ to (pickup|drop-off|stop \d+)$/, '').replace(/^At (pickup|drop-off|stop \d+), /, '')) : done ? ' · done' : ''}</span>${esc(short(a) || 'No address')}</span></div>`; }).join('')}</div>
+        return `<div class="cell rv-pt lv-step${cur ? ' cur' : ''}${done ? ' done' : ''}"><i class="dot ${i === 0 ? 'a' : i === tripPts(r).length - 1 ? 'b' : 's'}"></i><span class="grow f15"><span class="sec f13" style="display:block">${esc(legName(r, i).replace(/^./, c => c.toUpperCase()))}${stepText(s, i, tripPts(r).length) ? ' · ' + esc(stepText(s, i, tripPts(r).length)) : ''}</span>${esc(short(a) || 'No address')}</span></div>`; }).join('')}</div>
       <div class="grp tp">${[[ 'Ride', esc((r.ride_code || code(r.ride_no)) + ' · ' + riderName(r.rider_id))], ['Started', r.driver_started_at ? esc(tm(r.driver_started_at)) : 'Not yet'], ['Wait / layover', num((r.driver_status || {}).wait) > 0 ? Math.round(num(r.driver_status.wait)) + ' min' : '0 min'], ['Driver paid for client', money(num((r.driver_status || {}).paid))]].map(([k, v]) => `<div class="cell"><span class="grow">${k}</span><span class="sec">${v}</span></div>`).join('')}</div>
       ${has ? `<a class="big-btn nav-btn tp-nav" href="https://www.google.com/maps/search/?api=1&query=${enc(lat + ',' + lng)}" target="_blank" rel="noopener">${I.pin}Open in Google Maps</a>` : ''}
       <button class="big-btn light" id="lv_ride" style="margin-top:0">Open Ride</button>
@@ -1791,8 +1804,10 @@ function renderTrip(token) {
     const ST = Object.assign({leg: -1, phase: null, at: null, wait: '', paid: ''}, t.status || {});
     const since = () => ST.at ? Math.max(0, Math.floor((Date.now() - new Date(ST.at)) / 60000)) : 0;
     const place = i => { const text = PTS[i], cur = ST.leg === i, done = ST.leg > i, dot = i === 0 ? 'a' : i === PTS.length - 1 ? 'b' : 's';
-      const sub = cur ? (ST.phase === 'at' ? `Arrived ${tm(ST.at)} · waiting ${since()} min` : 'On the way') : done ? 'Done' : '';
-      return `<div class="cell rv-pt tp-step${cur ? ' cur' : ''}${done ? ' done' : ''}" data-leg="${i}"><i class="dot ${dot}"></i><span class="grow f15"><span class="sec f13" style="display:block">${LBL[i]}${sub ? ' · ' + esc(sub) : ''}</span>${esc(text || 'No address')}</span>${cur && ST.phase === 'to' ? '<button type="button" class="mini-btn arr" id="t_arr">Arrived</button>' : text ? `<a class="mini-btn" data-go="${i}" href="${nav(text)}" target="_blank" rel="noopener">Go</a>` : ''}</div>`; };
+      const sub = stepText(ST, i, PTS.length), last = i === PTS.length - 1;
+      const act = !cur || ST.phase === 'done' ? '' : i === 0 ? (ST.phase === 'to' ? '<button type="button" class="mini-btn arr" id="t_arr">Arrived</button>' : '<button type="button" class="mini-btn arr" id="t_pick">Picked up</button>')
+        : last ? '<button type="button" class="mini-btn arr" id="t_drop">Dropped off</button>' : ST.phase === 'to' ? '<button type="button" class="mini-btn arr" id="t_arr">Arrived</button>' : '';
+      return `<div class="cell rv-pt tp-step${cur ? ' cur' : ''}${done ? ' done' : ''}" data-leg="${i}"><i class="dot ${dot}"></i><span class="grow f15"><span class="sec f13" style="display:block">${LBL[i]}${sub ? ' · ' + esc(sub) : ''}</span>${esc(text || 'No address')}</span>${act || (text && !(cur && ST.phase === 'done' && last) ? `<a class="mini-btn" data-go="${i}" href="${nav(text)}" target="_blank" rel="noopener">Go</a>` : '')}</div>`; };
     const wa = (() => { const d = tel.replace(/\D/g, ''); return d.length === 10 ? '1' + d : d; })();
     shell(`<div class="tp-head"><h1>Trip ${esc(t.code)}</h1><span>${esc(when.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}))} · <b>${esc(tm(when))}</b></span></div>
       <p class="tp-sub">Driver: <b>${esc(t.driver || '')}</b></p>
@@ -1814,13 +1829,16 @@ function renderTrip(token) {
     if (!t.started) $('.tpage').addEventListener('click', e => { if (!e.target.closest('a.mini-btn, a.tp-nav') || t.started) return; t.started = new Date().toISOString(); api.tripStart(token).then(() => { const b = $('#t_start'); if (b) b.outerHTML = `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(tm(t.started))}</span></div>`; }).catch(() => {}); });
     /* live status: Go = on the way to that address, Arrived = waiting there; the office sees it right away */
     let saveT = null;
-    const saveStatus = now => { clearTimeout(saveT); const go = () => { ST.wait = $('#t_wait') ? $('#t_wait').value : ST.wait; ST.paid = $('#t_paid') ? $('#t_paid').value : ST.paid; api.tripStatus(token, {leg: ST.leg, phase: ST.phase, at: ST.at, wait: num(ST.wait) || 0, paid: num(ST.paid) || 0}).catch(() => {}); }; if (now) go(); else saveT = setTimeout(go, 1200); };
+    const saveStatus = now => { clearTimeout(saveT); const go = () => { ST.wait = $('#t_wait') ? $('#t_wait').value : ST.wait; ST.paid = $('#t_paid') ? $('#t_paid').value : ST.paid; api.tripStatus(token, {leg: ST.leg, phase: ST.phase, at: ST.at, picked: ST.picked || null, dropped: ST.dropped || null, wait: num(ST.wait) || 0, paid: num(ST.paid) || 0}).catch(() => {}); }; if (now) go(); else saveT = setTimeout(go, 1200); };
     const drawRoute = () => { const box = $('#t_route'); if (!box) return; box.innerHTML = PTS.map((_, i) => place(i)).join('');
       box.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', () => {
         const i = +a.dataset.go;
         if (ST.phase === 'at' && ST.leg !== i && $('#t_wait')) { const w = since(); if (w > 0) { $('#t_wait').value = Math.round(num($('#t_wait').value) + w); toast(`Added ${w} min of waiting`); } }
         Object.assign(ST, {leg: i, phase: 'to', at: new Date().toISOString()}); drawRoute(); saveStatus(true); }));
-      const arr = $('#t_arr'); if (arr) arr.onclick = () => { Object.assign(ST, {phase: 'at', at: new Date().toISOString()}); drawRoute(); saveStatus(true); toast('Arrived. The office can see you are waiting.'); }; };
+      const arr = $('#t_arr'); if (arr) arr.onclick = () => { Object.assign(ST, {phase: 'at', at: new Date().toISOString()}); drawRoute(); saveStatus(true); toast('Arrived. The office can see you are waiting.'); };
+      const addWait = () => { if (ST.phase === 'at' && $('#t_wait')) { const w = since(); if (w > 0) { $('#t_wait').value = Math.round(num($('#t_wait').value) + w); toast(`Added ${w} min of waiting`); } } };
+      const pick = $('#t_pick'); if (pick) pick.onclick = () => { addWait(); const now = new Date().toISOString(); Object.assign(ST, {phase: 'done', at: now, picked: now}); drawRoute(); saveStatus(true); toast('Picked up. The office can see it.'); };
+      const drop = $('#t_drop'); if (drop) drop.onclick = () => { addWait(); const now = new Date().toISOString(); Object.assign(ST, {phase: 'done', at: now, dropped: now}); drawRoute(); saveStatus(true); toast('Dropped off. Tap Finish Trip when you are done.'); }; };
     drawRoute();
     if ($('#t_wait')) { $('#t_wait').value = num(ST.wait) ? Math.round(num(ST.wait)) : ''; $('#t_paid').value = num(ST.paid) ? ST.paid : ''; }
     ['t_wait', 't_paid'].forEach(id => $('#' + id) && $('#' + id).addEventListener('input', () => saveStatus()));
