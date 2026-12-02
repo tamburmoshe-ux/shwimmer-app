@@ -319,6 +319,7 @@ main{padding-bottom:24px}
 .tp-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:12px 16px 0}.tp-head h1{font-size:26px;margin:0;font-weight:700}.tp-head span{color:var(--sec);font-size:14px}.tp-head b{color:var(--label)}.tp-sub{margin:0 16px 8px;color:var(--sec);font-size:14px}.tp-sub b{color:var(--label)}.grp.tp{margin-bottom:10px}.grp.tp .cell,.grp.tp .fr{min-height:44px;padding-top:6px;padding-bottom:6px}.tp-acts{display:flex;gap:8px}.icbtn{width:36px;height:36px;border-radius:50%;background:var(--fill);color:var(--blue);display:grid;place-items:center}.icbtn svg{width:19px;height:19px}.big-btn.tp-nav{margin:0 16px 10px}.tp-dist{opacity:.75;font-weight:400;margin-left:4px}.tpage #t_fin{margin-top:2px}
 .nb.pill.dots{background:var(--fill);color:var(--label);min-width:48px;letter-spacing:1px;font-weight:700}.ph-head{padding:12px 16px 0}.ph-head .av.lg{width:64px;height:64px;font-size:24px}.ph-head .ph-name{font-size:24px;margin-top:6px}.call{margin-top:10px}
 .seg.pmode{margin:8px 16px 6px}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sec);margin-right:6px;vertical-align:1px}.live-dot.on{background:#34c759;box-shadow:0 0 0 0 #34c75988;animation:livep 1.6s infinite}@keyframes livep{70%{box-shadow:0 0 0 7px #34c75900}100%{box-shadow:0 0 0 0 #34c75900}}.live-ic{background:#34c759!important;color:#fff}.live-map{margin:12px 16px 10px;border-radius:var(--rad);overflow:hidden;height:300px;background:var(--fill)}.live-map iframe{width:100%;height:100%;border:0;display:block}.live-nomap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:0 30px}.live-nomap svg{width:28px;height:28px}.loc-on{color:#34c759}.loc-off{color:var(--orange,#ff9500)}
 </style>
 </head>
 <body>
@@ -365,7 +366,7 @@ function supaApi() {
   const back = () => location.origin + location.pathname;
   const mail = async email => ok(await sb.auth.signInWithOtp({email, options: {shouldCreateUser: true, emailRedirectTo: back()}}));
   const keyOf = t => t === 'rides' ? 'ride_no' : 'id';
-  const strip = {rides: ['ride_code', 'owner_share', 'created_at', 'updated_at', 'created_by', 'driver_token', 'driver_started_at', 'driver_finished_at', 'driver_report'], drivers: ['created_at'], riders: ['created_at'], profiles: ['created_at', 'email', 'is_owner', 'created_by', 'needs_password']};
+  const strip = {rides: ['ride_code', 'owner_share', 'created_at', 'updated_at', 'created_by', 'driver_token', 'driver_started_at', 'driver_finished_at', 'driver_report', 'driver_lat', 'driver_lng', 'driver_loc_acc', 'driver_loc_at'], drivers: ['created_at'], riders: ['created_at'], profiles: ['created_at', 'email', 'is_owner', 'created_by', 'needs_password']};
   const ok = ({data, error}) => { if (error) throw error; return data; };
   return {
     async session() { return (await sb.auth.getSession()).data.session; },
@@ -426,6 +427,9 @@ function supaApi() {
     async tripLink(rideNo) { return ok(await sb.rpc('driver_link', {p_ride: rideNo})); },
     async trip(token) { return ok(await sb.rpc('driver_trip', {p_token: token})); },
     async tripStart(token) { return ok(await sb.rpc('driver_start', {p_token: token})); },
+    async tripLocation(token, p) { ok(await sb.rpc('driver_location', {p_token: token, p_lat: p.lat, p_lng: p.lng, p_acc: p.acc})); },
+    /* rides whose driver link is open right now (small list, polled by the dashboard) */
+    async liveRides() { return ok(await sb.from('rides').select('*').is('driver_finished_at', null).not('driver_token', 'is', null)); },
     async tripFinish(token, report, x) {
       /* newer database: also saves wait time, tolls and money the driver paid as numbers */
       const r = await sb.rpc('driver_finish_log', {p_token: token, p_report: report, p_wait: x.wait, p_tolls: x.tolls, p_paid: x.paid});
@@ -461,6 +465,10 @@ function demoApi() {
     const old = now - at > 12 * 864e5;
     D.rides.push({ride_no: ++n, ride_at: at.toISOString(), rider_id: D.riders[(i * 3) % 6].id, driver_id: drv, pickup: a, dropoff: b, stops: [], price, driver_share: share, driver_expenses: 0, tolls_paid_by: 'company', invoice_id: null, rider_paid: old || i % 3 > 0, driver_settled: mine || old, miles, minutes, tolls: 0, notes: ''});
   }
+  /* one ride going on right now, so the Live section has something to show */
+  { const tok = 'd'.repeat(8) + Array.from({length: 40}, (_, i) => (i * 7 % 16).toString(16)).join('');
+    D.rides.push({ride_no: ++n, ride_at: new Date(now - 25 * 60000).toISOString(), rider_id: D.riders[3].id, driver_id: D.drivers[1].id, pickup: 'JFK Airport, Queens, NY', dropoff: 'Lakewood, NJ', stops: [], price: 185, driver_share: 130, driver_expenses: 0, tolls_paid_by: 'company', invoice_id: null, rider_paid: false, driver_settled: false, miles: 62, minutes: 80, tolls: 0, notes: '',
+      driver_token: tok, driver_started_at: new Date(now - 22 * 60000).toISOString(), driver_lat: 40.6215, driver_lng: -74.0712, driver_loc_acc: 12, driver_loc_at: new Date(now - 20000).toISOString()}); }
   D.riders[0].addresses = [{label: 'Home', address: '350 5th Ave, Manhattan, NY'}, {label: 'Office', address: '55 Water St, Manhattan, NY'}];
   D.riders[1].addresses = [{label: 'Home', address: '1 Main St, Monsey, NY'}];
   const fill = r => ({...r, ride_code: code(r.ride_no), owner_share: r2(num(r.price) - num(r.driver_share))});
@@ -521,7 +529,9 @@ function demoApi() {
       return wait({code: code(r.ride_no), at: r.ride_at, pickup: r.pickup, dropoff: r.dropoff, stops: r.stops || [], rider: rd ? rd.name : '', rider_phone: rd ? rd.phone : '', driver: d ? d.name : '', note: r.driver_instructions, miles: r.miles, minutes: r.minutes, started: r.driver_started_at || null});
     },
     async tripStart(token) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); r.driver_started_at = r.driver_started_at || new Date().toISOString(); return wait(r.driver_started_at); },
-    async tripFinish(token, report, x) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); Object.assign(r, {driver_finished_at: new Date().toISOString(), driver_report: (report || '').trim() || null, driver_token: null, driver_wait_minutes: x.wait, driver_tolls: x.tolls, driver_paid_out: x.paid}); if (num(x.paid) > 0) r.driver_expenses = Math.max(num(r.driver_expenses), r2(num(x.paid))); D.done = true; return wait(1); },
+    async tripLocation(token, p) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (r) Object.assign(r, {driver_lat: p.lat, driver_lng: p.lng, driver_loc_acc: p.acc, driver_loc_at: new Date().toISOString()}); D.lastLoc = p; return wait(1); },
+    async liveRides() { return wait(D.rides.filter(r => !r.driver_finished_at && r.driver_token).map(fill)); },
+    async tripFinish(token, report, x) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); Object.assign(r, {driver_finished_at: new Date().toISOString(), driver_report: (report || '').trim() || null, driver_token: null, driver_lat: null, driver_lng: null, driver_loc_acc: null, driver_wait_minutes: x.wait, driver_tolls: x.tolls, driver_paid_out: x.paid}); if (num(x.paid) > 0) r.driver_expenses = Math.max(num(r.driver_expenses), r2(num(x.paid))); D.done = true; return wait(1); },
     places
   };
 }
@@ -581,6 +591,10 @@ const Maps = {
     return {miles: Math.round(rt.distanceMeters / 1609.34 * 10) / 10, minutes: Math.ceil(parseInt(rt.duration) / 60)};
   }
 };
+/* a ride is live while its driver link is open and the trip has started, or the driver sent a location in the last 15 min */
+const LOC_FRESH = 15 * 60000;
+const isLive = r => !r.driver_finished_at && !!r.driver_token && (!!r.driver_started_at || (!!r.driver_loc_at && Date.now() - new Date(r.driver_loc_at) < LOC_FRESH));
+const agoText = t => { const s = Math.max(0, Math.round((Date.now() - new Date(t)) / 1000)); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : Math.floor(s / 3600) + ' h ago'; };
 /* Suggested price: by mile or by hour, nothing else. Hours are rounded up to the next quarter hour. */
 function hourRate(s) { return s.per_hour != null ? num(s.per_hour) : Math.round(num(s.per_minute) * 60 * 100) / 100; }
 function quote(s, mode, miles, minutes) {   /* by hour: charged to the minute (1 h 10 min = 1 hour + 10/60 of the hour rate) */
@@ -854,6 +868,7 @@ function viewHome(m) {
   const first = /@/.test(S.me.full_name || '') ? '' : String(S.me.full_name || '').split(/\s/)[0];
   const showMoney = can('rides') || can('reports');
   m.innerHTML = `<p class="greet">${greet()}${first ? ', ' + esc(first) : ''}</p>
+    ${can('rides') ? '<div id="livebox"></div>' : ''}
     ${showMoney ? `<div class="grp" style="margin-top:8px"><div class="hero two"><div><span class="sec f15">You kept in ${esc(monthName(mk, 1))}</span><div class="n green">${money(mo.k)}</div></div><div><span class="sec f15">Collected</span><div class="n">${money(mo.c)}</div></div></div>
       <div class="stats in"><div><span>Rides</span><b>${mo.n}</b></div><div><span>Total</span><b>${money(mo.p)}</b></div><div><span>Today</span><b>${money(td.p)}</b></div></div>
       ${!mo.n && lm.n ? `<p class="hero-sub sec f13" style="padding-top:10px">No rides yet in ${esc(monthName(mk))}. Last month you kept ${money(lm.k)} from ${lm.n} rides.</p>` : ''}</div>
@@ -862,6 +877,60 @@ function viewHome(m) {
       <button class="cell ico-row" data-act="unpaid" data-k="dowes"><span class="ic">${I.drivers()}</span><span class="grow">You owe drivers<span class="sec f13" style="display:block">${drvOwe.length} ride${drvOwe.length === 1 ? '' : 's'} not paid out</span></span><span class="money ${drvSum ? 'orange' : 'sec'}">${money(drvSum)}</span>${chev}</button></div>` : ''}
     ${!showMoney && !can('rides') ? '<div class="empty"><b>Welcome</b>Your login has no sections turned on yet. Ask the admin.</div>' : ''}
 `;
+  fillLive(); startLivePoll();
+}
+
+/* ---------------- LIVE RIDES (driver link open, trip going on) ---------------- */
+const liveList = () => S.rides.filter(isLive).sort((a, b) => new Date(b.driver_started_at || b.driver_loc_at) - new Date(a.driver_started_at || a.driver_loc_at));
+const liveSub = r => [r.driver_started_at ? 'On trip ' + hm((Date.now() - new Date(r.driver_started_at)) / 60000) : 'Going to pickup', r.driver_loc_at ? 'seen ' + agoText(r.driver_loc_at) : 'no location yet'].join(' · ');
+function fillLive() {
+  const box = $('#livebox'); if (!box) return;
+  const list = liveList();
+  box.innerHTML = `<div class="hd"><span class="live-dot${list.length ? ' on' : ''}"></span>Live now${list.length ? ' · ' + list.length : ''}</div><div class="grp">${list.length ? list.map(r => `<button class="cell ico-row" data-act="live" data-id="${esc(r.ride_no)}"><span class="ic live-ic">${I.pin}</span><span class="grow"><span style="display:block">${esc(driverName(r.driver_id))} <span class="sec f15">· ${esc(riderName(r.rider_id))}</span></span><span class="sec f13">${esc(liveSub(r))}</span></span>${chev}</button>`).join('') : '<div class="cell sec f15">No rides going on right now</div>'}</div>`;
+}
+let liveT = null, liveOpen = null;
+function startLivePoll() {
+  if (liveT) return;
+  liveT = setInterval(pollLive, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLive(); });
+}
+async function pollLive() {
+  if (document.hidden || !S.me || !can('rides')) return;
+  if (!(S.tab === 'home' && !S.sub) && !liveOpen) return;
+  try {
+    const rows = await api.liveRides(); mergeRides(rows);
+    const open = new Set(rows.map(r => r.ride_no));
+    if (S.rides.some(r => r.driver_token && !open.has(r.ride_no))) S.rides = await api.list('rides');   /* a trip finished: reload to get its log */
+    fillLive();
+    if (liveOpen) liveOpen();
+  } catch (e) { /* offline or the database update is missing: try again on the next tick */ }
+}
+function liveView(no) {
+  const enc = encodeURIComponent;
+  const L = layer('Live', 'Back', '<div class="live-map" id="lv_mapbox"></div><div id="lv"></div>');
+  let lastMap = '';
+  const draw = () => {
+    const r = S.rides.find(x => x.ride_no === no), box = L.el.querySelector('#lv'); if (!box) return;
+    if (!r || !isLive(r)) { L.el.querySelector('#lv_mapbox').hidden = true; box.innerHTML = `<div class="empty"><b>Trip finished</b>${r && r.driver_finished_at ? 'The driver finished at ' + esc(tm(r.driver_finished_at)) + '.' : 'This ride is not live anymore.'}</div>`; return; }
+    const d = S.drivers.find(x => x.id === r.driver_id) || {}, tel = String(d.phone || '').replace(/[^\d+]/g, '');
+    const has = r.driver_lat != null && r.driver_lng != null, lat = num(r.driver_lat), lng = num(r.driver_lng);
+    const map = has ? `https://www.openstreetmap.org/export/embed.html?bbox=${(lng - .02).toFixed(5)},${(lat - .012).toFixed(5)},${(lng + .02).toFixed(5)},${(lat + .012).toFixed(5)}&layer=mapnik&marker=${lat},${lng}` : '';
+    const mb = L.el.querySelector('#lv_mapbox'); mb.hidden = false;
+    if (map !== lastMap || !mb.innerHTML) mb.innerHTML = has ? `<iframe id="lv_map" title="Driver location" src="${esc(map)}"></iframe>` : `<div class="live-nomap sec f15">${I.pin}<span>No location yet. It shows up once the driver opens the link and allows location.</span></div>`;
+    box.innerHTML = `
+      <div class="grp tp"><div class="cell av-row"><span class="av">${esc(initials(d.name || '?'))}</span><span class="grow"><span style="display:block" class="b">${esc(d.name || 'Driver')}</span><span class="sec f13">${esc(liveSub(r))}</span></span>
+        ${tel ? `<span class="tp-acts"><a class="icbtn" href="tel:${esc(tel)}" aria-label="Call driver">${I.phone}</a><a class="icbtn" href="sms:${esc(tel)}" aria-label="Text driver">${I.msg}</a></span>` : ''}</div></div>
+      <div class="grp tp"><div class="cell"><span class="grow f15"><span class="sec f13" style="display:block">${esc(r.ride_code || code(r.ride_no))} · ${esc(riderName(r.rider_id))}</span>${esc(routeText(r))}</span></div></div>
+      ${has ? `<a class="big-btn nav-btn tp-nav" href="https://www.google.com/maps/search/?api=1&query=${enc(lat + ',' + lng)}" target="_blank" rel="noopener">${I.pin}Open in Google Maps</a>` : ''}
+      <button class="big-btn light" id="lv_ride" style="margin-top:0">Open Ride</button>
+      <p class="ft">Updates every 15 seconds while this screen is open.</p>`;
+    lastMap = map;
+    box.querySelector('#lv_ride').onclick = () => { L.close(); afterNav(() => rideView(r)); };
+  };
+  draw(); liveOpen = draw;
+  const closeLive = L.close; L.close = f => { liveOpen = null; closeLive(f); };
+  new MutationObserver((_, o) => { if (!document.body.contains(L.el)) { liveOpen = null; o.disconnect(); } }).observe(document.body, {childList: true});
+  pollLive();
 }
 
 /* ---------------- SETTINGS ---------------- */
@@ -1594,6 +1663,7 @@ document.addEventListener('click', async e => {
   else if (a === 'unpaid') { clearNav(); S.tab = 'rides'; S.sub = null; S.q = ''; S.filter = el.dataset.k || 'unpaid'; render(); top0(); }
   else if (a === 'filter') { S.filter = el.dataset.k; render(true); }
   else if (a === 'newride') rideForm();
+  else if (a === 'live') liveView(+el.dataset.id);
   else if (a === 'ride') rideView(S.rides.find(r => String(r.ride_no) === el.dataset.id));
   else if (a === 'markpaid') { e.stopPropagation(); const r = S.rides.find(x => String(x.ride_no) === el.dataset.id); if (!r) return;
     const cOwes = !r.rider_paid, dOwed = !!r.driver_id && !r.driver_settled, refresh = () => { if ($('#sheet') && el.closest('#sheet')) { const c = S.riders.find(x => x.id === r.rider_id); if (c) personForm('riders', c); } };
@@ -1661,21 +1731,53 @@ function renderTrip(token) {
       ${t.pickup && t.dropoff ? `<a class="big-btn nav-btn tp-nav" href="${navAll(t)}" target="_blank" rel="noopener">${I.pin}Navigate${t.miles || t.minutes ? ` <span class="tp-dist">${t.miles ? esc(t.miles) + ' mi' : ''}${t.miles && t.minutes ? ' · ' : ''}${t.minutes ? hm(t.minutes) : ''}</span>` : ''}</a>` : ''}
       ${t.note ? `<div class="grp tp"><div class="cell"><span class="grow f15" style="white-space:pre-wrap"><span class="sec f13" style="display:block">Note from the office</span>${esc(t.note)}</span></div></div>` : ''}
       <div class="grp tp">
+        <div class="cell" id="t_loc"><span class="grow">Live location<span class="sec f13" style="display:block" id="t_locsub">Asking for permission…</span></span><button type="button" class="mini-btn" id="t_locbtn" hidden>Turn On</button></div>
         ${t.started ? `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(tm(t.started))}</span></div>` : '<button class="cell center blue b" id="t_start">Start Trip</button>'}
         <label class="fr"><span>Wait / layover</span><input id="t_wait" type="number" inputmode="numeric" min="0" placeholder="0" style="flex:0 0 60px"><span class="pre" style="margin-left:4px">min</span></label>
         <label class="fr"><span>I paid for the client<small class="sec f13" style="display:block">Food etc. · added to your pay</small></span><span class="pre">$</span><input id="t_paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" style="flex:0 1 90px"></label>
         <label class="fr"><input id="t_rep" class="left" placeholder="Note for the office (optional)"></label></div>
       <button class="big-btn" id="t_fin">Finish Trip</button>`);
+    shareLocation(token);
     const keep = () => ['t_wait', 't_paid', 't_rep'].map(id => $('#' + id).value);
     if ($('#t_start')) $('#t_start').onclick = async () => { const v = keep(); try { await api.tripStart(token); toast('Trip started'); renderTrip(token); setTimeout(() => ['t_wait', 't_paid', 't_rep'].forEach((id, i) => { if ($('#' + id)) $('#' + id).value = v[i]; }), 700); } catch (e) { fail(e); } };
     $('#t_fin').onclick = () => actionSheet('Finish this trip? The office gets your trip log and this link closes.', [{label: 'Finish Trip', run: async () => {
       const x = {wait: Math.max(0, Math.round(num($('#t_wait').value))) || null, tolls: null, paid: Math.max(0, r2(num($('#t_paid').value))) || null};
       const note = $('#t_rep').value.trim();
       const report = [x.wait ? `Wait / layover: ${x.wait} min` : '', x.paid ? `Driver paid for the client: ${money(x.paid)}` : '', note].filter(Boolean).join('\n');
-      try { await api.tripFinish(token, report, x); sessionStorage.removeItem(okKey); closed('Trip finished', 'Thank you. The office has your trip log. This link is now closed.'); } catch (e) { fail(e); }
+      try { await api.tripFinish(token, report, x); stopLocation(); sessionStorage.removeItem(okKey); closed('Trip finished', 'Thank you. The office has your trip log. This link is now closed.'); } catch (e) { fail(e); }
     }}]);
   }).catch(e => closed('Something went wrong', esc(e.message || String(e))));
 }
+
+/* driver's live location: asked for when the link opens, sent while the page is open (every 15 s, or sooner after a move) */
+const LOC = {id: null, token: null, sent: null, at: 0, state: 'asking', err: '', lock: null};
+function locShow() {
+  const sub = $('#t_locsub'), btn = $('#t_locbtn'); if (!sub) return;
+  const txt = {asking: 'Asking for permission…', on: 'On · the office can see where you are' + (LOC.at ? ' · sent ' + agoText(LOC.at) : ''), denied: 'Off · tap Turn On, or allow location for this site in your phone settings', none: 'Not available on this phone', fail: 'On, but not reaching the office yet' + (LOC.err ? ' (' + LOC.err + ')' : '')}[LOC.state];
+  sub.textContent = txt; sub.className = 'f13 ' + (LOC.state === 'on' ? 'loc-on' : LOC.state === 'asking' ? 'sec' : 'loc-off'); sub.style.display = 'block';
+  btn.hidden = !(LOC.state === 'denied');
+  btn.onclick = () => { stopLocation(); shareLocation(LOC.token || btn.dataset.t, true); };
+}
+function shareLocation(token, again) {
+  if (LOC.id != null && LOC.token === token && !again) return locShow();
+  LOC.token = token;
+  if (!navigator.geolocation) { LOC.state = 'none'; return locShow(); }
+  LOC.state = 'asking'; locShow();
+  const send = async p => {
+    const c = {lat: Math.round(p.coords.latitude * 1e6) / 1e6, lng: Math.round(p.coords.longitude * 1e6) / 1e6, acc: Math.round(p.coords.accuracy || 0)};
+    const moved = LOC.sent ? Math.hypot((c.lat - LOC.sent.lat) * 111000, (c.lng - LOC.sent.lng) * 85000) : Infinity;
+    if (LOC.state === 'on' && Date.now() - LOC.at < 15000 && moved < 80) return;
+    try { await api.tripLocation(token, c); LOC.sent = c; LOC.at = Date.now(); LOC.state = 'on'; LOC.err = ''; }
+    catch (e) { LOC.state = 'fail'; LOC.err = /driver_location|function/i.test(e.message || '') ? 'office update needed' : 'no signal'; }
+    locShow();
+  };
+  LOC.id = navigator.geolocation.watchPosition(send, e => { LOC.state = e.code === 1 ? 'denied' : LOC.state === 'on' ? 'on' : 'fail'; if (e.code !== 1) LOC.err = 'no GPS fix yet'; locShow(); }, {enableHighAccuracy: true, maximumAge: 10000, timeout: 30000});
+  /* keep the screen awake while the trip page is open, so the location keeps going */
+  if (navigator.wakeLock && !LOC.lock) navigator.wakeLock.request('screen').then(l => { LOC.lock = l; l.addEventListener('release', () => { LOC.lock = null; }); }).catch(() => {});
+  if (!LOC.tick) LOC.tick = setInterval(locShow, 20000);
+}
+function stopLocation() { if (LOC.id != null && navigator.geolocation) navigator.geolocation.clearWatch(LOC.id); LOC.id = null; LOC.state = 'asking'; if (LOC.lock) LOC.lock.release().catch(() => {}); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && LOC.token && LOC.id != null && navigator.wakeLock && !LOC.lock) navigator.wakeLock.request('screen').then(l => { LOC.lock = l; }).catch(() => {}); });
 
 function renderSetPassword(err) {
   $('#root').innerHTML = `<div class="login">
