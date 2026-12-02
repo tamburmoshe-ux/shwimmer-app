@@ -931,10 +931,10 @@ function fillLive() {
 let liveT = null, liveOpen = null;
 function startLivePoll() {
   if (liveT) return;
-  liveT = setInterval(pollLive, 15000);
+  liveT = setInterval(pollLive, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLive(); });
 }
-/* background refresh, on every screen: driver links every 15 s, everything else every minute.
+/* background refresh, on every screen: driver links every 5 s, everything else every 30 s.
    It never redraws under an open form or sheet, so nothing you are typing is lost. */
 let liveSig = '', pollN = 0;
 const busy = () => !!($('#sheet') || $('.sheet-bg') || $('#picker') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)));
@@ -942,7 +942,7 @@ async function pollLive() {
   if (document.hidden || !S.me || !can('rides')) return;
   try {
     pollN++;
-    if (pollN % 4 === 0 && !busy()) { await loadAll(); S.loadedAt = Date.now(); render(true); return; }   /* new rides, payments, finished trips */
+    if (pollN % 6 === 0 && !busy()) { await loadAll(); S.loadedAt = Date.now(); render(true); return; }   /* new rides, payments, finished trips */
     const rows = await api.liveRides(); mergeRides(rows);
     const open = new Set(rows.map(r => r.ride_no));
     if (S.rides.some(r => r.driver_token && !open.has(r.ride_no))) S.rides = await api.list('rides');   /* a trip finished: reload to get its log */
@@ -973,7 +973,7 @@ function liveView(no) {
       <div class="grp tp">${[[ 'Ride', esc((r.ride_code || code(r.ride_no)) + ' · ' + riderName(r.rider_id))], ['Started', r.driver_started_at ? esc(tm(r.driver_started_at)) : 'Not yet'], ['Wait / layover', num((r.driver_status || {}).wait) > 0 ? Math.round(num(r.driver_status.wait)) + ' min' : '0 min'], ['Driver paid for client', money(num((r.driver_status || {}).paid))]].map(([k, v]) => `<div class="cell"><span class="grow">${k}</span><span class="sec">${v}</span></div>`).join('')}</div>
       ${has ? `<a class="big-btn nav-btn tp-nav" href="https://www.google.com/maps/search/?api=1&query=${enc(lat + ',' + lng)}" target="_blank" rel="noopener">${I.pin}Open in Google Maps</a>` : ''}
       <button class="big-btn light" id="lv_ride" style="margin-top:0">Open Ride</button>
-      <p class="ft">Updates every 15 seconds while this screen is open.</p>`;
+      <p class="ft">Updates every 5 seconds while this screen is open.</p>`;
     lastMap = map;
     box.querySelector('#lv_ride').onclick = () => { L.close(); afterNav(() => rideView(r)); };
   };
@@ -1836,7 +1836,7 @@ function renderTrip(token) {
   }).catch(e => closed('Something went wrong', esc(e.message || String(e))));
 }
 
-/* driver's live location: asked for when the link opens, sent while the page is open (every 15 s, or sooner after a move) */
+/* driver's live location: asked for when the link opens, sent while the page is open (every 10 s, or sooner after a move) */
 const LOC = {id: null, token: null, sent: null, at: 0, state: 'asking', err: '', lock: null};
 function locShow() {
   const sub = $('#t_locsub'), btn = $('#t_locbtn'); if (!sub) return;
@@ -1853,7 +1853,7 @@ function shareLocation(token, again) {
   const send = async p => {
     const c = {lat: Math.round(p.coords.latitude * 1e6) / 1e6, lng: Math.round(p.coords.longitude * 1e6) / 1e6, acc: Math.round(p.coords.accuracy || 0)};
     const moved = LOC.sent ? Math.hypot((c.lat - LOC.sent.lat) * 111000, (c.lng - LOC.sent.lng) * 85000) : Infinity;
-    if (LOC.state === 'on' && Date.now() - LOC.at < 15000 && moved < 80) return;
+    if (LOC.state === 'on' && Date.now() - LOC.at < 10000 && moved < 80) return;
     try { await api.tripLocation(token, c); LOC.sent = c; LOC.at = Date.now(); LOC.state = 'on'; LOC.err = ''; }
     catch (e) { LOC.state = 'fail'; LOC.err = /driver_location|function/i.test(e.message || '') ? 'office update needed' : 'no signal'; }
     locShow();
