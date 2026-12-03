@@ -27,7 +27,7 @@ const tapHandle = await (await p.$$('#f_route .grip'))[1]; await tapHandle.click
 check('a plain tap on the handle changes nothing', JSON.stringify(await order()) === JSON.stringify(['A Pickup St', 'S1 First Stop', 'S2 Second Stop', 'B Dropoff Ave']), (await order()).join(' > '));
 // saved in that order
 await p.fill('#f_price', '100'); await p.dispatchEvent('#f_price', 'input');
-await drag(2, 1); await p.click('#sv'); await p.waitForTimeout(500);
+await drag(2, 1); await p.click('#f_drv'); await p.waitForTimeout(300); await p.click('#picker .av-row[data-id=""]'); await p.waitForTimeout(200); await p.click('#sv'); await p.waitForTimeout(500);
 const review = await p.evaluate(() => [...document.querySelectorAll('.sheet-bg')].pop().innerText);
 check('review shows the new order', review.indexOf('S2 Second Stop') < review.indexOf('S1 First Stop') && review.indexOf('S2 Second Stop') > -1, 'S2 before S1');
 await p.click('[data-ok]'); await p.waitForTimeout(700);

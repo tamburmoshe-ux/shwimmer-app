@@ -1150,8 +1150,8 @@ function picker(title, list, selId, o, done) {
         <label class="fr"><span>Name</span><input id="pk_nm" autocomplete="off" placeholder="Full name" value="${esc(isPhone ? '' : q)}" class="left"></label>
         <label class="fr"><span>Phone</span><input id="pk_ph" type="tel" autocomplete="off" placeholder="Optional" value="${esc(isPhone ? q : '')}" class="left"></label>
         <button type="button" class="cell center blue b" data-save="1">Add ${o.noun === 'client' ? 'Client' : 'Driver'}</button></div>` : '';
-    body.innerHTML = `${o.me && !ql ? `<div class="grp" style="margin-top:12px"><button class="cell av-row" data-id=""><span class="av me">${I.drivers(1)}</span><span class="grow"><span style="display:block">Me</span><span class="sec f15">I drove this ride</span></span>${selId == null ? check : ''}</button></div>` : ''}
-      ${o.onAdd ? (adding ? addForm : `<div class="grp" style="margin-top:12px"><button class="cell" data-add="1"><span class="av me">${I.plus}</span><span class="grow">${q && !items.length ? `No match. Add “${esc(q)}”` : `New ${o.noun}`}<span class="sec f15" style="display:block">${q && !items.length ? 'as a new ' + o.noun : 'Create one here'}</span></span></button></div>`) : ''}
+    body.innerHTML = `${o.me && !ql ? `<div class="grp" style="margin-top:12px"><button class="cell av-row" data-id=""><span class="av me">${I.drivers(1)}</span><span class="grow"><span style="display:block">Me</span><span class="sec f15">I drove this ride</span></span>${selId === null ? check : ''}</button></div>` : ''}
+      ${o.onAdd && (adding || !q || !items.length) ? (adding ? addForm : `<div class="grp" style="margin-top:12px"><button class="cell" data-add="1"><span class="av me">${I.plus}</span><span class="grow">${q && !items.length ? `No match. Add “${esc(q)}”` : `New ${o.noun}`}<span class="sec f15" style="display:block">${q && !items.length ? 'as a new ' + o.noun : 'Create one here'}</span></span></button></div>`) : ''}
       ${items.length ? `<div class="hd">${ql ? (items.length === 1 ? '1 match' : items.length + ' matches') : (o.me ? 'Drivers' : 'Clients')}</div><div class="grp">${items.map(({p, why, addr}) => `<button class="cell av-row" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span><span class="grow"><span style="display:block">${why === 'name' ? mark(p.name, ql) : esc(p.name)}</span><span class="sec f15">${why === 'addr' ? `${I.pin}${mark(addr.text, ql)} <em class="tagx">${esc(addr.tag)}</em>` : why === 'phone' ? '<mark>' + esc(p.phone) + '</mark>' : esc(p.phone || 'No phone')}</span></span>${p.id === selId ? check : ''}</button>`).join('')}</div>`
         : (q ? (adding ? '' : `<p class="ft" style="padding-top:12px">No ${o.noun} matches “${esc(q)}”.</p>`) : `<div class="empty"><b>No ${o.noun}s yet</b>Tap New ${o.noun} to add one.</div>`)}`;
     if (adding) { const nm = body.querySelector('#pk_nm'); (nm.value ? body.querySelector('#pk_ph') : nm).focus(); }
@@ -1196,7 +1196,7 @@ function rideSummary(r) {
     <div class="hd">Money</div><div class="grp">
       ${row('<b>Price</b>', `<b class="money">${money(x.price)}</b>`, '')}
       ${x.tolls ? row('Tolls', `${money(x.tolls)} · paid by ${r.tolls_paid_by === 'driver' && r.driver_id ? 'driver' : 'company'}`) : ''}
-      ${r.driver_id ? row(`Driver share (${esc(r2(pctOf(r)))}%)`, money(x.share)) + (x.exp ? row('Driver paid for the client', money(x.exp)) : '') + row('Driver gets', `<b class="money">${money(x.driverGets)}</b>`, '') : ''}
+      ${r.driver_id ? (x.exp ? row('Driver paid for the client', money(x.exp)) : '') + row(`Driver gets${x.exp ? '' : ` (${esc(r2(pctOf(r)))}%)`}`, `<b class="money">${money(x.driverGets)}</b>`, '') : ''}
       ${row('<b>You keep</b>', `<b class="money ${x.kept < 0 ? 'red' : 'green'}">${money(x.kept)}</b>`, '')}</div>
     <div class="hd">Driver</div><div class="grp">${row('Driven by', esc(driverName(r.driver_id)))}${r.driver_instructions ? `<div class="cell"><span class="grow"><span class="sec f13" style="display:block">Note for the driver</span><span style="white-space:pre-wrap">${esc(r.driver_instructions)}</span></span></div>` : ''}</div>
     ${r.notes ? `<div class="hd">Notes</div><div class="grp"><div class="cell"><span class="grow" style="white-space:pre-wrap">${esc(r.notes)}</span></div></div>` : ''}`;
@@ -1265,7 +1265,7 @@ function rideForm(r, pre) {
   const isNew = !r;
   const blank = {ride_at: new Date().toISOString(), price: '', driver_share: '', tolls: '', tolls_paid_by: 'company', driver_expenses: '', rider_paid: false, driver_settled: false, driver_id: null, rider_id: null, stops: [], pickup: '', dropoff: ''};
   const src = r || (pre ? {...blank, rider_id: pre.rider_id, driver_id: pre.driver_id, pickup: pre.pickup, dropoff: pre.dropoff, stops: stopsOf(pre), price: pre.price, tolls: pre.tolls, tolls_paid_by: pre.tolls_paid_by || 'company', driver_share: pre.driver_share, driver_percent: pre.driver_percent, miles: pre.miles, minutes: pre.minutes, driver_instructions: pre.driver_instructions} : blank);
-  const st = {rider: src.rider_id || null, driver: src.driver_id || null, stops: stopsOf(src), pct: src.driver_id ? pctOf(src) : num(S.settings.driver_percent), sug: null};
+  const st = {rider: src.rider_id || null, driver: src.driver_id || (r || pre ? null : undefined), stops: stopsOf(src), pct: src.driver_id ? pctOf(src) : num(S.settings.driver_percent), sug: null};
   /* lock: 'pct' = the % decides the share (default); 'share' = a typed $ share stays and the % follows */
   let priceTouched = !isNew || !!pre, lock = !isNew ? 'share' : 'pct', distTouched = src.miles != null;
   const mins0 = src.minutes != null ? Math.round(num(src.minutes)) : null;
@@ -1284,7 +1284,7 @@ function rideForm(r, pre) {
       <button type="button" class="cell fold" id="f_paytog" aria-expanded="false"><span class="grow">Driver gets</span><span class="sec" id="f_paysum"></span><span class="fchev">${chev}</span></button>
       <div id="f_drvbox" hidden>
         <label class="fr"><span>Percent of the price</span><input id="f_pct" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(r2(st.pct))}" class="rv"><span class="unit">%</span></label>
-        <label class="fr"><span>Driver share</span><span class="unit pre">$</span><input id="f_share" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.driver_share)}" class="rv"></label>
+        <input id="f_share" type="hidden" value="${esc(src.driver_share)}">
         <label class="fr"><span>Paid for client<small class="sec f13" style="display:block">Added to the price, all to the driver</small></span><span class="unit pre">$</span><input id="f_exp" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(num(src.driver_expenses) || '')}" class="rv"></label>
         <div class="cell"><span class="grow">Driver gets in total</span><span class="money b" id="f_dgets"></span></div></div>
       <div class="cell"><span class="grow">You keep</span><span class="money green b" id="f_keep"></span></div></div>
@@ -1421,7 +1421,7 @@ function rideForm(r, pre) {
   g('f_exp').oninput = () => { const e = num(g('f_exp').value), d = r2(e - exp0); exp0 = e; if (d && g('f_price').value !== '') g('f_price').value = r2(num(g('f_price').value) + d); update(); };
   /* the driver's own pay rule fills in the share; it stays editable on the ride */
   const applyPay = () => { const d = S.drivers.find(x => x.id === st.driver), rule = driverPay(d, S.settings);
-    if (rule.type === 'none') { g('f_share').value = ''; g('f_pct').value = ''; lock = 'share'; if (g('f_drvbox').hidden && g('f_paytog')) setTimeout(() => { if (g('f_drvbox').hidden) g('f_paytog').click(); g('f_share').focus(); }, 50); }
+    if (rule.type === 'none') { g('f_share').value = ''; g('f_pct').value = ''; lock = 'share'; if (g('f_drvbox').hidden && g('f_paytog')) setTimeout(() => { if (g('f_drvbox').hidden) g('f_paytog').click(); g('f_pct').focus(); }, 50); }
     else if (rule.type === 'amount') { g('f_share').value = rule.value; lock = 'share'; } else { g('f_pct').value = r2(rule.value); lock = 'pct'; } };
   g('f_pct').oninput = () => { lock = 'pct'; update(); };
   g('f_share').oninput = () => { lock = 'share'; update(); };
@@ -1429,7 +1429,7 @@ function rideForm(r, pre) {
   /* ---- people and time ---- */
   const person = (p, sub) => `<span class="av">${esc(initials(p.name))}</span><span class="grow">${esc(p.name)}</span><span class="sec f15">${esc(sub)}</span>${chev}`;
   const drawRider = () => { const p = S.riders.find(x => x.id === st.rider); g('f_rider').innerHTML = p ? person(p, 'Client') : `<span class="sbox">${I.search}<span class="grow">Search client: name, phone, address</span></span>`; };
-  const drawDriver = () => { const p = S.drivers.find(x => x.id === st.driver); g('f_drv').innerHTML = p ? person(p, 'Driver') : `<span class="av me">${I.drivers()}</span><span class="grow">Me</span><span class="sec f15">I drove it</span>${chev}`; };
+  const drawDriver = () => { const p = S.drivers.find(x => x.id === st.driver); g('f_drv').innerHTML = p ? person(p, 'Driver') : st.driver === undefined ? `<span class="sbox">${I.search}<span class="grow">Search driver: name, phone</span></span>` : `<span class="av me">${I.drivers()}</span><span class="grow">Me</span><span class="sec f15">I drove it</span>${chev}`; };
   /* new ride: default the pickup to the last address this client used */
   const lastPickup = () => { const x = S.rides.find(y => y.rider_id === st.rider && y.pickup); return x ? x.pickup : ''; };
   g('f_rider').onclick = () => picker('Client', S.riders.filter(d => d.active !== false || d.id === st.rider), st.rider, {noun: 'client', places: true, onAdd: async (name, phone) => { const nr = await api.save('riders', {name, phone: phone || ''}); S.riders.push(nr); return nr.id; }}, id => {
@@ -1448,6 +1448,7 @@ function rideForm(r, pre) {
   /* ---- Review, then Save ---- */
   g('sv').onclick = () => {
     const drv = st.driver || null, x = read();
+    if (st.driver === undefined) { toast('Choose the driver'); return g('f_drv').click(); }
     if (g('f_price').value.trim() === '') return toast('Enter the price');
     if (x.price < 0) return toast('Price can\'t be negative');
     if ([x.tolls, x.driver_share, x.driver_expenses].some(v => v < 0)) return toast('Amounts can\'t be negative');

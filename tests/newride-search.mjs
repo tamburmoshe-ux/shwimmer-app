@@ -17,12 +17,22 @@ const hds = await p.$$eval('#sheet .hd', e => e.map(x => x.textContent));
 check('section titles: Route, Price, Note', hds.join(',') === 'Route,Price,Note', hds.join(','));
 check('Driver gets sits inside the Price card', !!(await p.$('.grp:has(#f_price) #f_paytog')), 'in Price');
 check('empty client row looks like a search box', /Search client/.test(await p.textContent('#f_rider')), (await p.textContent('#f_rider')).trim());
+check('driver starts empty (not Me), looks like a search box', /Search driver/.test(await p.textContent('#f_drv')) && !/\bMe\b/.test(await p.textContent('#f_drv')), (await p.textContent('#f_drv')).trim());
+check('no Driver share line on the form', !/Driver share/.test(await p.textContent('#sheet')), 'gone');
+await p.click('#sv'); await p.waitForTimeout(300);
+check('Review with no driver chosen opens the driver search instead', !(await p.$('[data-ok]')) && /Driver/.test(await p.textContent('#picker .sh b')), 'asks');
+check('driver search: nothing chosen yet, so Me is not ticked', !(await p.$('#picker .av-row[data-id=""] svg[style]')), 'no tick');
+await p.click('#picker [data-x]'); await p.waitForTimeout(200);
 
 /* client search */
 await p.click('#f_rider'); await p.waitForTimeout(300);
 check('search page opens with the cursor in the search box', await p.evaluate(() => document.activeElement && document.activeElement.id === 'pk_q'), 'focused');
 await p.fill('#pk_q', 'gold'); await p.waitForTimeout(100);
 check('by name: "gold" finds Sarah Goldberg', (await names()).join() === 'Sarah Goldberg', (await names()).join());
+check('a match: no New client option', !(await p.$('#pk_b [data-add]')), 'hidden');
+await p.fill('#pk_q', ''); await p.waitForTimeout(100);
+check('nothing typed: New client is offered', !!(await p.$('#pk_b [data-add]')), 'shown');
+await p.fill('#pk_q', 'gold'); await p.waitForTimeout(100);
 await p.fill('#pk_q', '5550134'); await p.waitForTimeout(100);
 check('by phone digits: 5550134 finds Brian Murphy', (await names()).join() === 'Brian Murphy', (await names()).join() + ' · ' + await p.textContent('#pk_b .av-row .sec'));
 await p.fill('#pk_q', 'maple'); await p.waitForTimeout(100);

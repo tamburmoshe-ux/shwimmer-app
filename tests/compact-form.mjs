@@ -17,7 +17,7 @@ check('client and driver in one card, role on the right', /Brian Murphy\s*Client
 check('driver pay folded, summary shows % and amount', await p.isHidden('#f_drvbox') && /75% · \$\d+/.test(await p.textContent('#f_paysum')), await p.textContent('#f_paysum'));
 await p.screenshot({path: `/tmp/t/v2/r10-${scheme}-1form.png`});
 await p.click('#f_paytog'); await p.waitForTimeout(250);
-check('tapping Driver pay opens the pay fields', await p.isVisible('#f_pct') && await p.isVisible('#f_share') && await p.isVisible('#f_exp'), 'visible');
+check('tapping Driver pay opens the pay fields', await p.isVisible('#f_pct') && await p.isVisible('#f_exp'), 'visible');
 await p.fill('#f_pct', '80'); await p.dispatchEvent('#f_pct', 'input'); await p.waitForTimeout(100);
 check('summary follows the % you type', /^80% · /.test(await p.textContent('#f_paysum')), await p.textContent('#f_paysum'));
 await p.click('#f_paytog'); await p.waitForTimeout(250);

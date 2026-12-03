@@ -50,7 +50,7 @@ await pickDriver('Marcus Reed');
 check('Marcus (fixed $55): share = $55 whatever the price', (await p.inputValue('#f_share')) === '55', '$' + await p.inputValue('#f_share'));
 await p.fill('#f_price', '300'); await p.dispatchEvent('#f_price', 'input'); await p.waitForTimeout(100);
 check('fixed amount stays when the price changes', (await p.inputValue('#f_share')) === '55', '$' + await p.inputValue('#f_share'));
-await openPay(); await p.fill('#f_share', '70'); await p.dispatchEvent('#f_share', 'input'); await p.waitForTimeout(100);
+await openPay(); await p.$eval('#f_share', (e, v) => e.value = v, '70'); await p.dispatchEvent('#f_share', 'input'); await p.waitForTimeout(100);
 check('still editable on the ride', (await p.inputValue('#f_share')) === '70' && /Driver gets/.test(await p.textContent('#sheet')), '$' + await p.inputValue('#f_share'));
 await shot('3ride');
 await closeAll();
@@ -71,8 +71,8 @@ check('None saved and shown on the contact', /None/.test(await p.textContent('#p
 await closeAll(); await p.click('.tabs [data-k=rides]'); await p.click('#fab'); await p.waitForTimeout(400);
 await p.fill('#f_price', '200'); await p.dispatchEvent('#f_price', 'input');
 await pickDriver('Ahmed Khan'); await p.waitForTimeout(200);
-check('driver with None: pay left empty, pay fields open to type it', (await p.inputValue('#f_share')) === '' && await p.isVisible('#f_share') && /Not set/.test(await p.textContent('#f_paysum')), `share "${await p.inputValue('#f_share')}", ${await p.textContent('#f_paysum')}`);
-await p.fill('#f_share', '90'); await p.dispatchEvent('#f_share', 'input'); await p.waitForTimeout(100);
+check('driver with None: pay left empty, pay fields open to type it', (await p.inputValue('#f_share')) === '' && await p.isVisible('#f_pct') && /Not set/.test(await p.textContent('#f_paysum')), `share "${await p.inputValue('#f_share')}", ${await p.textContent('#f_paysum')}`);
+await p.$eval('#f_share', (e, v) => e.value = v, '90'); await p.dispatchEvent('#f_share', 'input'); await p.waitForTimeout(100);
 check('typing the pay works', /\$90/.test(await p.textContent('#f_paysum')) && (await p.textContent('#f_keep')) === '$110', (await p.textContent('#f_paysum')) + ' / keep ' + await p.textContent('#f_keep'));
 await closeAll();
 

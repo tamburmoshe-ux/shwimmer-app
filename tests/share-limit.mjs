@@ -14,7 +14,7 @@ await p.click('#f_rider'); await p.waitForTimeout(300); await p.click('#picker .
 await p.fill('#f_from', '55 Water St, Manhattan, NY'); await p.fill('#f_to', 'Lakewood, NJ');
 await p.fill('#f_price', '100'); await p.dispatchEvent('#f_price', 'input');
 await p.click('#f_drv'); await p.waitForTimeout(300); await p.click('#picker [data-id]:not([data-id=""])'); await p.waitForTimeout(300);
-await openPay(); await p.fill('#f_share', '100.01'); await p.dispatchEvent('#f_share', 'input');
+await openPay(); await p.$eval('#f_share', (e, v) => e.value = v, '100.01'); await p.dispatchEvent('#f_share', 'input');
 const note = await p.textContent('#f_keepsub');
 check('form warns when share > price', /can't be more than the ride price/.test(note), note);
 await p.click('#sv'); await p.waitForTimeout(250);
@@ -24,7 +24,7 @@ check('Review/Save is refused', /can't be more than the ride price/.test(toast) 
 await openPay(); await p.fill('#f_pct', '120'); await p.dispatchEvent('#f_pct', 'input'); await p.click('#sv'); await p.waitForTimeout(250);
 check('120% (share above price) refused', !(await p.$('[data-ok]')), await p.inputValue('#f_share'));
 // share exactly equal to price is allowed
-await openPay(); await p.fill('#f_share', '100'); await p.dispatchEvent('#f_share', 'input'); await p.click('#sv'); await p.waitForTimeout(400);
+await openPay(); await p.$eval('#f_share', (e, v) => e.value = v, '100'); await p.dispatchEvent('#f_share', 'input'); await p.click('#sv'); await p.waitForTimeout(400);
 check('share equal to price reaches review', !!(await p.$('[data-ok]')), await p.inputValue('#f_share'));
 
 // 2. Data layer (demo) refuses it too, like the database constraint
