@@ -22,6 +22,12 @@ check('client box is a search field right in the form', !!(await p.$('#sheet #f_
 /* client search, in place */
 await p.click('#f_rq'); await p.waitForTimeout(200);
 check('tapping it shows suggestions under the box, no new page', await p.isVisible('#f_rider .pres') && !(await p.$('#picker')) && (await names()).length > 0, (await names()).join(', '));
+await p.click('#sheet .hd >> nth=0'); await p.waitForTimeout(150);
+check('nothing typed, tap outside: suggestions close', await p.isHidden('#f_rider .pres'), 'closed');
+await p.click('#f_rq'); await p.waitForTimeout(150); await p.click('#f_price'); await p.waitForTimeout(150);
+check('second time too: tap outside closes them', await p.isHidden('#f_rider .pres'), 'closed');
+await p.fill('#f_rq', 'x'); await p.click('#f_price'); await p.waitForTimeout(150);
+check('typed but nothing picked: tap outside closes them', await p.isHidden('#f_rider .pres'), 'closed');
 await p.fill('#f_rq', 'gold'); await p.waitForTimeout(100);
 check('by name: "gold" finds Sarah Goldberg', (await names()).join() === 'Sarah Goldberg', (await names()).join());
 await p.fill('#f_rq', '5550134'); await p.waitForTimeout(100);

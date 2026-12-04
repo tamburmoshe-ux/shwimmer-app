@@ -1184,7 +1184,7 @@ function peopleSearch(el, o) {
       ${q && !items.length ? `<div class="cell sec f15">No ${o.noun} matches “${esc(q)}”</div>` : ''}
       <button type="button" class="cell" data-add="1"><span class="av me">${I.plus}</span><span class="grow">${q && !items.length ? `Add “${esc(q)}”` : `New ${o.noun}`}<span class="sec f15" style="display:block">${q && !items.length ? 'as a new ' + o.noun : 'Create one here'}</span></span></button>`;
   };
-  const open = () => { res.hidden = false; draw(); };
+  const open = () => { res.hidden = false; draw(); document.removeEventListener('pointerdown', away, true); document.addEventListener('pointerdown', away, true); };
   inp.addEventListener('focus', open);
   inp.oninput = () => { adding = false; open(); };
   inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const f = res.querySelector('[data-id]'); if (f && !res.hidden) f.click(); } else if (e.key === 'Escape') close(); };
@@ -1201,7 +1201,6 @@ function peopleSearch(el, o) {
   const away = e => { if (!el.contains(e.target)) close(); };
   const done = () => document.removeEventListener('pointerdown', away, true);
   const close = () => { done(); res.hidden = true; adding = false; if (o.onClose) o.onClose(); };
-  document.addEventListener('pointerdown', away, true);
   const sx = el.querySelector('.sx'); if (sx) sx.onclick = e => { e.preventDefault(); close(); };
   return {focus: () => { inp.focus(); open(); }};
 }
