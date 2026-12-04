@@ -50,7 +50,7 @@ const link = await p.evaluate(() => (document.querySelector('.linktxt') || {}).t
 const tok = new URL(link).searchParams.get('trip');
 const d = await ctx.newPage(); d.on('pageerror', e => errs.push('driver: ' + e.message));
 await d.goto('file:///tmp/demo.html?trip=' + tok); await d.waitForTimeout(600); await d.click('#t_yes'); await d.waitForTimeout(600); await shot(d, '4driver');
-const dacts = await d.$$eval('.tp-acts a', a => a.map(x => x.getAttribute('aria-label') + '=' + x.getAttribute('href').split(':')[0]));
+const dacts = await d.$$eval('.tp-contact a', a => a.map(x => x.textContent.trim() + '=' + x.getAttribute('href').split(':')[0]));
 check('driver page: Call, WhatsApp, Text for the client', JSON.stringify(dacts) === JSON.stringify(['Call=tel', 'WhatsApp=https', 'Text=sms']), dacts.join(', '));
 check('driver page shows the client name', (await d.textContent('.grp.tp .av-row .b')).length > 1, await d.textContent('.grp.tp .av-row .b'));
 check('driver page has no tolls', !(await d.$('#t_tolls')) && !/toll/i.test(await d.textContent('#root')), 'no toll text');

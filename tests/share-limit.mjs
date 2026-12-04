@@ -10,11 +10,11 @@ await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fil
 
 // 1. Form blocks a share above the price
 await p.click('.tabs [data-k=rides]'); await p.click('#fab'); await p.waitForTimeout(400);
-await p.click('#f_rider'); await p.waitForTimeout(300); await p.click('#picker .cell:has-text("Sarah Goldberg")'); await p.waitForTimeout(300);
+await p.click('#f_rider'); await p.waitForTimeout(300); await p.click('.pres .cell:has-text("Sarah Goldberg")'); await p.waitForTimeout(300);
 await p.fill('#f_from', '55 Water St, Manhattan, NY'); await p.fill('#f_to', 'Lakewood, NJ');
 await p.fill('#f_price', '100'); await p.dispatchEvent('#f_price', 'input');
-await p.click('#f_drv'); await p.waitForTimeout(300); await p.click('#picker [data-id]:not([data-id=""])'); await p.waitForTimeout(300);
-await openPay(); await p.$eval('#f_share', (e, v) => e.value = v, '100.01'); await p.dispatchEvent('#f_share', 'input');
+await p.click('#f_drv'); await p.waitForTimeout(300); await p.click('.pres [data-id]:not([data-id=""])'); await p.waitForTimeout(300);
+await openPay(); await p.fill('#f_share', '100.01'); await p.dispatchEvent('#f_share', 'input');
 const note = await p.textContent('#f_keepsub');
 check('form warns when share > price', /can't be more than the ride price/.test(note), note);
 await p.click('#sv'); await p.waitForTimeout(250);
@@ -24,7 +24,7 @@ check('Review/Save is refused', /can't be more than the ride price/.test(toast) 
 await openPay(); await p.fill('#f_pct', '120'); await p.dispatchEvent('#f_pct', 'input'); await p.click('#sv'); await p.waitForTimeout(250);
 check('120% (share above price) refused', !(await p.$('[data-ok]')), await p.inputValue('#f_share'));
 // share exactly equal to price is allowed
-await openPay(); await p.$eval('#f_share', (e, v) => e.value = v, '100'); await p.dispatchEvent('#f_share', 'input'); await p.click('#sv'); await p.waitForTimeout(400);
+await openPay(); await p.fill('#f_share', '100'); await p.dispatchEvent('#f_share', 'input'); await p.click('#sv'); await p.waitForTimeout(400);
 check('share equal to price reaches review', !!(await p.$('[data-ok]')), await p.inputValue('#f_share'));
 
 // 2. Data layer (demo) refuses it too, like the database constraint
@@ -32,7 +32,7 @@ const apiErr = await p.evaluate(async () => { const y = window.__yls; try { cons
 check('demo save of share > price rejected', /can't be more than the ride price/.test(apiErr), apiErr);
 
 // 3. Invoice All Rides includes paid rides
-await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(600);
+await p.goto('file:///tmp/demo.html'); await p.waitForTimeout(300); if (await p.$('#le')) { await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); } await p.waitForTimeout(600);
 const cl = await p.evaluate(() => { const y = window.__yls; const by = {}; y.S.rides.forEach(r => { if (!r.rider_id) return; const b = by[r.rider_id] ||= {paid: 0, all: 0, sum: 0, open: 0}; b.all++; if (!r.invoice_id) b.open++; b.sum += +r.price || 0; if (r.rider_paid) b.paid++; });
   const id = Object.keys(by).find(k => by[k].paid > 0 && by[k].paid < by[k].all); const c = y.S.riders.find(x => x.id === id); return {name: c.name, ...by[id]}; });
 await p.click('.tabs [data-k=riders]'); await p.waitForTimeout(300); await p.click(`.cell:has-text("${cl.name}")`); await p.waitForTimeout(500);

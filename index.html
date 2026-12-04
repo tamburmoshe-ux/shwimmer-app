@@ -351,6 +351,19 @@ main{padding-bottom:24px}
 #pk_b .sec svg{width:13px;height:13px;vertical-align:-1px;margin-right:3px}
 #pk_b .tagx{font-style:normal;font-size:12px;background:var(--fill);border-radius:5px;padding:1px 5px;margin-left:4px}
 #pk_q:focus,#pk_q:focus-visible{outline:none}
+.office-pill{display:inline-block;margin-left:8px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--fill);color:var(--label);vertical-align:1px}
+.money-q{padding:18px 0 30px}.money-q h2{font-size:22px;line-height:1.25;margin:4px 20px 8px}.money-q>p{margin:0 20px 16px}
+.money-q [data-m].on{background:var(--fill)}.money-q #m_res{margin-top:14px}.money-q .big-btn{margin-top:16px}
+.lbl{color:var(--label)}
+.grp.ppl .sbox-row{display:flex;align-items:center;gap:10px;min-height:52px;cursor:text}.grp.ppl .sbox{flex:1}.grp.ppl .sbox input{flex:1;border:0;background:none;outline:none;font-size:16px;color:var(--label);min-width:0;height:36px}
+.grp.ppl .sx{border:0;background:none;color:var(--label);font-size:16px;padding:0 2px}
+.pres{border-top:.5px solid var(--sep);max-height:52vh;overflow-y:auto}.pres .cell{width:100%}
+.pres mark{background:none;color:var(--label);font-weight:700}
+.pres .sec svg{width:13px;height:13px;vertical-align:-1px;margin-right:3px}
+.pres .tagx{font-style:normal;font-size:12px;background:var(--fill);border-radius:5px;padding:1px 5px;margin-left:4px}
+.tp-contact{display:flex;gap:8px;padding:2px 16px 12px}.tp-contact a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:10px;background:var(--fill);color:var(--label);text-decoration:none;font-size:15px;font-weight:600}
+.tp-contact a svg{width:18px;height:18px}.tp-contact a.wa{background:#25d366;color:#fff}
+.pres .cell{padding-top:8px;padding-bottom:8px;min-height:52px}
 </style>
 </head>
 <body>
@@ -383,7 +396,11 @@ const rideMath = r => {
   const exp = hasDrv ? num(r.driver_expenses) : 0, share = hasDrv ? num(r.driver_share) : 0;
   const tollsDriver = hasDrv && r.tolls_paid_by === 'driver';
   const driverGets = r2(share + exp + (tollsDriver ? tolls : 0));
-  return {price, tolls, exp, share, tollsDriver, fare: r2(price - tolls - exp), driverGets, kept: r2(price - share - exp - tolls)};
+  /* driver_collected: cash the driver took from the client. It counts against what you owe the driver
+     (driverDue < 0 means the driver owes you) and against what the client still owes you. */
+  const collected = hasDrv ? num(r.driver_collected) : 0;
+  return {price, tolls, exp, share, tollsDriver, fare: r2(price - tolls - exp), driverGets, kept: r2(price - share - exp - tolls),
+    collected, driverDue: r2(driverGets - collected), clientDue: r.rider_paid ? 0 : r2(Math.max(0, price - collected))};
 };
 const shareFor = (fare, pct) => r2(num(fare) * num(pct) / 100);
 /* same rule as the database constraint driver_share_not_above_price */
@@ -397,7 +414,7 @@ function supaApi() {
   const back = () => location.origin + location.pathname;
   const mail = async email => ok(await sb.auth.signInWithOtp({email, options: {shouldCreateUser: true, emailRedirectTo: back()}}));
   const keyOf = t => t === 'rides' ? 'ride_no' : 'id';
-  const strip = {rides: ['ride_code', 'owner_share', 'created_at', 'updated_at', 'created_by', 'driver_token', 'driver_started_at', 'driver_finished_at', 'driver_report', 'driver_lat', 'driver_lng', 'driver_loc_acc', 'driver_loc_at', 'driver_opened_at', 'driver_status'], drivers: ['created_at'], riders: ['created_at'], profiles: ['created_at', 'email', 'is_owner', 'created_by', 'needs_password']};
+  const strip = {rides: ['ride_code', 'owner_share', 'created_at', 'updated_at', 'created_by', 'driver_token', 'driver_started_at', 'driver_finished_at', 'driver_report', 'driver_lat', 'driver_lng', 'driver_loc_acc', 'driver_loc_at', 'driver_opened_at', 'driver_status', 'driver_collected'], drivers: ['created_at'], riders: ['created_at'], profiles: ['created_at', 'email', 'is_owner', 'created_by', 'needs_password']};
   const ok = ({data, error}) => { if (error) throw error; return data; };
   return {
     async session() { return (await sb.auth.getSession()).data.session; },
@@ -464,6 +481,12 @@ function supaApi() {
     /* rides whose driver link is open right now (small list, polled by the dashboard) */
     async liveRides() { return ok(await sb.from('rides').select('*').is('driver_finished_at', null).not('driver_token', 'is', null)); },
     async tripFinish(token, report, x) {
+      /* update-v8: also saves the cash the driver took from the client, and marks the client paid when it was all of it */
+      if (x.collected != null) {
+        const m = await sb.rpc('driver_finish_money', {p_token: token, p_report: report, p_wait: x.wait, p_tolls: x.tolls, p_paid: x.paid, p_collected: x.collected, p_full: !!x.full});
+        if (!m.error) return;
+        if (!/driver_finish_money|function/i.test(m.error.message || '')) throw m.error;
+      }
       /* newer database: also saves wait time, tolls and money the driver paid as numbers */
       const r = await sb.rpc('driver_finish_log', {p_token: token, p_report: report, p_wait: x.wait, p_tolls: x.tolls, p_paid: x.paid});
       if (!r.error) return;
@@ -508,11 +531,12 @@ function demoApi() {
   const fill = r => ({...r, ride_code: code(r.ride_no), owner_share: r2(num(r.price) - num(r.driver_share))});
   const keyOf = t => t === 'rides' ? 'ride_no' : 'id';
   const wait = v => new Promise(res => setTimeout(() => res(structuredClone(v)), 60));
-  let signed = false;
+  const ss = typeof sessionStorage !== 'undefined' ? sessionStorage : {getItem: () => null, setItem() {}, removeItem() {}};
+  let signed = ss.getItem('demo-signed') === '1';
   return {
     async session() { return signed; },
-    async signIn(e, p) { if (!e || !p) throw new Error('Type any email and password to try the sample app'); signed = true; },
-    async signOut() { signed = false; },
+    async signIn(e, p) { if (!e || !p) throw new Error('Type any email and password to try the sample app'); signed = true; ss.setItem('demo-signed', '1'); },
+    async signOut() { signed = false; ss.removeItem('demo-signed'); },
     async me() { return wait(D.profiles[0]); },
     async list(t) { const a = D[t].map(r => t === 'rides' ? fill(r) : r); if (t === 'rides') a.sort((x, y) => y.ride_no - x.ride_no); else a.sort((x, y) => String(x.name || x.full_name).localeCompare(y.name || y.full_name)); return wait(a); },
     async save(t, row) {
@@ -560,14 +584,14 @@ function demoApi() {
       if (!r && (token || '').length >= 40 && !D.done) { r = D.rides.find(x => x.driver_id && x.pickup); r.driver_token = token; r.driver_instructions = r.driver_instructions || 'Flight UA 1520. Wait at arrivals door 4.'; }
       if (!r) return wait(null);
       const rd = D.riders.find(x => x.id === r.rider_id), d = D.drivers.find(x => x.id === r.driver_id);
-      return wait({code: code(r.ride_no), at: r.ride_at, pickup: r.pickup, dropoff: r.dropoff, stops: r.stops || [], rider: rd ? rd.name : '', rider_phone: rd ? rd.phone : '', driver: d ? d.name : '', note: r.driver_instructions, miles: r.miles, minutes: r.minutes, started: r.driver_started_at || null, status: r.driver_status || null});
+      return wait({code: code(r.ride_no), at: r.ride_at, pickup: r.pickup, dropoff: r.dropoff, stops: r.stops || [], rider: rd ? rd.name : '', rider_phone: rd ? rd.phone : '', driver: d ? d.name : '', note: r.driver_instructions, miles: r.miles, minutes: r.minutes, started: r.driver_started_at || null, status: r.driver_status || null, price: num(r.price), driver_share: num(r.driver_share), driver_expenses: num(r.driver_expenses)});
     },
     async tripStart(token) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); r.driver_started_at = r.driver_started_at || new Date().toISOString(); return wait(r.driver_started_at); },
     async tripStatus(token, st) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (r) r.driver_status = structuredClone(st); return wait(1); },
     async tripOpened(token) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (r) r.driver_opened_at = r.driver_opened_at || new Date().toISOString(); return wait(1); },
     async tripLocation(token, p) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (r) Object.assign(r, {driver_lat: p.lat, driver_lng: p.lng, driver_loc_acc: p.acc, driver_loc_at: new Date().toISOString()}); D.lastLoc = p; return wait(1); },
     async liveRides() { return wait(D.rides.filter(r => !r.driver_finished_at && r.driver_token).map(fill)); },
-    async tripFinish(token, report, x) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); Object.assign(r, {driver_finished_at: new Date().toISOString(), driver_report: (report || '').trim() || null, driver_token: null, driver_lat: null, driver_lng: null, driver_loc_acc: null, driver_wait_minutes: x.wait, driver_tolls: x.tolls, driver_paid_out: x.paid}); if (num(x.paid) > 0) { r.price = r2(num(r.price) + Math.max(0, r2(num(x.paid)) - num(r.driver_expenses))); r.driver_expenses = Math.max(num(r.driver_expenses), r2(num(x.paid))); } D.done = true; return wait(1); },
+    async tripFinish(token, report, x) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); Object.assign(r, {driver_finished_at: new Date().toISOString(), driver_report: (report || '').trim() || null, driver_token: null, driver_lat: null, driver_lng: null, driver_loc_acc: null, driver_wait_minutes: x.wait, driver_tolls: x.tolls, driver_paid_out: x.paid}); if (num(x.paid) > 0) { r.price = r2(num(r.price) + Math.max(0, r2(num(x.paid)) - num(r.driver_expenses))); r.driver_expenses = Math.max(num(r.driver_expenses), r2(num(x.paid))); } if (x.collected != null) { r.driver_collected = r2(Math.max(0, num(x.collected))) || null; r.rider_paid = !!x.full; } D.done = true; return wait(1); },
     places
   };
 }
@@ -783,6 +807,7 @@ function renderLogin(err) {
 
 /* ---------------- MAIN FRAME ---------------- */
 function render(keepScroll) {
+  if (S.trip) return renderTrip(S.trip);
   if (S.me && !S.trip) startLivePoll();
   const y = $('#sc') ? $('#sc').scrollTop : 0;
   const tabs = visibleTabs();
@@ -861,7 +886,7 @@ function viewRides(m) {
   m.innerHTML = `<div class="seg rtabs" role="tablist">${[['all', 'All'], ['dowes', 'Drivers unpaid'], ['rowes', 'Client owes'], ['month', S.rideMonth === monthKey(new Date()) ? 'This month' : monthName(S.rideMonth, 1)]].map(([k, l]) => `<button class="${S.filter === k ? 'on' : ''}" data-act="filter" data-k="${k}">${esc(l)}</button>`).join('')}</div>
     ${S.filter === 'month' ? `<div class="grp rmon"><div class="cell"><button class="nb bkonly" data-act="rmon" data-d="-1" aria-label="Previous month"><span class="bk">${I.chevL}</span></button><span class="grow b" style="text-align:center">${esc(monthName(S.rideMonth))}</span><button class="nb bkonly" data-act="rmon" data-d="1" aria-label="Next month"><span class="bk">${I.chevR}</span></button></div></div>` : ''}
     ${sb}
-    ${S.filter === 'rowes' ? `<div class="grp stats two"><div><span>Rides</span><b>${list.length}</b></div><div><span>Owed to you</span><b class="orange">${money(tot.p)}</b></div></div>` : S.filter === 'dowes' ? `<div class="grp stats two"><div><span>Rides</span><b>${list.length}</b></div><div><span>You owe drivers</span><b class="orange">${money(list.reduce((a, r) => a + rideMath(r).driverGets, 0))}</b></div></div>` : `<div class="grp stats"><div><span>Rides</span><b>${list.length}</b></div><div><span>Total</span><b>${money(tot.p)}</b></div><div><span>You kept</span><b class="green">${money(tot.m)}</b></div></div>`}
+    ${S.filter === 'rowes' ? `<div class="grp stats two"><div><span>Rides</span><b>${list.length}</b></div><div><span>Owed to you</span><b class="orange">${money(list.reduce((a, r) => a + rideMath(r).clientDue, 0))}</b></div></div>` : S.filter === 'dowes' ? (d => `<div class="grp stats two"><div><span>Rides</span><b>${list.length}</b></div><div><span>${d < 0 ? 'Drivers owe you' : 'You owe drivers'}</span><b class="orange">${money(Math.abs(d))}</b></div></div>`)(r2(list.reduce((a, r) => a + rideMath(r).driverDue, 0))) : `<div class="grp stats"><div><span>Rides</span><b>${list.length}</b></div><div><span>Total</span><b>${money(tot.p)}</b></div><div><span>You kept</span><b class="green">${money(tot.m)}</b></div></div>`}
     ${list.length ? `<div class="hd">${list.length === 1 ? '1 ride' : list.length + ' rides'}</div><div class="grp">${list.map(rideRow).join('')}</div><div class="fab-space"></div>` : `<div class="empty"><b>${S.filter === 'rowes' || S.filter === 'dowes' ? 'All paid up' : 'No rides'}</b>${S.filter === 'rowes' || S.filter === 'dowes' ? 'Nothing is owed right now.' : 'Tap New Ride to add one.'}</div>`}`;
   bind();
 }
@@ -870,7 +895,7 @@ function viewRides(m) {
 function owed(t, id) {
   const col = t === 'drivers' ? 'driver_id' : 'rider_id';
   const rs = S.rides.filter(r => r[col] === id);
-  const owe = r2(t === 'drivers' ? rs.filter(r => !r.driver_settled).reduce((a, r) => a + rideMath(r).driverGets, 0) : rs.filter(r => !r.rider_paid).reduce((a, r) => a + num(r.price), 0));
+  const owe = r2(t === 'drivers' ? rs.filter(r => !r.driver_settled).reduce((a, r) => a + rideMath(r).driverDue, 0) : rs.filter(r => !r.rider_paid).reduce((a, r) => a + rideMath(r).clientDue, 0));
   return {rs, owe};
 }
 function viewBook(t) {
@@ -883,7 +908,7 @@ function viewBook(t) {
     const {rs, owe} = owed(t, p.id);
     return `<button class="cell av-row" data-act="person" data-t="${t}" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span>
       <span class="grow"><span style="display:block">${esc(p.name)}${p.active === false ? ' <span class="sec f13">· Inactive</span>' : ''}</span><span class="sec f15">${rs.length} ride${rs.length === 1 ? '' : 's'}${p.phone ? ' · ' + esc(p.phone) : ''}</span></span>
-      ${owe ? `<span class="owe-r"><span class="money orange f15">${money(owe)}</span><span class="sec f13">${t === 'riders' ? 'owed to you' : 'you owe'}</span></span>` : ''}${chev}</button>`; }).join('')}</div>`).join('')
+      ${owe ? `<span class="owe-r"><span class="money orange f15">${money(Math.abs(owe))}</span><span class="sec f13">${t === 'riders' ? 'owed to you' : owe < 0 ? 'owes you' : 'you owe'}</span></span>` : ''}${chev}</button>`; }).join('')}</div>`).join('')
     : `<div class="empty"><b>No ${t === 'drivers' ? 'Drivers' : 'Clients'}</b>Tap + at the top to add one.</div>`}
     ${list.length ? `<p class="ft" style="padding-top:12px">${t === 'drivers' ? 'Orange amounts are what you still owe the driver, including money they paid for clients.' : 'Orange amounts are what the client still owes you.'}</p>` : ''}`;
   bind();
@@ -892,7 +917,7 @@ function viewBook(t) {
 /* ---------------- REPORTS ---------------- */
 function viewReports(m) {
   const k = S.repMonth; const rs = S.rides.filter(r => monthKey(r.ride_at) === k);
-  const t = rs.reduce((a, r) => { const x = rideMath(r); a.in += x.price; a.drv += x.driverGets; a.kept += x.kept; if (r.rider_paid) a.col += x.price; else a.owe += x.price; if (r.driver_id && !r.driver_settled) a.unpaid += x.driverGets; if (r.driver_id && r.driver_settled) a.paidOut += x.driverGets; if (!r.driver_id) a.self++; return a; }, {in: 0, drv: 0, kept: 0, col: 0, owe: 0, unpaid: 0, paidOut: 0, self: 0});
+  const t = rs.reduce((a, r) => { const x = rideMath(r); a.in += x.price; a.drv += x.driverGets; a.kept += x.kept; if (r.rider_paid) a.col += x.price; else { a.owe += x.clientDue; a.col += x.collected; } if (r.driver_id && !r.driver_settled) a.unpaid += x.driverDue; if (r.driver_id && r.driver_settled) a.paidOut += x.driverGets; if (!r.driver_id) a.self++; return a; }, {in: 0, drv: 0, kept: 0, col: 0, owe: 0, unpaid: 0, paidOut: 0, self: 0});
   const months = []; const [y, mo] = k.split('-').map(Number);
   for (let i = 5; i >= 0; i--) months.push(monthKey(new Date(y, mo - 1 - i, 1)));
   const per = months.map(mk => { const a = S.rides.filter(r => monthKey(r.ride_at) === mk); return {mk, p: a.reduce((s, r) => s + num(r.price), 0), k: a.reduce((s, r) => s + rideMath(r).kept, 0)}; });
@@ -920,10 +945,10 @@ function viewReports(m) {
 function greet() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
 function needsAttention() {
   const riderOwe = S.rides.filter(r => !r.rider_paid), drvOwe = S.rides.filter(r => r.driver_id && !r.driver_settled);
-  const oweSum = riderOwe.reduce((a, r) => a + num(r.price), 0), drvSum = drvOwe.reduce((a, r) => a + rideMath(r).driverGets, 0);
+  const oweSum = r2(riderOwe.reduce((a, r) => a + rideMath(r).clientDue, 0)), drvSum = r2(drvOwe.reduce((a, r) => a + rideMath(r).driverDue, 0));
   return `<div class="hd">Needs attention</div><div class="grp">
       <button class="cell ico-row" data-act="unpaid" data-k="rowes"><span class="ic">${I.dollar}</span><span class="grow">Clients owe you<span class="sec f13" style="display:block">${riderOwe.length} unpaid ride${riderOwe.length === 1 ? '' : 's'}</span></span><span class="owe-r"><span class="money ${oweSum ? 'orange' : 'sec'}">${money(oweSum)}</span>${oweSum ? '<span class="sec f13">owed to you</span>' : ''}</span>${chev}</button>
-      <button class="cell ico-row" data-act="unpaid" data-k="dowes"><span class="ic">${I.drivers()}</span><span class="grow">You owe drivers<span class="sec f13" style="display:block">${drvOwe.length} ride${drvOwe.length === 1 ? '' : 's'} not paid out</span></span><span class="money ${drvSum ? 'orange' : 'sec'}">${money(drvSum)}</span>${chev}</button></div>`;
+      <button class="cell ico-row" data-act="unpaid" data-k="dowes"><span class="ic">${I.drivers()}</span><span class="grow">${drvSum < 0 ? 'Drivers owe you' : 'You owe drivers'}<span class="sec f13" style="display:block">${drvOwe.length} ride${drvOwe.length === 1 ? '' : 's'} not settled</span></span><span class="money ${drvSum ? 'orange' : 'sec'}">${money(Math.abs(drvSum))}</span>${chev}</button></div>`;
 }
 function viewHome(m) {
   const first = /@/.test(S.me.full_name || '') ? '' : String(S.me.full_name || '').split(/\s/)[0];
@@ -1119,15 +1144,13 @@ const tg = (id, label, on, sub) => `<div class="cell"><span class="grow">${label
 const opts = (list, sel, first) => first + list.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
 
 const check = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function picker(title, list, selId, o, done) {
-  const backLabel = ($('#sheet .sh b') || {}).textContent || 'Back';
-  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'picker'; bg.style.zIndex = 25;
-  const ph = o.noun === 'client' ? 'Name, phone or address' : 'Name or phone';
-  bg.innerHTML = `<div class="sheet"><div class="sh">${backBtn(backLabel, 'data-x="1"')}<b>${esc(title)}</b><span></span></div>
-    <label class="sf big" style="margin-top:12px">${I.search}<input id="pk_q" type="search" autocomplete="off" placeholder="${ph}"></label><div id="pk_b" style="padding-top:8px"></div></div>`;
-  const body = bg.querySelector('#pk_b'), inp = bg.querySelector('#pk_q');
+/* client / driver search inside the New Ride form: type, results pop up under the box */
+function peopleSearch(el, o) {
+  /* o: {list, noun, places, me, selId, onPick(id), onAdd(name, phone), onClose()} */
+  const isC = o.noun === 'client';
+  el.innerHTML = `<label class="cell sbox-row"><span class="sbox">${I.search}<input id="${isC ? 'f_rq' : 'f_dq'}" type="search" autocomplete="off" enterkeyhint="search" placeholder="${isC ? 'Search client: name, phone, address' : 'Search driver: name or phone'}"></span>${o.onClose ? '<button type="button" class="sx" aria-label="Cancel">Cancel</button>' : ''}</label><div class="pres" hidden></div>`;
+  const inp = el.querySelector('input'), res = el.querySelector('.pres');
   const digits = v => String(v || '').replace(/\D/g, '');
-  /* addresses to search: saved ones first, then ones from the person's past rides */
   const places = p => { if (!o.places) return []; const out = [], seen = new Set();
     (Array.isArray(p.addresses) ? p.addresses : []).forEach(a => { if (a && a.address && !seen.has(a.address.toLowerCase())) { seen.add(a.address.toLowerCase()); out.push({text: a.address, tag: a.label || 'Saved'}); } });
     S.rides.forEach(r => { if (r.rider_id !== p.id) return; [r.pickup, ...stopsOf(r), r.dropoff].forEach(x => { x = (x || '').trim(); if (x && !seen.has(x.toLowerCase())) { seen.add(x.toLowerCase()); out.push({text: x, tag: 'Past ride'}); } }); });
@@ -1141,36 +1164,46 @@ function picker(title, list, selId, o, done) {
     return a ? {p, why: 'addr', addr: a} : null;
   };
   const mark = (t, ql) => { const i = ql ? t.toLowerCase().indexOf(ql) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + ql.length)) + '</mark>' + esc(t.slice(i + ql.length)); };
+  /* most recently used first when nothing is typed */
+  const lastUse = p => { const r = S.rides.find(x => (isC ? x.rider_id : x.driver_id) === p.id); return r ? new Date(r.ride_at).getTime() : 0; };
   let adding = false;
   const draw = () => {
     const q = inp.value.trim(), ql = q.toLowerCase(), qd = digits(q);
-    const items = list.map(p => hit(p, ql, qd)).filter(Boolean).sort((x, y) => (x.why === 'name' ? 0 : 1) - (y.why === 'name' ? 0 : 1) || x.p.name.localeCompare(y.p.name));
+    const items = o.list().map(p => hit(p, ql, qd)).filter(Boolean)
+      .sort((x, y) => ql ? (x.why === 'name' ? 0 : 1) - (y.why === 'name' ? 0 : 1) || x.p.name.localeCompare(y.p.name) : lastUse(y.p) - lastUse(x.p) || x.p.name.localeCompare(y.p.name)).slice(0, 8);
     const isPhone = qd.length >= 3 && qd.length >= q.replace(/[\s()+.-]/g, '').length;
-    const addForm = adding ? `<div class="grp" style="margin-top:12px" id="pk_new"><div class="cell"><span class="grow b">New ${o.noun}</span></div>
+    if (adding) {
+      res.innerHTML = `<div class="cell"><span class="grow b">New ${o.noun}</span><button type="button" class="mini-btn" data-cancel="1">Cancel</button></div>
         <label class="fr"><span>Name</span><input id="pk_nm" autocomplete="off" placeholder="Full name" value="${esc(isPhone ? '' : q)}" class="left"></label>
         <label class="fr"><span>Phone</span><input id="pk_ph" type="tel" autocomplete="off" placeholder="Optional" value="${esc(isPhone ? q : '')}" class="left"></label>
-        <button type="button" class="cell center blue b" data-save="1">Add ${o.noun === 'client' ? 'Client' : 'Driver'}</button></div>` : '';
-    body.innerHTML = `${o.me && !ql ? `<div class="grp" style="margin-top:12px"><button class="cell av-row" data-id=""><span class="av me">${I.drivers(1)}</span><span class="grow"><span style="display:block">Me</span><span class="sec f15">I drove this ride</span></span>${selId === null ? check : ''}</button></div>` : ''}
-      ${o.onAdd && (adding || !q || !items.length) ? (adding ? addForm : `<div class="grp" style="margin-top:12px"><button class="cell" data-add="1"><span class="av me">${I.plus}</span><span class="grow">${q && !items.length ? `No match. Add “${esc(q)}”` : `New ${o.noun}`}<span class="sec f15" style="display:block">${q && !items.length ? 'as a new ' + o.noun : 'Create one here'}</span></span></button></div>`) : ''}
-      ${items.length ? `<div class="hd">${ql ? (items.length === 1 ? '1 match' : items.length + ' matches') : (o.me ? 'Drivers' : 'Clients')}</div><div class="grp">${items.map(({p, why, addr}) => `<button class="cell av-row" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span><span class="grow"><span style="display:block">${why === 'name' ? mark(p.name, ql) : esc(p.name)}</span><span class="sec f15">${why === 'addr' ? `${I.pin}${mark(addr.text, ql)} <em class="tagx">${esc(addr.tag)}</em>` : why === 'phone' ? '<mark>' + esc(p.phone) + '</mark>' : esc(p.phone || 'No phone')}</span></span>${p.id === selId ? check : ''}</button>`).join('')}</div>`
-        : (q ? (adding ? '' : `<p class="ft" style="padding-top:12px">No ${o.noun} matches “${esc(q)}”.</p>`) : `<div class="empty"><b>No ${o.noun}s yet</b>Tap New ${o.noun} to add one.</div>`)}`;
-    if (adding) { const nm = body.querySelector('#pk_nm'); (nm.value ? body.querySelector('#pk_ph') : nm).focus(); }
+        <button type="button" class="cell center blue b" data-save="1">Add ${isC ? 'Client' : 'Driver'}</button>`;
+      const nm = res.querySelector('#pk_nm'); (nm.value ? res.querySelector('#pk_ph') : nm).focus(); return;
+    }
+    res.innerHTML = `${o.me && !ql ? `<button type="button" class="cell av-row" data-id=""><span class="av me">${I.drivers(1)}</span><span class="grow"><span style="display:block">Me</span><span class="sec f15">I drove this ride</span></span>${o.selId() == null ? check : ''}</button>` : ''}
+      ${items.map(({p, why, addr}) => `<button type="button" class="cell av-row" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span><span class="grow"><span style="display:block">${why === 'name' ? mark(p.name, ql) : esc(p.name)}</span><span class="sec f15">${why === 'addr' ? `${I.pin}${mark(addr.text, ql)} <em class="tagx">${esc(addr.tag)}</em>` : why === 'phone' ? '<mark>' + esc(p.phone) + '</mark>' : esc(p.phone || 'No phone')}</span></span>${p.id === o.selId() ? check : ''}</button>`).join('')}
+      ${q && !items.length ? `<div class="cell sec f15">No ${o.noun} matches “${esc(q)}”</div>` : ''}
+      <button type="button" class="cell" data-add="1"><span class="av me">${I.plus}</span><span class="grow">${q && !items.length ? `Add “${esc(q)}”` : `New ${o.noun}`}<span class="sec f15" style="display:block">${q && !items.length ? 'as a new ' + o.noun : 'Create one here'}</span></span></button>`;
   };
-  let open = true; const close = fromNav => { if (!open) return; open = false; bg.remove(); if (!fromNav) dropNav(); };
-  bg.onclick = async e => {
-    if (e.target === bg || e.target.closest('[data-x]')) return close();
+  const open = () => { res.hidden = false; draw(); };
+  inp.addEventListener('focus', open);
+  inp.oninput = () => { adding = false; open(); };
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const f = res.querySelector('[data-id]'); if (f && !res.hidden) f.click(); } else if (e.key === 'Escape') close(); };
+  res.addEventListener('click', async e => {
     if (e.target.closest('[data-add]')) { adding = true; draw(); return; }
+    if (e.target.closest('[data-cancel]')) { adding = false; draw(); inp.focus(); return; }
     const sv = e.target.closest('[data-save]');
-    if (sv) { const name = body.querySelector('#pk_nm').value.trim(), phone = body.querySelector('#pk_ph').value.trim();
-      if (!name) { toast('Enter a name'); body.querySelector('#pk_nm').focus(); return; }
-      sv.disabled = true; try { const id = await o.onAdd(name, phone); done(id); close(); toast('New ' + o.noun + ' added'); } catch (x) { sv.disabled = false; fail(x); } return; }
-    if (e.target.closest('#pk_new')) return;
-    const it = e.target.closest('[data-id]'); if (it) { done(it.dataset.id || null); close(); }
-  };
-  inp.oninput = () => { adding = false; draw(); }; draw();
-  document.body.appendChild(bg);
-  pushNav(() => close(true));
-  inp.focus();
+    if (sv) { const name = res.querySelector('#pk_nm').value.trim(), phone = res.querySelector('#pk_ph').value.trim();
+      if (!name) { toast('Enter a name'); res.querySelector('#pk_nm').focus(); return; }
+      sv.disabled = true; try { const id = await o.onAdd(name, phone); done(); o.onPick(id); toast('New ' + o.noun + ' added'); } catch (x) { sv.disabled = false; fail(x); } return; }
+    const it = e.target.closest('[data-id]'); if (it) { done(); o.onPick(it.dataset.id || null); }
+  });
+  /* tap anywhere else: close the results (and go back to the chosen person, if any) */
+  const away = e => { if (!el.contains(e.target)) close(); };
+  const done = () => document.removeEventListener('pointerdown', away, true);
+  const close = () => { done(); res.hidden = true; adding = false; if (o.onClose) o.onClose(); };
+  document.addEventListener('pointerdown', away, true);
+  const sx = el.querySelector('.sx'); if (sx) sx.onclick = e => { e.preventDefault(); close(); };
+  return {focus: () => { inp.focus(); open(); }};
 }
 
 /* ---------------- RIDE: summary, review, form ---------------- */
@@ -1196,7 +1229,7 @@ function rideSummary(r) {
     <div class="hd">Money</div><div class="grp">
       ${row('<b>Price</b>', `<b class="money">${money(x.price)}</b>`, '')}
       ${x.tolls ? row('Tolls', `${money(x.tolls)} · paid by ${r.tolls_paid_by === 'driver' && r.driver_id ? 'driver' : 'company'}`) : ''}
-      ${r.driver_id ? (x.exp ? row('Driver paid for the client', money(x.exp)) : '') + row(`Driver gets${x.exp ? '' : ` (${esc(r2(pctOf(r)))}%)`}`, `<b class="money">${money(x.driverGets)}</b>`, '') : ''}
+      ${r.driver_id ? row(`Driver share (${esc(r2(pctOf(r)))}%)`, money(x.share)) + (x.exp ? row('Driver paid for the client', money(x.exp)) : '') + row('Driver gets', `<b class="money">${money(x.driverGets)}</b>`, '') + (x.collected ? row('Driver took from the client', money(x.collected)) + (r.driver_settled ? '' : row(x.driverDue < 0 ? '<b>Driver owes you</b>' : '<b>You owe the driver</b>', `<b class="money orange">${money(Math.abs(x.driverDue))}</b>`, '')) : '') : ''}
       ${row('<b>You keep</b>', `<b class="money ${x.kept < 0 ? 'red' : 'green'}">${money(x.kept)}</b>`, '')}</div>
     <div class="hd">Driver</div><div class="grp">${row('Driven by', esc(driverName(r.driver_id)))}${r.driver_instructions ? `<div class="cell"><span class="grow"><span class="sec f13" style="display:block">Note for the driver</span><span style="white-space:pre-wrap">${esc(r.driver_instructions)}</span></span></div>` : ''}</div>
     ${r.notes ? `<div class="hd">Notes</div><div class="grp"><div class="cell"><span class="grow" style="white-space:pre-wrap">${esc(r.notes)}</span></div></div>` : ''}`;
@@ -1265,13 +1298,12 @@ function rideForm(r, pre) {
   const isNew = !r;
   const blank = {ride_at: new Date().toISOString(), price: '', driver_share: '', tolls: '', tolls_paid_by: 'company', driver_expenses: '', rider_paid: false, driver_settled: false, driver_id: null, rider_id: null, stops: [], pickup: '', dropoff: ''};
   const src = r || (pre ? {...blank, rider_id: pre.rider_id, driver_id: pre.driver_id, pickup: pre.pickup, dropoff: pre.dropoff, stops: stopsOf(pre), price: pre.price, tolls: pre.tolls, tolls_paid_by: pre.tolls_paid_by || 'company', driver_share: pre.driver_share, driver_percent: pre.driver_percent, miles: pre.miles, minutes: pre.minutes, driver_instructions: pre.driver_instructions} : blank);
-  const st = {rider: src.rider_id || null, driver: src.driver_id || (r || pre ? null : undefined), stops: stopsOf(src), pct: src.driver_id ? pctOf(src) : num(S.settings.driver_percent), sug: null};
+  const st = {rider: src.rider_id || null, driver: src.driver_id || null, stops: stopsOf(src), pct: src.driver_id ? pctOf(src) : num(S.settings.driver_percent), sug: null};
   /* lock: 'pct' = the % decides the share (default); 'share' = a typed $ share stays and the % follows */
   let priceTouched = !isNew || !!pre, lock = !isNew ? 'share' : 'pct', distTouched = src.miles != null;
   const mins0 = src.minutes != null ? Math.round(num(src.minutes)) : null;
   const bg = sheet(isNew ? (pre ? 'Repeat Ride' : 'New Ride') : `Edit ${r.ride_code || code(r.ride_no)}`, `
-    <div class="grp" style="margin-top:10px"><button type="button" class="cell av-row pick" id="f_rider"></button>
-      <button type="button" class="cell av-row pick" id="f_drv"></button></div>
+    <div class="grp ppl" style="margin-top:10px"><div id="f_rider"></div><div id="f_drv"></div></div>
 <div class="hd">Route</div><div class="grp" style="position:relative;z-index:4">
       <label class="fr dt"><span>Pickup time</span><span class="dtv" id="f_atv"></span>${chev}<input id="f_at" type="datetime-local" value="${toLocalInput(src.ride_at)}" aria-label="Pickup time"></label>
       <div class="route-box" id="f_route"></div>
@@ -1284,7 +1316,7 @@ function rideForm(r, pre) {
       <button type="button" class="cell fold" id="f_paytog" aria-expanded="false"><span class="grow">Driver gets</span><span class="sec" id="f_paysum"></span><span class="fchev">${chev}</span></button>
       <div id="f_drvbox" hidden>
         <label class="fr"><span>Percent of the price</span><input id="f_pct" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(r2(st.pct))}" class="rv"><span class="unit">%</span></label>
-        <input id="f_share" type="hidden" value="${esc(src.driver_share)}">
+        <label class="fr"><span>Driver share</span><span class="unit pre">$</span><input id="f_share" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.driver_share)}" class="rv"></label>
         <label class="fr"><span>Paid for client<small class="sec f13" style="display:block">Added to the price, all to the driver</small></span><span class="unit pre">$</span><input id="f_exp" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(num(src.driver_expenses) || '')}" class="rv"></label>
         <div class="cell"><span class="grow">Driver gets in total</span><span class="money b" id="f_dgets"></span></div></div>
       <div class="cell"><span class="grow">You keep</span><span class="money green b" id="f_keep"></span></div></div>
@@ -1421,22 +1453,35 @@ function rideForm(r, pre) {
   g('f_exp').oninput = () => { const e = num(g('f_exp').value), d = r2(e - exp0); exp0 = e; if (d && g('f_price').value !== '') g('f_price').value = r2(num(g('f_price').value) + d); update(); };
   /* the driver's own pay rule fills in the share; it stays editable on the ride */
   const applyPay = () => { const d = S.drivers.find(x => x.id === st.driver), rule = driverPay(d, S.settings);
-    if (rule.type === 'none') { g('f_share').value = ''; g('f_pct').value = ''; lock = 'share'; if (g('f_drvbox').hidden && g('f_paytog')) setTimeout(() => { if (g('f_drvbox').hidden) g('f_paytog').click(); g('f_pct').focus(); }, 50); }
+    if (rule.type === 'none') { g('f_share').value = ''; g('f_pct').value = ''; lock = 'share'; if (g('f_drvbox').hidden && g('f_paytog')) setTimeout(() => { if (g('f_drvbox').hidden) g('f_paytog').click(); g('f_share').focus(); }, 50); }
     else if (rule.type === 'amount') { g('f_share').value = rule.value; lock = 'share'; } else { g('f_pct').value = r2(rule.value); lock = 'pct'; } };
   g('f_pct').oninput = () => { lock = 'pct'; update(); };
   g('f_share').oninput = () => { lock = 'share'; update(); };
 
   /* ---- people and time ---- */
   const person = (p, sub) => `<span class="av">${esc(initials(p.name))}</span><span class="grow">${esc(p.name)}</span><span class="sec f15">${esc(sub)}</span>${chev}`;
-  const drawRider = () => { const p = S.riders.find(x => x.id === st.rider); g('f_rider').innerHTML = p ? person(p, 'Client') : `<span class="sbox">${I.search}<span class="grow">Search client: name, phone, address</span></span>`; };
-  const drawDriver = () => { const p = S.drivers.find(x => x.id === st.driver); g('f_drv').innerHTML = p ? person(p, 'Driver') : st.driver === undefined ? `<span class="sbox">${I.search}<span class="grow">Search driver: name, phone</span></span>` : `<span class="av me">${I.drivers()}</span><span class="grow">Me</span><span class="sec f15">I drove it</span>${chev}`; };
+  /* client and driver: a row when chosen; tap it (or start with nothing) to search right here */
+  const riderList = () => S.riders.filter(d => d.active !== false || d.id === st.rider);
+  const driverList = () => S.drivers.filter(d => d.active !== false || d.id === st.driver);
   /* new ride: default the pickup to the last address this client used */
   const lastPickup = () => { const x = S.rides.find(y => y.rider_id === st.rider && y.pickup); return x ? x.pickup : ''; };
-  g('f_rider').onclick = () => picker('Client', S.riders.filter(d => d.active !== false || d.id === st.rider), st.rider, {noun: 'client', places: true, onAdd: async (name, phone) => { const nr = await api.save('riders', {name, phone: phone || ''}); S.riders.push(nr); return nr.id; }}, id => {
-    st.rider = id; drawRider();
-    if (isNew && !pre && !g('f_from').value.trim()) { const lp = lastPickup(); if (lp) { g('f_from').value = lp; estimate(); toast('Pickup set to the last address used'); } }
-  });
-  g('f_drv').onclick = () => picker('Driver', S.drivers.filter(d => d.active !== false || d.id === st.driver), st.driver, {noun: 'driver', me: true, onAdd: async (name, phone) => { const nd = await api.save('drivers', {name, phone: phone || ''}); S.drivers.push(nd); return nd.id; }}, id => { st.driver = id; applyPay(); drawDriver(); update(); });
+  const drawRider = search => {
+    const el = g('f_rider'), p = S.riders.find(x => x.id === st.rider);
+    if (p && !search) { el.innerHTML = `<button type="button" class="cell av-row pick">${person(p, 'Client')}</button>`; el.firstElementChild.onclick = () => drawRider(true).focus(); return; }
+    return peopleSearch(el, {list: riderList, noun: 'client', places: true, selId: () => st.rider,
+      onAdd: async (name, phone) => { const nr = await api.save('riders', {name, phone: phone || ''}); S.riders.push(nr); return nr.id; },
+      onClose: p ? () => drawRider() : null,
+      onPick: id => { st.rider = id; drawRider();
+        if (isNew && !pre && !g('f_from').value.trim()) { const lp = lastPickup(); if (lp) { g('f_from').value = lp; estimate(); toast('Pickup set to the last address used'); } } }});
+  };
+  const drawDriver = search => {
+    const el = g('f_drv'), p = S.drivers.find(x => x.id === st.driver);
+    if (!search) { el.innerHTML = `<button type="button" class="cell av-row pick">${p ? person(p, 'Driver') : `<span class="av me">${I.drivers()}</span><span class="grow">Me</span><span class="sec f15">I drove it</span>${chev}`}</button>`; el.firstElementChild.onclick = () => drawDriver(true).focus(); return; }
+    return peopleSearch(el, {list: driverList, noun: 'driver', me: true, selId: () => st.driver,
+      onAdd: async (name, phone) => { const nd = await api.save('drivers', {name, phone: phone || ''}); S.drivers.push(nd); return nd.id; },
+      onClose: () => drawDriver(),
+      onPick: id => { st.driver = id; applyPay(); drawDriver(); update(); }});
+  };
   const drawAt = () => { const v = g('f_at').value; g('f_atv').textContent = v ? new Date(v).toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'Choose'; };
   g('f_at').addEventListener('click', () => { try { g('f_at').showPicker(); } catch (e) {} });
   g('f_at').onchange = () => { drawAt(); estimate(); };
@@ -1448,7 +1493,6 @@ function rideForm(r, pre) {
   /* ---- Review, then Save ---- */
   g('sv').onclick = () => {
     const drv = st.driver || null, x = read();
-    if (st.driver === undefined) { toast('Choose the driver'); return g('f_drv').click(); }
     if (g('f_price').value.trim() === '') return toast('Enter the price');
     if (x.price < 0) return toast('Price can\'t be negative');
     if ([x.tolls, x.driver_share, x.driver_expenses].some(v => v < 0)) return toast('Amounts can\'t be negative');
@@ -1469,7 +1513,7 @@ function rideForm(r, pre) {
         if (saved._skipped) toast('Saved. Not kept until the database update: ' + saved._skipped.join(', ').replace(/_/g, ' '));
         else toast(isNew ? `Ride ${saved.ride_code || code(saved.ride_no)} saved` : 'Saved');
         const s = findRide(saved.ride_no);
-        if (s && s.driver_id && !s.driver_finished_at) setTimeout(() => sendTrip(s, true), 350);
+        if (s && s.driver_id && !s.driver_finished_at && !S.trip) setTimeout(() => sendTrip(s, true), 350);
       } catch (e) { L.el.querySelectorAll('[data-ok]').forEach(z => z.disabled = false); toast(dbMsg(e)); }
     });
   };
@@ -1780,8 +1824,8 @@ document.addEventListener('click', async e => {
     const cOwes = !r.rider_paid, dOwed = !!r.driver_id && !r.driver_settled, refresh = () => { if ($('#sheet') && el.closest('#sheet')) { const c = S.riders.find(x => x.id === r.rider_id); if (c) personForm('riders', c); } };
     const mark = (patch, msg) => async () => { await patchRides([r.ride_no], patch); refresh(); toast(msg); };
     actionSheet(`${r.ride_code || code(r.ride_no)} · ${riderName(r.rider_id)}`, [
-      ...(cOwes ? [{label: `Mark Client as Paid (${money(r.price)})`, run: mark({rider_paid: true}, 'Client marked as paid')}] : []),
-      ...(dOwed ? [{label: `Mark Driver as Paid (${money(rideMath(r).driverGets)})`, run: mark({driver_settled: true}, 'Driver marked as paid')}] : []),
+      ...(cOwes ? [{label: `Mark Client as Paid (${money(rideMath(r).clientDue)})`, run: mark({rider_paid: true}, 'Client marked as paid')}] : []),
+      ...(dOwed ? [{label: rideMath(r).driverDue < 0 ? `Driver Paid You (${money(-rideMath(r).driverDue)})` : `Mark Driver as Paid (${money(rideMath(r).driverDue)})`, run: mark({driver_settled: true}, 'Driver marked as paid')}] : []),
       ...(cOwes && dOwed ? [{label: 'Mark Both as Paid', run: mark({rider_paid: true, driver_settled: true}, 'Client and driver marked as paid')}] : [])]); }
   else if (a === 'profile') { const prev = S.tab; S.prevTab = prev; S.tab = 'settings'; S.sub = null; S.q = ''; render(); top0(); pushNav(() => { S.tab = prev; S.sub = null; render(); top0(); }); }
   else if (a === 'xls') { const k = el.dataset.k; exportExcel(k === 'all' ? S.rides : S.rides.filter(r => monthKey(r.ride_at) === S.repMonth), k === 'all' ? 'all' : S.repMonth); }
@@ -1819,15 +1863,18 @@ function renderTrip(token) {
   const navAll = t => `https://www.google.com/maps/dir/?api=1&origin=${enc(t.pickup)}&destination=${enc(t.dropoff)}${(t.stops || []).length ? '&waypoints=' + enc(t.stops.join('|')) : ''}&travelmode=driving&dir_action=navigate`;
   const okKey = 'trip-ok-' + token.slice(0, 12);
   shell('<div class="empty" style="padding-top:30vh">Loading…</div>');
-  api.trip(token).then(t => {
-    if (!t) return closed('Link closed', 'This trip is finished or the link is no longer active. Contact the office if you need help.');
+  const officeHere = async () => { try { if (!(await api.session())) return false; S.me = S.me || await api.me(); return !!can('rides'); } catch (e) { return false; } };
+  Promise.all([api.trip(token), officeHere()]).then(async ([t, admin]) => {
+    if (!t) { S.trip = null; return closed('Link closed', admin ? 'This trip is finished or the ride was deleted. Open the app to see it.' : 'This trip is finished or the link is no longer active. Contact the office if you need help.'); }
     const first = String(t.driver || '').split(' ')[0];
-    /* 1) make sure the right driver opened it */
-    if (first && sessionStorage.getItem(okKey) !== '1') {
+    let R = null;
+    if (admin) { S.trip = token; try { await loadAll(); } catch (e) {} R = S.rides.find(x => x.driver_token === token) || null; }
+    /* 1) make sure the right driver opened it (the office skips this) */
+    if (!admin && first && localStorage.getItem(okKey) !== '1') {
       shell(`<div class="trip-end"><div class="av lg" style="margin:0 auto">${esc(initials(t.driver))}</div><h1 class="lh" style="margin:16px 0 6px;padding:0">Is this ${esc(t.driver)}?</h1>
         <p class="ls" style="margin:0 0 22px">This trip was sent to ${esc(t.driver)}. Only the assigned driver should open it.</p>
         <button class="big-btn" id="t_yes">Yes, I'm ${esc(first)}</button><button class="big-btn light" id="t_no">No</button></div>`);
-      $('#t_yes').onclick = () => { sessionStorage.setItem(okKey, '1'); renderTrip(token); };
+      $('#t_yes').onclick = () => { localStorage.setItem(okKey, '1'); renderTrip(token); };
       $('#t_no').onclick = () => closed('Wrong driver', 'Please close this page and contact the office.');
       return;
     }
@@ -1843,21 +1890,30 @@ function renderTrip(token) {
       return `<div class="cell rv-pt tp-step${cur ? ' cur' : ''}${done ? ' done' : ''}" data-leg="${i}"><i class="dot ${dot}"></i><span class="grow f15"><span class="sec f13" style="display:block">${LBL[i]}${sub ? ' · ' + esc(sub) : ''}</span>${esc(text || 'No address')}</span>${act || (text && !(cur && ST.phase === 'done' && last) ? `<a class="mini-btn" data-go="${i}" href="${nav(text)}" target="_blank" rel="noopener">Go</a>` : '')}</div>`; };
     const wa = (() => { const d = tel.replace(/\D/g, ''); return d.length === 10 ? '1' + d : d; })();
     shell(`<div class="tp-head"><h1>Trip ${esc(t.code)}</h1><span>${esc(when.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}))} · <b>${esc(tm(when))}</b></span></div>
-      <p class="tp-sub">Driver: <b>${esc(t.driver || '')}</b></p>
+      <p class="tp-sub">Driver: <b>${esc(t.driver || '')}</b>${admin ? ' <span class="office-pill">Office view</span>' : ''}</p>
       <div class="grp tp"><div class="cell av-row"><span class="av">${esc(initials(t.rider || '?'))}</span><span class="grow"><span style="display:block" class="b">${esc(t.rider || 'Client')}</span><span class="sec f13">${esc(t.rider_phone || '')}</span></span>
-        ${tel ? `<span class="tp-acts"><a class="icbtn" href="tel:${esc(tel)}" aria-label="Call">${I.phone}</a><a class="icbtn" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" aria-label="WhatsApp">${I.wa}</a><a class="icbtn" href="sms:${esc(tel)}" aria-label="Text">${I.msg}</a></span>` : ''}</div></div>
+      </div>
+        ${tel ? `<div class="tp-contact"><a href="tel:${esc(tel)}" id="t_call">${I.phone}<span>Call</span></a><a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" id="t_wa" class="wa">${I.wa}<span>WhatsApp</span></a><a href="sms:${esc(tel)}" id="t_sms">${I.msg}<span>Text</span></a></div>` : '<div class="cell sec f13">No phone number saved for this client. Ask the office.</div>'}</div>
       <div class="grp tp" id="t_route">${PTS.map((_, i) => place(i)).join('')}</div>
       ${t.pickup && t.dropoff ? `<a class="big-btn nav-btn tp-nav" href="${navAll(t)}" target="_blank" rel="noopener">${I.pin}Navigate${t.miles || t.minutes ? ` <span class="tp-dist">${t.miles ? esc(t.miles) + ' mi' : ''}${t.miles && t.minutes ? ' · ' : ''}${t.minutes ? hm(t.minutes) : ''}</span>` : ''}</a>` : ''}
       ${t.note ? `<div class="grp tp"><div class="cell"><span class="grow f15" style="white-space:pre-wrap"><span class="sec f13" style="display:block">Note from the office</span>${esc(t.note)}</span></div></div>` : ''}
       <div class="grp tp">
-        <div class="cell" id="t_loc"><span class="grow">Live location<span class="sec f13" style="display:block" id="t_locsub">Asking for permission…</span></span><button type="button" class="mini-btn" id="t_locbtn" hidden>Turn On</button></div>
+        ${admin ? `<div class="cell"><span class="grow">Driver's location<span class="sec f13" style="display:block">${R && R.driver_loc_at ? 'Seen ' + esc(agoText(R.driver_loc_at)) : 'Not shared yet'}</span></span>${R && R.driver_lat != null ? `<a class="mini-btn" href="https://www.google.com/maps/search/?api=1&query=${R.driver_lat},${R.driver_lng}" target="_blank" rel="noopener">Map</a>` : ''}</div>` : '<div class="cell" id="t_loc"><span class="grow">Live location<span class="sec f13" style="display:block" id="t_locsub">Asking for permission…</span></span><button type="button" class="mini-btn" id="t_locbtn" hidden>Turn On</button></div>'}
         ${t.started ? `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(tm(t.started))}</span></div>` : '<button class="cell center blue b" id="t_start">Start Trip</button>'}
         <label class="fr"><span>Wait / layover</span><input id="t_wait" type="number" inputmode="numeric" min="0" placeholder="0" style="flex:0 0 60px"><span class="pre" style="margin-left:4px">min</span></label>
-        <label class="fr"><span>I paid for the client<small class="sec f13" style="display:block">Food etc. · added to your pay</small></span><span class="pre">$</span><input id="t_paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" style="flex:0 1 90px"></label>
+        <label class="fr"><span>${admin ? 'Driver paid for the client' : 'I paid for the client'}<small class="sec f13" style="display:block">Food etc. · added to ${admin ? 'the driver\'s' : 'your'} pay</small></span><span class="pre">$</span><input id="t_paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" style="flex:0 1 90px"></label>
         <label class="fr"><input id="t_rep" class="left" placeholder="Note for the office (optional)"></label></div>
-      <button class="big-btn" id="t_fin">Finish Trip</button>`);
-    shareLocation(token);
-    if (!sessionStorage.getItem(okKey + '-open')) { sessionStorage.setItem(okKey + '-open', '1'); api.tripOpened(token).catch(() => {}); }
+      <button class="big-btn" id="t_fin">Finish Trip</button>
+      ${admin ? `<div class="hd">Office</div><div class="grp tp">
+        ${R ? `<button class="cell ico-row" id="t_edit"><span class="ic">${I.doc}</span><span class="grow">Edit Ride<span class="sec f13" style="display:block">Route, stops, time, price, driver, client</span></span>${chev}</button>` : ''}
+        <a class="cell ico-row" href="${esc(location.pathname)}"><span class="ic">${I.home()}</span><span class="grow">Open the App</span>${chev}</a>
+        ${R ? '<button class="cell center red" id="t_del">Delete Ride</button>' : ''}</div>` : ''}`);
+    if (!admin) shareLocation(token);
+    if (!admin && !sessionStorage.getItem(okKey + '-open')) { sessionStorage.setItem(okKey + '-open', '1'); api.tripOpened(token).catch(() => {}); }
+    if (admin && R) {
+      $('#t_edit').onclick = () => rideForm(R);
+      $('#t_del').onclick = () => ask(`Ride ${R.ride_code || code(R.ride_no)} will be deleted. This can't be undone.`, 'Delete Ride', async () => { await api.del('rides', R.ride_no); S.rides = S.rides.filter(x => x.ride_no !== R.ride_no); S.trip = null; closed('Ride deleted', 'The ride and its driver link are gone.'); });
+    }
     /* pressing Go or Navigate also starts the trip (records the start time) */
     if (!t.started) $('.tpage').addEventListener('click', e => { if (!e.target.closest('a.mini-btn, a.tp-nav') || t.started) return; t.started = new Date().toISOString(); api.tripStart(token).then(() => { const b = $('#t_start'); if (b) b.outerHTML = `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(tm(t.started))}</span></div>`; }).catch(() => {}); });
     /* live status: Go = on the way to that address, Arrived = waiting there; the office sees it right away */
@@ -1878,12 +1934,55 @@ function renderTrip(token) {
     clearInterval(window.__tripT); window.__tripT = setInterval(() => { if (ST.phase === 'at') drawRoute(); }, 30000);
     const keep = () => ['t_wait', 't_paid', 't_rep'].map(id => $('#' + id).value);
     if ($('#t_start')) $('#t_start').onclick = async () => { const v = keep(); try { await api.tripStart(token); toast('Trip started'); renderTrip(token); setTimeout(() => ['t_wait', 't_paid', 't_rep'].forEach((id, i) => { if ($('#' + id)) $('#' + id).value = v[i]; }), 700); } catch (e) { fail(e); } };
-    $('#t_fin').onclick = () => actionSheet('Finish this trip? The office gets your trip log and this link closes.', [{label: 'Finish Trip', run: async () => {
-      const x = {wait: Math.max(0, Math.round(num($('#t_wait').value))) || null, tolls: null, paid: Math.max(0, r2(num($('#t_paid').value))) || null};
-      const note = $('#t_rep').value.trim();
-      const report = [x.wait ? `Wait / layover: ${x.wait} min` : '', x.paid ? `Driver paid for the client: ${money(x.paid)}` : '', note].filter(Boolean).join('\n');
-      try { await api.tripFinish(token, report, x); stopLocation(); sessionStorage.removeItem(okKey); closed('Trip finished', 'Thank you. The office has your trip log. This link is now closed.'); } catch (e) { fail(e); }
-    }}]);
+    /* Finish: did the driver take money from the client? Then work out who owes whom. */
+    $('#t_fin').onclick = () => {
+      const paid = Math.max(0, r2(num($('#t_paid').value))), hasPrice = t.price != null;
+      const exp0 = num(t.driver_expenses), total = hasPrice ? r2(num(t.price) + Math.max(0, paid - exp0)) : null;
+      const pay = hasPrice ? r2(num(t.driver_share) + Math.max(exp0, paid)) : null;   /* what the driver earns on this ride */
+      const you = admin ? 'the driver' : 'you', You = admin ? 'The driver' : 'You', your = admin ? "the driver's" : 'your';
+      const L = layer('Finish Trip', 'Back', `<div class="money-q">
+        <h2>${admin ? 'Did the driver get any money from the client?' : 'Did you get any money from the client?'}</h2>
+        ${hasPrice ? `<p class="sec">The client pays <b class="lbl">${money(total)}</b> for this ride${paid > exp0 ? ' (including what was paid for the client)' : ''}.</p>` : ''}
+        <div class="grp"><button class="cell" data-m="all"><span class="grow b">Yes, all of it${hasPrice ? ' · ' + money(total) : ''}</span>${chev}</button>
+          <button class="cell" data-m="part"><span class="grow b">Yes, part of it</span>${chev}</button>
+          <div id="m_partbox" hidden><label class="fr"><span>Amount ${you === 'you' ? 'you got' : 'the driver got'}</span><span class="unit pre">$</span><input id="m_amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" class="rv" style="flex:0 0 90px;text-align:right"></label></div>
+          <button class="cell" data-m="none"><span class="grow b">No, nothing</span><span class="sec f13">Client not paid</span>${chev}</button></div>
+        <div id="m_res"></div></div>`);
+      const q = id => L.el.querySelector('#' + id);
+      const result = (got, full) => {
+        if (!hasPrice) return `<p class="sec">${got ? `${You} got ${money(got)}.` : 'Nothing was collected.'} The office will work out the pay.</p>`;
+        const due = r2(pay - got);
+        const line = due > 0 ? `The office owes ${you} <b class="lbl">${money(due)}</b>` : due < 0 ? `${You} owe${admin ? 's' : ''} the office <b class="orange">${money(-due)}</b>` : 'Nobody owes anything';
+        return `<div class="grp"><div class="cell"><span class="grow">Client paid</span><span class="money">${money(got)}${full ? '' : ` of ${money(total)}`}</span></div>
+          <div class="cell"><span class="grow">${admin ? "Driver's pay" : 'Your pay'}</span><span class="money">${money(pay)}</span></div>
+          <div class="cell"><span class="grow b">${line}</span></div></div>${!full ? `<p class="ft">The client still owes ${money(Math.max(0, total - got))}. The ride stays as not paid.</p>` : ''}`;
+      };
+      let pick = null;
+      const confirm = (got, full) => {
+        pick = {got: r2(Math.max(0, got)), full};
+        q('m_res').innerHTML = result(pick.got, full) + '<button class="big-btn" id="m_ok">Finish Trip</button>';
+        q('m_ok').onclick = done; q('m_ok').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+      };
+      L.el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+        L.el.querySelectorAll('[data-m]').forEach(z => z.classList.toggle('on', z === b));
+        const m = b.dataset.m; q('m_partbox').hidden = m !== 'part';
+        if (m === 'all') confirm(hasPrice ? total : num(q('m_amt').value), true);
+        else if (m === 'none') confirm(0, false);
+        else { q('m_res').innerHTML = ''; q('m_amt').focus(); q('m_amt').oninput = () => { const v = num(q('m_amt').value); if (v > 0) confirm(v, hasPrice && v >= total); else q('m_res').innerHTML = ''; }; }
+      });
+      const done = async () => {
+        const x = {wait: Math.max(0, Math.round(num($('#t_wait').value))) || null, tolls: null, paid: paid || null, collected: pick.got, full: pick.full};
+        const note = $('#t_rep').value.trim();
+        const report = [x.wait ? `Wait / layover: ${x.wait} min` : '', x.paid ? `Driver paid for the client: ${money(x.paid)}` : '', `Took from the client: ${pick.got ? money(pick.got) + (pick.full ? ' (all of it)' : ' (part)') : 'nothing'}`, admin ? 'Finished by the office' : '', note].filter(Boolean).join('\n');
+        q('m_ok').disabled = true;
+        try {
+          await api.tripFinish(token, report, x); if (!admin) stopLocation(); localStorage.removeItem(okKey); L.close(); S.trip = null;
+          const due = hasPrice ? r2(pay - pick.got) : null;
+          closed('Trip finished', (due == null ? '' : due > 0 ? `The office owes ${you} ${money(due)}. ` : due < 0 ? `${You} owe${admin ? 's' : ''} the office ${money(-due)}. ` : 'Nobody owes anything. ') + (admin ? 'The ride is updated in the app.' : 'Thank you. The office has your trip log. This link is now closed.'));
+          if (admin) { const box = $('.trip-end'); if (box) box.insertAdjacentHTML('beforeend', `<a class="big-btn" style="margin-top:22px" href="${esc(location.pathname)}">Open the App</a>`); }
+        } catch (e) { q('m_ok').disabled = false; fail(e); }
+      };
+    };
   }).catch(e => closed('Something went wrong', esc(e.message || String(e))));
 }
 
@@ -1901,10 +2000,11 @@ function shareLocation(token, again) {
   LOC.token = token;
   if (!navigator.geolocation) { LOC.state = 'none'; return locShow(); }
   LOC.state = 'asking'; locShow();
-  const send = async p => {
+  const send = async (p, beat) => {
+    LOC.last = p;
     const c = {lat: Math.round(p.coords.latitude * 1e6) / 1e6, lng: Math.round(p.coords.longitude * 1e6) / 1e6, acc: Math.round(p.coords.accuracy || 0)};
     const moved = LOC.sent ? Math.hypot((c.lat - LOC.sent.lat) * 111000, (c.lng - LOC.sent.lng) * 85000) : Infinity;
-    if (LOC.state === 'on' && Date.now() - LOC.at < 10000 && moved < 80) return;
+    if (LOC.state === 'on' && Date.now() - LOC.at < (beat ? 8000 : 10000) && moved < 80) return;
     try { await api.tripLocation(token, c); LOC.sent = c; LOC.at = Date.now(); LOC.state = 'on'; LOC.err = ''; }
     catch (e) { LOC.state = 'fail'; LOC.err = /driver_location|function/i.test(e.message || '') ? 'office update needed' : 'no signal'; }
     locShow();
@@ -1913,9 +2013,13 @@ function shareLocation(token, again) {
   /* keep the screen awake while the trip page is open, so the location keeps going */
   if (navigator.wakeLock && !LOC.lock) navigator.wakeLock.request('screen').then(l => { LOC.lock = l; l.addEventListener('release', () => { LOC.lock = null; }); }).catch(() => {});
   if (!LOC.tick) LOC.tick = setInterval(locShow, 20000);
+  /* phones only report a new position when it changes: ask again every 10 s so the office keeps seeing a fresh one */
+  /* (a phone that is not moving gives no new position, so the last one is sent again; a fresh fix replaces it when one comes) */
+  LOC.beatNow = () => { if (LOC.id == null || document.hidden) return; if (LOC.last) send(LOC.last, true); navigator.geolocation.getCurrentPosition(p => send(p, true), () => {}, {enableHighAccuracy: true, maximumAge: 5000, timeout: 9000}); };
+  clearInterval(LOC.beat); LOC.beat = setInterval(LOC.beatNow, 10000);
 }
-function stopLocation() { if (LOC.id != null && navigator.geolocation) navigator.geolocation.clearWatch(LOC.id); LOC.id = null; LOC.state = 'asking'; if (LOC.lock) LOC.lock.release().catch(() => {}); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && LOC.token && LOC.id != null && navigator.wakeLock && !LOC.lock) navigator.wakeLock.request('screen').then(l => { LOC.lock = l; }).catch(() => {}); });
+function stopLocation() { clearInterval(LOC.beat); if (LOC.id != null && navigator.geolocation) navigator.geolocation.clearWatch(LOC.id); LOC.id = null; LOC.state = 'asking'; if (LOC.lock) LOC.lock.release().catch(() => {}); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && LOC.beatNow) LOC.beatNow(); if (!document.hidden && LOC.token && LOC.id != null && navigator.wakeLock && !LOC.lock) navigator.wakeLock.request('screen').then(l => { LOC.lock = l; }).catch(() => {}); });
 
 function renderSetPassword(err) {
   $('#root').innerHTML = `<div class="login">
@@ -1945,7 +2049,7 @@ async function start() {
   catch (e) { fail(e); renderLogin('Could not load your account: ' + (e.message || e)); }
 }
 /* test hook, sample mode only (lets the automated tests read the numbers) */
-if (DEMO) window.__yls = {S, rideMath, render, api};
+if (DEMO) window.__yls = {S, rideMath, render, api, LOC};
 (async () => {
   const tripToken = new URLSearchParams(location.search).get('trip');
   if (tripToken) return renderTrip(tripToken);

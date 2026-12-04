@@ -26,7 +26,7 @@ await p.click('#sheet #sv'); await p.waitForTimeout(400); await full('06rideedit
 await p.keyboard.press('Escape'); await p.waitForTimeout(400);
 log('sheet closed after back:', await p.evaluate(()=>!document.querySelector('#sheet')));
 await p.click('#fab'); await p.waitForTimeout(400);
-await p.click('#f_rider'); await p.waitForTimeout(300); await p.click('#picker .cell:has-text("Sarah Goldberg")'); await p.waitForTimeout(300);
+await p.click('#f_rider'); await p.waitForTimeout(300); await p.click('.pres .cell:has-text("Sarah Goldberg")'); await p.waitForTimeout(300);
 log('pickup defaulted:', await p.inputValue('#f_from'));
 await p.fill('#f_from',''); await p.click('#f_from'); await p.waitForTimeout(300); await shot('07savedaddr');
 log('quick picks:', await p.evaluate(()=>[...document.querySelectorAll('#f_route ul:not([hidden]) li')].map(l=>l.textContent).slice(0,4)));
@@ -37,7 +37,7 @@ await p.click('#f_addstop'); await p.fill('#f_s0','Penn Station, Manhattan, NY')
 await p.fill('#f_to','Lakewood, NJ'); await p.click('#f_price'); await p.waitForTimeout(500);
 log('miles/h/m:', await p.inputValue('#f_mi'), await p.inputValue('#f_h'), await p.inputValue('#f_m'), 'price:', await p.inputValue('#f_price'));
 await p.fill('#f_price','120.50'); await p.dispatchEvent('#f_price','input');
-await p.click('#f_drv'); await p.waitForTimeout(300); await p.click('#picker [data-id]:not([data-id=""])'); await p.waitForTimeout(300);
+await p.click('#f_drv'); await p.waitForTimeout(300); await p.click('.pres [data-id]:not([data-id=""])'); await p.waitForTimeout(300);
 log('share @70% of 120.50:', await p.inputValue('#f_share'), 'keep:', await p.textContent('#f_keep'));
 await openPay(); await p.fill('#f_pct','75'); await p.dispatchEvent('#f_pct','input'); log('share @75%:', await p.inputValue('#f_share'));
 await openPay(); await p.fill('#f_pct','70'); await p.dispatchEvent('#f_pct','input');
@@ -84,7 +84,7 @@ log('confirm:', await d.textContent('.trip-end h1'));
 await d.click('#t_yes'); await d.waitForTimeout(700); await d.screenshot({path:`/tmp/t/v2/${scheme}-15driver.png`, fullPage:true});
 log('nav link:', await d.getAttribute('.nav-btn','href'));
 await d.fill('#t_wait','20'); await d.fill('#t_paid','8'); await d.fill('#t_rep','Client asked to stop at pharmacy');
-await d.click('#t_fin'); await d.waitForTimeout(300); await d.click('.as button[data-i="0"]'); await d.waitForTimeout(800);
+await d.click('#t_fin'); await d.waitForTimeout(300); await d.click('[data-m=none]'); await d.waitForTimeout(200); await d.click('#m_ok'); await d.waitForTimeout(800);
 log('driver finish:', await d.textContent('.trip-end h1'));
 await d.reload(); await d.waitForTimeout(700); log('after finish reopen:', await d.textContent('.trip-end h1'));
 log('ERRORS', errs); await b.close();
