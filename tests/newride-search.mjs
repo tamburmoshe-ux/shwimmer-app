@@ -58,7 +58,8 @@ await p.click('#f_rider .pick'); await p.waitForTimeout(150); await p.click('#f_
 check('tap outside: closes and keeps the chosen client', /Brian Murphy\s*Client/.test(await T('#f_rider')), await T('#f_rider'));
 
 /* driver search + new driver */
-await p.click('#f_drv .pick'); await p.waitForTimeout(250);
+check('driver: no driver yet shows the same search bar as the client, labeled for drivers', await p.getAttribute('#f_dq', 'placeholder') === 'Search driver: name or phone' && !!(await p.$('#f_drv .sbox')), await p.getAttribute('#f_dq', 'placeholder'));
+await p.click('#f_dq'); await p.waitForTimeout(250);
 check('driver: Me first, search focused, in place', /^Me/.test(await T('#f_drv .pres')) && await p.evaluate(() => document.activeElement.id === 'f_dq'), (await T('#f_drv .pres')).slice(0, 40));
 await p.fill('#f_dq', 'yossi'); await p.waitForTimeout(100);
 check('driver search by name', (await names()).join() === 'Yossi Levi', (await names()).join());

@@ -1,6 +1,7 @@
 {
   "version": "1.3",
   "notes": [
-    "New Ride and every other page now open the same way, with no slide"
+    "New Ride and every other page now open the same way, with no slide",
+    "New Ride: the driver search bar looks like the client one, labeled \"Search driver\""
   ]
 }

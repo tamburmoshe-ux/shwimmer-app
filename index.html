@@ -1339,7 +1339,7 @@ function rideForm(r, pre) {
   const isNew = !r;
   const blank = {ride_at: new Date().toISOString(), price: '', driver_share: '', tolls: '', tolls_paid_by: 'company', driver_expenses: '', rider_paid: false, driver_settled: false, driver_id: null, rider_id: null, stops: [], pickup: '', dropoff: ''};
   const src = r || (pre ? {...blank, rider_id: pre.rider_id, driver_id: pre.driver_id, pickup: pre.pickup, dropoff: pre.dropoff, stops: stopsOf(pre), price: pre.price, tolls: pre.tolls, tolls_paid_by: pre.tolls_paid_by || 'company', driver_share: pre.driver_share, driver_percent: pre.driver_percent, miles: pre.miles, minutes: pre.minutes, driver_instructions: pre.driver_instructions} : blank);
-  const st = {rider: src.rider_id || null, driver: src.driver_id || null, stops: stopsOf(src), pct: src.driver_id ? pctOf(src) : num(S.settings.driver_percent), sug: null};
+  const st = {rider: src.rider_id || null, driver: src.driver_id || null, meChosen: !isNew && !src.driver_id, stops: stopsOf(src), pct: src.driver_id ? pctOf(src) : num(S.settings.driver_percent), sug: null};
   /* lock: 'pct' = the % decides the share (default); 'share' = a typed $ share stays and the % follows */
   let priceTouched = !isNew || !!pre, lock = !isNew ? 'share' : 'pct', distTouched = src.miles != null;
   const mins0 = src.minutes != null ? Math.round(num(src.minutes)) : null;
@@ -1517,11 +1517,13 @@ function rideForm(r, pre) {
   };
   const drawDriver = search => {
     const el = g('f_drv'), p = S.drivers.find(x => x.id === st.driver);
-    if (!search) { el.innerHTML = `<button type="button" class="cell av-row pick">${p ? person(p, 'Driver') : `<span class="av me">${I.drivers()}</span><span class="grow">Me</span><span class="sec f15">I drove it</span>${chev}`}</button>`; el.firstElementChild.onclick = () => drawDriver(true).focus(); return; }
-    return peopleSearch(el, {list: driverList, noun: 'driver', me: true, selId: () => st.driver,
+    /* nothing chosen yet: the same search bar as the client one (left empty, the ride is saved as Me) */
+    const chosen = p || st.meChosen;
+    if (!search && chosen) { el.innerHTML = `<button type="button" class="cell av-row pick">${p ? person(p, 'Driver') : `<span class="av me">${I.drivers()}</span><span class="grow">Me</span><span class="sec f15">I drove it</span>${chev}`}</button>`; el.firstElementChild.onclick = () => drawDriver(true).focus(); return; }
+    return peopleSearch(el, {list: driverList, noun: 'driver', me: true, selId: () => (p || st.meChosen) ? st.driver : false,
       onAdd: async (name, phone) => { const nd = await api.save('drivers', {name, phone: phone || ''}); S.drivers.push(nd); return nd.id; },
-      onClose: () => drawDriver(),
-      onPick: id => { st.driver = id; applyPay(); drawDriver(); update(); }});
+      onClose: chosen ? () => drawDriver() : null,
+      onPick: id => { st.driver = id; st.meChosen = !id; applyPay(); drawDriver(); update(); }});
   };
   const drawAt = () => { const v = g('f_at').value; g('f_atv').textContent = v ? new Date(v).toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'Choose'; };
   g('f_at').addEventListener('click', () => { try { g('f_at').showPicker(); } catch (e) {} });
