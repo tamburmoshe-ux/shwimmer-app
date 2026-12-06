@@ -197,6 +197,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .fr.dt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .route-box{position:relative}
 .route-box:before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.route-box:first-child:before{display:none}
 .trip{gap:14px}.trip input{text-align:left}
 .dot{flex:none;width:10px;height:10px;position:relative;z-index:1}
 .dot.a{border-radius:50%;background:var(--label)}.dot.b{background:var(--label);border-radius:2px}
@@ -375,7 +376,7 @@ main{padding-bottom:24px}
 .bkl{display:none}
 .sheet-bg{background:#0000;animation:none;align-items:stretch}
 @media (min-width:620px){.sheet-bg{background:#00000066;animation:fade .25s}}
-.sheet{height:100%;border-radius:0!important;padding-bottom:calc(30px + env(safe-area-inset-bottom));animation:push .36s cubic-bezier(.2,.85,.25,1);box-shadow:-8px 0 30px #00000026}
+.sheet{height:100%;border-radius:0!important;padding-bottom:calc(30px + env(safe-area-inset-bottom));animation:none;box-shadow:none}
 @keyframes push{from{transform:translateX(100%)}}
 .sh{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:none}
 .sh>*{pointer-events:auto}
@@ -404,6 +405,89 @@ main{padding-bottom:24px}
 .upd .ok{width:22px;height:22px;vertical-align:-5px;color:var(--green)}
 .uring{display:inline-block;width:14px;height:14px;border:2px solid var(--ter);border-top-color:var(--label);border-radius:50%;vertical-align:-2px;margin-right:6px;animation:rot .8s linear infinite}
 .vrow .badge{background:var(--red);color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px;margin-left:8px}
+
+/* ---- r23: page title next to the back button; main action fixed at the bottom ---- */
+.sh{background:var(--bg)!important;gap:12px;justify-content:flex-start}
+.sh .nb.r{margin-left:auto}
+.sht{flex:1;min-width:0;margin:0;font-size:26px;line-height:32px;font-weight:700;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.sheet{display:flex;flex-direction:column}.sheet>*{flex-shrink:0}
+.sheet:has(>.sfoot){padding-bottom:0}
+.sfoot{position:sticky;bottom:0;z-index:3;margin-top:auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
+.sfoot .big-btn{width:100%;margin:0;border-radius:14px}
+.sfoot .big-btn:disabled{opacity:.5}
+.cform .grp+.hd,.cform>.hd{padding-top:10px}
+.sheet:has(#f_route) .hd{padding-top:4px;padding-bottom:2px;font-size:12px}
+.sheet:has(#f_route) .grp.ppl .cell.av-row{min-height:40px}
+.sheet:has(#f_route) .grp .fr,.sheet:has(#f_route) .grp .cell{min-height:38px;padding-top:0;padding-bottom:0;font-size:16px}
+.sheet:has(#f_route) .grp .fr input{height:38px;font-size:16px}
+.sheet:has(#f_route) .grp .fr.trip,.sheet:has(#f_route) .route-box .fr,.sheet:has(#f_route) .route-box .cell{min-height:38px}
+.sheet:has(#f_route) #f_addstop{min-height:34px}
+.sheet:has(#f_route) .seg{height:32px}
+.sheet:has(#f_route) .grp.ppl .sbox-row{min-height:42px}
+.sheet:has(#f_route) .sfoot{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+.sheet:has(#f_route) .sfoot .big-btn{height:44px}
+.sheet:has(#f_route) .grp+.hd{padding-top:6px}
+.sheet:has(#f_route) .grp.ppl{margin-top:2px!important}
+.sheet:has(#f_route) .sh{height:calc(48px + env(safe-area-inset-top))}
+.sheet:has(#f_route) #f_q .seg{margin:4px 16px}
+.sheet:has(#f_route) #f_use{height:28px}
+.sheet:has(#f_route) .fr>span:first-child{white-space:nowrap}
+.dtrow{gap:6px}.dtrow .dpart{display:flex;align-items:center;flex:1;min-width:0;gap:0;align-self:stretch}.dtrow .dpart>span:first-child{flex:none}
+.dtrow .vsep{width:.5px;align-self:stretch;margin:8px 4px;background:var(--sep)}.dtrow .tlab{flex:none;margin-right:auto}
+.dtrow .hmbox{margin-left:0}
+/* ---- r23: distance and drive time as two small glass tiles under the route ---- */
+.tiles{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);gap:8px;margin:6px 16px 0}
+.tiles+.hd{padding-top:4px!important}
+.tile input{letter-spacing:-.01em}
+.tile{display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:4px 12px;border-radius:14px;background:light-dark(#ffffffb3,#2c2c2eb3);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:inset 0 0 0 .5px light-dark(#0000001a,#ffffff1f),0 1px 4px #00000014;transition:background .3s,color .3s;cursor:text}
+.tile .tl{font-size:12px;font-weight:600;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tl b{font-weight:700}
+.tile .tv{display:flex;align-items:baseline;gap:0;font-size:19px;font-weight:700;line-height:22px}
+.tile input{border:0;background:none;outline:none;color:inherit;font:inherit;padding:0!important;margin:0!important;text-align:left!important;flex:none!important;height:24px;-moz-appearance:textfield}
+.tile input::-webkit-inner-spin-button,.tile input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.tile input::placeholder{color:var(--ter)}
+.tile .unit{font-size:14px;font-weight:600;color:var(--sec);margin:0 6px 0 1px!important;min-width:0}
+.tile .hmbox{margin:0;gap:3px}.tile .hmbox input{width:auto;text-align:left}
+.tile #f_estnote{display:none}
+.teta.t-ok{background:light-dark(#34c75926,#30d15833);color:light-dark(#1d7a35,#4ee07a)}
+.teta.t-slow{background:light-dark(#ff950029,#ff9f0a38);color:light-dark(#b25f00,#ffb340)}
+.teta.t-jam{background:light-dark(#ff3b3026,#ff453a3d);color:light-dark(#c4221a,#ff6961)}
+.teta[class*=t-] .tl,.teta[class*=t-] .unit{color:inherit;opacity:.85}
+/* ---- r23: Note and Payment as two tiles ---- */
+.tiles.two{grid-template-columns:1fr 1fr}
+.tile.tbtn{border:0;text-align:left;color:var(--label);font:inherit;cursor:pointer}
+.tile.tbtn .ts{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sec)}
+.tile.tbtn.has .ts{color:var(--label)}
+.tile.tbtn.paid .ts{color:var(--green)}
+.tile.tbtn.open{box-shadow:inset 0 0 0 1.5px var(--label)}
+.tile.tbtn:active{transform:scale(.98)}
+/* ---- r23: Review as a receipt ---- */
+.rcpt{margin:8px 16px 0;padding:18px 18px 26px;background:light-dark(#fff,#1c1c1e);border-radius:14px 14px 0 0;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px #0000000f;
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 10px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 10px repeat-x;
+  mask:linear-gradient(#000,#000) top/100% calc(100% - 10px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 10px repeat-x}
+.rc-top{text-align:center}
+.rc-brand{font-size:11px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--sec)}
+.rc-no{font-size:26px;font-weight:700;margin-top:4px;letter-spacing:.02em}
+.rc-when{font-size:15px;color:var(--sec);margin-top:2px}
+.rc-cut{border-top:1.5px dashed var(--sep);margin:12px 0}
+.rc-r{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0}
+.rc-r>span{color:var(--sec);flex:none}
+.rc-r>b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+.rc-r>b small{display:block;font-weight:400;font-size:13px;color:var(--sec)}
+.rc-r.sub{font-size:14px}.rc-r.sub>b{font-weight:500;color:var(--sec)}
+.rc-tot{border-top:1.5px solid var(--label);margin-top:6px;padding-top:8px;font-size:19px}.rc-tot>span{color:var(--label);font-weight:700}.rc-tot>b{font-weight:800}
+.rc-pt{display:flex;gap:12px;align-items:flex-start;padding:4px 0}
+.rc-pt>span{min-width:0;font-weight:500}.rc-pt small{display:block;font-size:12px;color:var(--sec);font-weight:500}
+.rc-d{flex:none;width:9px;height:9px;margin-top:22px;background:var(--label);border-radius:50%}.rc-d.b{border-radius:2px}.rc-d.s{background:none;border:2px solid var(--label);width:9px;height:9px}
+.rc-note{padding:4px 0;white-space:pre-wrap}.rc-note small{display:block;font-size:12px;color:var(--sec)}
+.rcpt em{font-style:normal;color:var(--orange)}
+/* ---- r24: ride number on New Ride, drafts on Home ---- */
+.sh-no{margin-left:auto;font-size:17px;font-weight:300;letter-spacing:.04em;color:var(--sec);font-variant-numeric:tabular-nums;padding-right:4px;pointer-events:none}
+.draft-row{gap:8px}
+.drow-main{border:0;background:none;padding:0;text-align:left;color:var(--label);min-width:0;display:flex;flex-direction:column;gap:2px}
+.drow-1{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden}.drow-1 .chip{height:20px;font-size:12px;padding:0 8px}
+.drow-main>.sec{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-btn.dz-btn{color:var(--red)}
 </style>
 </head>
 <body>
@@ -487,6 +571,9 @@ function supaApi() {
       const out = ok(res); if (skipped.length) out._skipped = skipped; return out;
     },
     async del(t, id) { ok(await sb.from(t).delete().eq(keyOf(t), id)); },
+    /* New Ride takes its ride number right away (database update v10) */
+    async newDraft() { const r = ok(await sb.rpc('new_draft_ride')); return Array.isArray(r) ? r[0] : r; },
+    async delDraft(no) { ok(await sb.rpc('delete_draft_ride', {p_ride: no})); },
     async markAll(col, id, field) { ok(await sb.from('rides').update({[field]: true}).eq(col, id).eq(field, false)); },
     async markRides(nos, patch) { return ok(await sb.from('rides').update(patch).in('ride_no', nos).select()); },
     async createInvoice(riderId, nos, total) {
@@ -586,6 +673,8 @@ function demoApi() {
       if (r[k] != null) { const i = D[t].findIndex(x => x[k] === r[k]); D[t][i] = {...D[t][i], ...r}; return wait(D[t][i]); }
       r[k] = t === 'rides' ? ++n : uid(); D[t].push(r); return wait(t === 'rides' ? fill(r) : r);
     },
+    async newDraft() { const no = D.freeNos && D.freeNos.length ? D.freeNos.sort((a, b) => a - b).shift() : ++n; const r = {ride_no: no, is_draft: true, ride_at: new Date().toISOString(), price: 0, driver_share: 0, stops: [], rider_paid: false, driver_settled: false}; D.rides.push(r); return wait(fill(r)); },
+    async delDraft(no) { const had = D.rides.some(x => x.ride_no === no && x.is_draft); D.rides = D.rides.filter(x => !(x.ride_no === no && x.is_draft)); if (had) (D.freeNos = D.freeNos || []).push(no); return wait(1); },
     async del(t, id) { const k = keyOf(t); D[t] = D[t].filter(x => x[k] !== id); if (t === 'drivers') D.rides.forEach(r => { if (r.driver_id === id) r.driver_id = null; }); if (t === 'riders') D.rides.forEach(r => { if (r.rider_id === id) r.rider_id = null; }); return wait(1); },
     async markAll(col, id, field) { D.rides.forEach(r => { if (r[col] === id) r[field] = true; }); return wait(1); },
     async markRides(nos, patch) { D.rides.forEach(r => { if (nos.includes(r.ride_no)) Object.assign(r, patch); }); return wait(D.rides.filter(r => nos.includes(r.ride_no)).map(fill)); },
@@ -636,6 +725,8 @@ function demoApi() {
   };
 }
 const api = DEMO ? demoApi() : supaApi();
+/* drafts are rows in the rides table marked is_draft; they never count anywhere, so the app keeps them in S.drafts */
+{ const list = api.list.bind(api); api.list = async t => { const a = await list(t); if (t !== 'rides') return a; S.drafts = a.filter(r => r.is_draft).map(r => ({...r, ride_code: r.ride_code || code(r.ride_no)})); return a.filter(r => !r.is_draft); }; }
 
 /* ---------------- MAPS: Google (address suggestions + traffic) ---------------- */
 const Maps = {
@@ -656,17 +747,17 @@ const Maps = {
   demoLeg(a, b, when) {
     let h = 0; for (const ch of a + '|' + b) h = (h * 31 + ch.charCodeAt(0)) % 997;
     const miles = 4 + h % 38; const hr = new Date(when).getHours(); const traffic = hr >= 15 && hr <= 19 ? 2.3 : 1.7;
-    return {miles, minutes: Math.round(miles * traffic + 4)};
+    return {miles, minutes: Math.round(miles * traffic + 4), base: Math.round(miles * 1.45 + 4)};
   },
   /* real driving route with traffic, through every stop (Google Routes API). Needs GOOGLE_KEY. */
   async routeAll(points, when) {
     const loc = t => ({address: t});
     const body = {origin: loc(points[0]), destination: loc(points[points.length - 1]), intermediates: points.slice(1, -1).map(loc), travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE', units: 'IMPERIAL'};
     if (new Date(when) > new Date(Date.now() + 5 * 60000)) body.departureTime = new Date(when).toISOString();
-    const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': C.GOOGLE_KEY, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration'}, body: JSON.stringify(body)});
+    const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': C.GOOGLE_KEY, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.staticDuration'}, body: JSON.stringify(body)});
     const j = await r.json(); if (j.error) throw new Error(j.error.message);
     const rt = (j.routes || [])[0]; if (!rt) throw new Error('No driving route found between those addresses');
-    return {miles: Math.round(rt.distanceMeters / 1609.34 * 10) / 10, minutes: Math.ceil(parseInt(rt.duration) / 60), demo: false};
+    return {miles: Math.round(rt.distanceMeters / 1609.34 * 10) / 10, minutes: Math.ceil(parseInt(rt.duration) / 60), base: rt.staticDuration ? Math.ceil(parseInt(rt.staticDuration) / 60) : null, demo: false};
   },
   /* with a key: Google's route; without one (or if Google fails): the demo estimate */
   async estimateLive(points, when) {
@@ -675,9 +766,9 @@ const Maps = {
   },
   /* points: [pickup, ...stops, drop-off] as text */
   estimate(points, when) {
-    let miles = 0, minutes = 0;
-    for (let i = 0; i < points.length - 1; i++) { const l = this.demoLeg(points[i], points[i + 1], when); miles += l.miles; minutes += l.minutes; }
-    return {miles, minutes, demo: true};
+    let miles = 0, minutes = 0, base = 0;
+    for (let i = 0; i < points.length - 1; i++) { const l = this.demoLeg(points[i], points[i + 1], when); miles += l.miles; minutes += l.minutes; base += l.base; }
+    return {miles, minutes, base, demo: true};
   },
   async route(a, b, when) {
     if (!C.GOOGLE_KEY) return this.demoLeg(a.text, b.text, when);
@@ -685,12 +776,15 @@ const Maps = {
     const loc = p => p.id ? {placeId: p.id} : {address: p.text};
     const body = {origin: loc(a), destination: loc(b), travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE', units: 'IMPERIAL'};
     if (new Date(when) > new Date(Date.now() + 5 * 60000)) body.departureTime = new Date(when).toISOString();
-    const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': C.GOOGLE_KEY, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration'}, body: JSON.stringify(body)});
+    const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': C.GOOGLE_KEY, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.staticDuration'}, body: JSON.stringify(body)});
     const j = await r.json(); if (j.error) throw new Error(j.error.message);
     const rt = (j.routes || [])[0]; if (!rt) throw new Error('No driving route found between those addresses');
     return {miles: Math.round(rt.distanceMeters / 1609.34 * 10) / 10, minutes: Math.ceil(parseInt(rt.duration) / 60)};
   }
 };
+/* traffic compared with the same drive on empty roads: under 15% slower is normal (green), up to 40% slower is some traffic (orange), more is heavy (red) */
+const trafficLevel = (base, now) => { if (!base || now == null || !(now > 0)) return null; const delay = Math.max(0, now - base), r = now / base;
+  return {delay, level: r >= 1.4 && delay >= 10 ? 'jam' : r >= 1.15 && delay >= 4 ? 'slow' : 'ok'}; };
 /* a ride is live once the driver opened the link (or started, or sent a location lately) and until they finish */
 const LOC_FRESH = 15 * 60000;
 const isLive = r => !r.driver_finished_at && !!r.driver_token && (!!r.driver_started_at || !!r.driver_opened_at || (!!r.driver_loc_at && Date.now() - new Date(r.driver_loc_at) < LOC_FRESH));
@@ -749,7 +843,7 @@ function applyLook() {
 applyLook();
 /* ---------------- STATE ---------------- */
 const MANUAL = !C.GOOGLE_KEY && !DEMO;
-const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], profiles: [], settings: null, filter: 'month', q: '', repMonth: monthKey(new Date()), rideMonth: monthKey(new Date())};
+const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], drafts: [], profiles: [], settings: null, filter: 'month', q: '', repMonth: monthKey(new Date()), rideMonth: monthKey(new Date())};
 const can = sec => S.me && (S.me.is_admin || S.me['see_' + sec]);
 const canLogins = () => !!S.me && (S.me.is_admin || S.me.can_add_logins);
 const roleOf = p => p.is_admin || p.is_owner ? 'Admin' : '';
@@ -990,11 +1084,18 @@ function needsAttention() {
       <button class="cell ico-row" data-act="unpaid" data-k="rowes"><span class="ic">${I.dollar}</span><span class="grow">Clients owe you<span class="sec f13" style="display:block">${riderOwe.length} unpaid ride${riderOwe.length === 1 ? '' : 's'}</span></span><span class="owe-r"><span class="money ${oweSum ? 'orange' : 'sec'}">${money(oweSum)}</span>${oweSum ? '<span class="sec f13">owed to you</span>' : ''}</span>${chev}</button>
       <button class="cell ico-row" data-act="unpaid" data-k="dowes"><span class="ic">${I.drivers()}</span><span class="grow">${drvSum < 0 ? 'Drivers owe you' : 'You owe drivers'}<span class="sec f13" style="display:block">${drvOwe.length} ride${drvOwe.length === 1 ? '' : 's'} not settled</span></span><span class="money ${drvSum ? 'orange' : 'sec'}">${money(Math.abs(drvSum))}</span>${chev}</button></div>`;
 }
+function draftRow(r) {
+  const rd = S.riders.find(p => p.id === r.rider_id), route = [r.pickup, r.dropoff].filter(Boolean).map(short).join(' → ');
+  return `<div class="cell draft-row"><button type="button" class="grow drow-main" data-act="editdraft" data-no="${r.ride_no}"><span class="drow-1"><b>${esc(r.ride_code || code(r.ride_no))}</b><span class="chip warn">Draft</span>${rd ? `<span class="sec f15">${esc(rd.name)}</span>` : ''}</span>
+    <span class="sec f13">${esc(route || 'No route yet')}${num(r.price) ? ' · ' + money(r.price) : ''}</span></button>
+    <button type="button" class="mini-btn" data-act="editdraft" data-no="${r.ride_no}">Edit</button><button type="button" class="mini-btn dz-btn" data-act="deldraft" data-no="${r.ride_no}" aria-label="Delete draft ${esc(r.ride_code || code(r.ride_no))}">Delete</button></div>`;
+}
 function viewHome(m) {
   const first = /@/.test(S.me.full_name || '') ? '' : String(S.me.full_name || '').split(/\s/)[0];
   const from = Date.now() - 864e5, to = Date.now();
   const recent = can('rides') ? S.rides.filter(r => { const t = new Date(r.ride_at).getTime(); return t >= from && t <= to; }).sort((a, b) => new Date(b.ride_at) - new Date(a.ride_at)) : [];
   m.innerHTML = `<p class="greet">${greet()}${first ? ', ' + esc(first) : ''}</p>
+    ${can('rides') && S.drafts.length ? `<div class="hd">Drafts · not saved yet</div><div class="grp" id="drafts">${S.drafts.slice().sort((a, b) => b.ride_no - a.ride_no).map(draftRow).join('')}</div>` : ''}
     ${can('rides') ? `<div id="livebox"></div>
     <div class="hd">Last 24 hours</div>${recent.length ? `<div class="grp" id="recent">${recent.map(rideRow).join('')}</div><div class="fab-space"></div>` : '<div class="grp"><div class="cell sec">No rides in the last 24 hours</div></div>'}` : ''}
     ${!can('rides') && !can('reports') ? '<div class="empty"><b>Welcome</b>Your login has no sections turned on yet. Ask the admin.</div>' : ''}
@@ -1156,17 +1257,20 @@ addEventListener('popstate', () => {
   addEventListener('touchcancel', () => { sx = null; }, {passive: true});
 }
 
+/* the page's main action (Review, Save, Add...) sits fixed at the bottom; Edit and ••• stay as a small button top right */
+const pageAct = (label, attr) => !label ? ['<span></span>', ''] : /^(Edit|[•.…]+)$/.test(label) ? [`<button class="nb r pill" ${attr}>${label}</button>`, ''] : ['<span></span>', `<div class="sfoot"><button class="big-btn" ${attr}>${label}</button></div>`];
+const pageTop = (back, title, right) => `<div class="sh">${back}<h1 class="sht">${esc(title)}</h1>${right}</div>`;
 function sheet(title, body, saveLabel) {
   /* replacing an open sheet (view -> edit, etc.) keeps the same back-history entry */
-  const had = $('#sheet'); if (had) had.remove();
+  const had = $('#sheet'); if (had) { if (had._beforeClose) had._beforeClose(); had.remove(); }
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
-  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh">${backBtn(screenTitle(), 'data-act="close"')}${saveLabel ? `<button class="nb r pill" id="sv">${saveLabel}</button>` : '<span></span>'}</div><h1 class="lt slt">${esc(title)}</h1>${body}</div>`;
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">${(a => pageTop(backBtn(screenTitle(), 'data-act="close"'), title, a[0]) + body + a[1])(pageAct(saveLabel, 'id="sv"'))}</div>`;
   bg.addEventListener('click', e => { if (e.target === bg) goBack(); });
   document.body.appendChild(bg); document.body.style.overflow = 'hidden';
   if (!had) pushNav(() => closeSheet(true));
   return bg;
 }
-function closeSheet(fromNav) { const s = $('#sheet'); if (!s) return; s.remove(); document.body.style.overflow = ''; if (!fromNav) dropNav(); }
+function closeSheet(fromNav) { const s = $('#sheet'); if (!s) return; if (s._beforeClose) s._beforeClose(); s.remove(); document.body.style.overflow = ''; if (!fromNav) dropNav(); }
 function actionSheet(msg, actions) {
   const bg = document.createElement('div'); bg.className = 'as';
   let open = true; const shut = fromNav => { if (!open) return; open = false; bg.remove(); if (!fromNav) dropNav(); };
@@ -1275,6 +1379,34 @@ function rideSummary(r) {
     <div class="hd">Driver</div><div class="grp">${row('Driven by', esc(driverName(r.driver_id)))}${r.driver_instructions ? `<div class="cell"><span class="grow"><span class="sec f13" style="display:block">Note for the driver</span><span style="white-space:pre-wrap">${esc(r.driver_instructions)}</span></span></div>` : ''}</div>
     ${r.notes ? `<div class="hd">Notes</div><div class="grp"><div class="cell"><span class="grow" style="white-space:pre-wrap">${esc(r.notes)}</span></div></div>` : ''}`;
 }
+/* the Review page: the ride as a receipt, one clean list to check for mistakes */
+function rideReceipt(r) {
+  const x = rideMath(r), rd = S.riders.find(p => p.id === r.rider_id), stops = stopsOf(r);
+  const row = (l, v, c) => `<div class="rc-r ${c || ''}"><span>${l}</span><b>${v}</b></div>`;
+  const pt = (k, label, text) => `<div class="rc-pt"><i class="rc-d ${k}"></i><span><small>${label}</small>${esc(text || '—')}</span></div>`;
+  const when = new Date(r.ride_at);
+  return `<div class="rcpt">
+    <div class="rc-top"><div class="rc-brand">YL Chauffeur Service</div><div class="rc-no">${esc(r.ride_code || 'New ride')}</div>
+      <div class="rc-when">${esc(when.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'}))} · ${esc(when.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}))}</div></div>
+    <div class="rc-cut"></div>
+    ${row('Client', rd ? esc(rd.name) + (rd.phone ? `<small>${esc(rd.phone)}</small>` : '') : '<em>No client</em>')}
+    ${row('Driver', r.driver_id ? esc(driverName(r.driver_id)) : 'Me')}
+    <div class="rc-cut"></div>
+    ${pt('a', 'Pickup', r.pickup)}${stops.map((t, i) => pt('s', 'Stop ' + (i + 1), t)).join('')}${pt('b', 'Drop-off', r.dropoff)}
+    ${r.miles != null ? row('Distance', esc(r.miles) + ' mi') : ''}${r.minutes != null ? row('Drive time', hm(r.minutes)) : ''}
+    <div class="rc-cut"></div>
+    ${row('Price', money(x.price))}
+    ${x.tolls ? row('Tolls (paid by ' + (r.tolls_paid_by === 'driver' && r.driver_id ? 'driver' : 'company') + ')', money(x.tolls)) : ''}
+    ${r.driver_id ? (x.exp ? row(`Driver share (${esc(r2(pctOf(r)))}%)`, money(x.share), 'sub') + row('Driver paid for the client', money(x.exp), 'sub') + row('Driver gets', money(x.driverGets)) : row(`Driver gets (${esc(r2(pctOf(r)))}%)`, money(x.driverGets))) : ''}
+    <div class="rc-r rc-tot"><span>You keep</span><b class="${x.kept < 0 ? 'red' : 'green'}">${money(x.kept)}</b></div>
+    <div class="rc-cut"></div>
+    ${row('Client', r.rider_paid ? '<span class="green">Paid</span>' : '<span class="orange">Owes ' + money(x.price) + '</span>')}
+    ${r.driver_id ? row('Driver', r.driver_settled ? '<span class="green">Paid</span>' : '<span class="orange">Not paid yet</span>') : ''}
+    ${r.driver_instructions || r.notes ? '<div class="rc-cut"></div>' : ''}
+    ${r.driver_instructions ? `<div class="rc-note"><small>Note for the driver</small>${esc(r.driver_instructions)}</div>` : ''}
+    ${r.notes ? `<div class="rc-note"><small>Notes (only you)</small>${esc(r.notes)}</div>` : ''}
+  </div>`;
+}
 function tripLog(r) {
   if (!r.driver_finished_at && !r.driver_started_at) return '';
   const extra = [r.driver_wait_minutes ? ['Wait / layover', hm(r.driver_wait_minutes)] : null, num(r.driver_tolls) ? ['Tolls the driver paid', money(r.driver_tolls)] : null, num(r.driver_paid_out) ? ['Driver paid for the client', money(r.driver_paid_out)] : null].filter(Boolean);
@@ -1314,7 +1446,9 @@ function rideView(r) {
 const findRide = no => S.rides.find(x => x.ride_no === no);
 /* put saved rows into the list without reloading every ride */
 function mergeRides(rows) {
-  rows.forEach(row => { row = {...row, ride_code: row.ride_code || code(row.ride_no)}; const i = S.rides.findIndex(x => x.ride_no === row.ride_no); if (i >= 0) S.rides[i] = {...S.rides[i], ...row}; else S.rides.push(row); });
+  rows.forEach(row => { row = {...row, ride_code: row.ride_code || code(row.ride_no)};
+    S.drafts = S.drafts.filter(x => x.ride_no !== row.ride_no);
+    if (row.is_draft) { S.drafts.unshift(row); return; } const i = S.rides.findIndex(x => x.ride_no === row.ride_no); if (i >= 0) S.rides[i] = {...S.rides[i], ...row}; else S.rides.push(row); });
   S.rides.sort((a, b) => b.ride_no - a.ride_no);
 }
 async function patchRides(nos, patch) { const rows = await api.markRides(nos, patch); mergeRides(rows); render(true); return rows; }
@@ -1328,7 +1462,7 @@ const dbMsg = e => {
 /* a full-screen layer on top of the ride form (review before saving, invoices) */
 function layer(title, backLabel, body, actionLabel) {
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.style.zIndex = 26;
-  bg.innerHTML = `<div class="sheet"><div class="sh">${backBtn(backLabel, 'data-x="1"')}${actionLabel ? `<button class="nb r pill" data-ok="1">${actionLabel}</button>` : '<span></span>'}</div><h1 class="lt slt">${esc(title)}</h1>${body}</div>`;
+  bg.innerHTML = `<div class="sheet">${(a => pageTop(backBtn(backLabel, 'data-x="1"'), title, a[0]) + body + a[1])(pageAct(actionLabel, 'data-ok="1"'))}</div>`;
   let open = true; const close = fromNav => { if (!open) return; open = false; bg.remove(); if (!fromNav) dropNav(); };
   bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-x]')) close(); });
   document.body.appendChild(bg); pushNav(() => close(true));
@@ -1336,21 +1470,24 @@ function layer(title, backLabel, body, actionLabel) {
 }
 
 function rideForm(r, pre) {
-  const isNew = !r;
+  /* a draft opens like a new ride, with its number and what was typed */
+  const draft = r && r.is_draft ? r : null, isNew = !r || !!draft;
   const blank = {ride_at: new Date().toISOString(), price: '', driver_share: '', tolls: '', tolls_paid_by: 'company', driver_expenses: '', rider_paid: false, driver_settled: false, driver_id: null, rider_id: null, stops: [], pickup: '', dropoff: ''};
   const src = r || (pre ? {...blank, rider_id: pre.rider_id, driver_id: pre.driver_id, pickup: pre.pickup, dropoff: pre.dropoff, stops: stopsOf(pre), price: pre.price, tolls: pre.tolls, tolls_paid_by: pre.tolls_paid_by || 'company', driver_share: pre.driver_share, driver_percent: pre.driver_percent, miles: pre.miles, minutes: pre.minutes, driver_instructions: pre.driver_instructions} : blank);
-  const st = {rider: src.rider_id || null, driver: src.driver_id || null, stops: stopsOf(src), pct: src.driver_id ? pctOf(src) : num(S.settings.driver_percent), sug: null};
+  const st = {rider: src.rider_id || null, driver: src.driver_id || null, meChosen: !isNew && !src.driver_id, stops: stopsOf(src), pct: src.driver_id ? pctOf(src) : num(S.settings.driver_percent), sug: null};
   /* lock: 'pct' = the % decides the share (default); 'share' = a typed $ share stays and the % follows */
-  let priceTouched = !isNew || !!pre, lock = !isNew ? 'share' : 'pct', distTouched = src.miles != null;
+  if (draft) { st.no = draft.ride_no; st.meChosen = false; }
+  let priceTouched = !isNew || !!pre || (draft && num(draft.price) > 0), lock = !isNew ? 'share' : 'pct', distTouched = src.miles != null;
   const mins0 = src.minutes != null ? Math.round(num(src.minutes)) : null;
   const bg = sheet(isNew ? (pre ? 'Repeat Ride' : 'New Ride') : `Edit ${r.ride_code || code(r.ride_no)}`, `
     <div class="grp ppl" style="margin-top:10px"><div id="f_rider"></div><div id="f_drv"></div></div>
-<div class="hd">Route</div><div class="grp" style="position:relative;z-index:4">
-      <label class="fr dt"><span>Pickup time</span><span class="dtv" id="f_atv"></span>${chev}<input id="f_at" type="datetime-local" value="${toLocalInput(src.ride_at)}" aria-label="Pickup time"></label>
+<div class="grp" style="margin-top:6px"><label class="fr dt"><span>Pickup time</span><span class="dtv" id="f_atv"></span>${chev}<input id="f_at" type="datetime-local" value="${toLocalInput(src.ride_at)}" aria-label="Pickup time"></label></div>
+    <div class="grp" style="position:relative;z-index:4;margin-top:6px">
       <div class="route-box" id="f_route"></div>
       <button type="button" class="cell blue" id="f_addstop"><span class="ic sm">${I.plus}</span><span class="grow">Add a Stop</span></button>
-      <label class="fr"><span>Distance<small class="sec f13" id="f_estnote" style="display:block">${C.GOOGLE_KEY ? 'Google Maps with traffic' : 'Demo estimate'}</small></span><input id="f_mi" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${esc(src.miles ?? '')}" class="rv"><span class="unit">mi</span></label>
-      <div class="fr"><span>Time</span><span class="hmbox"><input id="f_h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${mins0 != null ? Math.floor(mins0 / 60) : ''}" aria-label="Hours"><span class="unit">h</span><input id="f_m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" value="${mins0 != null ? mins0 % 60 : ''}" aria-label="Minutes"><span class="unit">min</span></span></div></div>
+      </div>
+    <div class="tiles"><label class="tile tmi"><span class="tl">Distance</span><span class="tv"><input id="f_mi" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${esc(src.miles ?? '')}" class="rv"><span class="unit">mi</span></span><small class="sec f13" id="f_estnote" hidden>${C.GOOGLE_KEY ? 'Google Maps with traffic' : 'Demo estimate'}</small></label>
+      <div class="tile teta" id="f_eta"><span class="tl">Drive time<b id="f_delay"></b></span><span class="tv"><span class="hmbox"><input id="f_h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${mins0 != null ? Math.floor(mins0 / 60) : ''}" aria-label="Hours"><span class="unit">h</span><input id="f_m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" value="${mins0 != null ? mins0 % 60 : ''}" aria-label="Minutes"><span class="unit">min</span></span></span></div></div>
     <div class="hd">Price</div><div class="grp">
       <div id="f_q"></div>
       <label class="fr"><span>Price</span><span class="unit pre">$</span><input id="f_price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.price)}" class="rv b"></label>
@@ -1362,18 +1499,27 @@ function rideForm(r, pre) {
         <div class="cell"><span class="grow">Driver gets in total</span><span class="money b" id="f_dgets"></span></div></div>
       <div class="cell"><span class="grow">You keep</span><span class="money green b" id="f_keep"></span></div></div>
     <p class="ft" id="f_keepsub" hidden></p>
-        <div class="hd">Note</div><div class="grp"><button type="button" class="cell fold" id="f_moretog" aria-expanded="false"><span class="grow">Note for driver, payment</span><span class="sec" id="f_moresum"></span><span class="fchev">${chev}</span></button>
-      <div id="f_more" hidden>
+    <div class="tiles two"><button type="button" class="tile tbtn" id="f_notetog" aria-expanded="false"><span class="tl">Note</span><span class="ts" id="f_notesum"></span></button>
+      <button type="button" class="tile tbtn" id="f_paidtog" aria-expanded="false"><span class="tl">Payment</span><span class="ts" id="f_paidsum"></span></button></div>
+    <div class="grp" id="f_notebox" style="margin-top:6px" hidden>
         <label class="fr"><textarea id="f_dnote" placeholder="Note for the driver: flight, door, sign name… (the driver sees this)">${esc(src.driver_instructions || '')}</textarea></label>
-        ${tg('f_rpaid', 'Client paid', src.rider_paid)}<div id="f_dpaidbox">${tg('f_dpaid', 'Driver was paid', src.driver_settled)}</div>
-        <label class="fr"><textarea id="f_notes" placeholder="Notes: anything to remember (only you see this)">${esc(src.notes || '')}</textarea></label></div></div>
+        <label class="fr"><textarea id="f_notes" placeholder="Notes: anything to remember (only you see this)">${esc(src.notes || '')}</textarea></label></div>
+    <div class="grp" id="f_paidbox" style="margin-top:6px" hidden>
+        ${tg('f_rpaid', 'Client paid', src.rider_paid)}<div id="f_dpaidbox">${tg('f_dpaid', 'Driver was paid', src.driver_settled)}</div></div>
     ${isNew ? '' : '<div class="grp danger-zone"><button class="cell center red" id="f_del">Delete Ride</button></div>'}`, 'Review');
+  /* the ride number, light, top right */
+  { const sh = bg.querySelector('.sh'), sp = sh.lastElementChild; if (isNew && sp && sp.tagName === 'SPAN') { sp.className = 'sh-no'; sp.id = 'f_no'; } }
   const g = id => bg.querySelector('#' + id);
   bg.classList.add('cform');
   /* folded rows: driver pay and the extras open in place */
   const fold = (btn, box) => { g(btn).onclick = () => { const open = g(box).hidden; g(box).hidden = !open; g(btn).setAttribute('aria-expanded', open); g(btn).classList.toggle('open', open); if (open) setTimeout(() => g(btn).scrollIntoView({block: 'nearest', behavior: 'smooth'}), 30); }; };
-  const moreSum = () => { const bits = [g('f_dnote').value.trim() ? 'Note' : '', g('f_rpaid').checked ? 'Client paid' : 'Not paid', g('f_notes').value.trim() ? 'Notes' : ''].filter(Boolean); g('f_moresum').textContent = bits.join(' · '); };
-  const fitNums = () => bg.querySelectorAll('input.rv, .hmbox input').forEach(i => i.style.setProperty('width', Math.max(1.5, String(i.value || i.placeholder || '').length + .6) + 'ch', 'important'));
+  const moreSum = () => {
+    const n = [g('f_dnote').value.trim() ? 'For driver' : '', g('f_notes').value.trim() ? 'For you' : ''].filter(Boolean);
+    g('f_notesum').textContent = n.length ? n.join(' · ') : 'Add a note'; g('f_notetog').classList.toggle('has', !!n.length);
+    const cp = g('f_rpaid').checked, dp = !g('f_dpaidbox').hidden && g('f_dpaid').checked;
+    g('f_paidsum').textContent = (cp ? 'Client paid' : 'Client owes') + (g('f_dpaidbox').hidden ? '' : dp ? ' · Driver paid' : ' · Driver not paid');
+    g('f_paidtog').classList.toggle('paid', cp && (g('f_dpaidbox').hidden || dp)); };
+  const fitNums = () => bg.querySelectorAll('input.rv, .hmbox input').forEach(i => i.style.setProperty('width', (i.closest('.tile') ? Math.max(1, String(i.value || i.placeholder || '').length + .15) : Math.max(1.5, String(i.value || i.placeholder || '').length + .6)) + 'ch', 'important'));
   bg.addEventListener('input', e => { if (e.target.matches('input.rv, .hmbox input')) fitNums(); });
   let tby = src.tolls_paid_by === 'driver' ? 'driver' : 'company';
 
@@ -1440,6 +1586,10 @@ function rideForm(r, pre) {
   /* ---- distance, time, suggested price ---- */
   const minutes = () => g('f_h').value === '' && g('f_m').value === '' ? null : Math.round(num(g('f_h').value) * 60 + num(g('f_m').value));
   let estN = 0;
+  /* time tile colour, like Google Maps: green normal, orange some traffic, red heavy traffic */
+  const showTraffic = () => { const t = g('f_eta'), d = g('f_delay'), lv = trafficLevel(st.base, minutes());
+    t.classList.remove('t-ok', 't-slow', 't-jam'); d.textContent = '';
+    if (!lv) return; t.classList.add('t-' + lv.level); if (lv.delay >= 2) d.textContent = ' · +' + hm(lv.delay) + ' traffic'; };
   const estimate = async () => {
     const p = pts(); if (!p[0] || !p[p.length - 1]) return showQuote();
     if (!distTouched) {
@@ -1447,6 +1597,7 @@ function rideForm(r, pre) {
       const e = await Maps.estimateLive(p.filter(Boolean), g('f_at').value || new Date());
       if (n !== estN || distTouched || key !== pts().filter(Boolean).join('|')) return;   /* a newer request or a manual edit wins */
       g('f_mi').value = e.miles; g('f_h').value = Math.floor(e.minutes / 60); g('f_m').value = e.minutes % 60;
+      st.base = e.base; showTraffic();
       if (e.error) toast('Google route failed, showing an estimate: ' + e.error);
     }
     showQuote(); fitNums();
@@ -1455,25 +1606,25 @@ function rideForm(r, pre) {
   const showQuote = () => {
     const box = g('f_q'), mi = g('f_mi').value, mn = minutes();
     const seg = `<div class="seg pmode" id="f_pmode"><button type="button" data-v="mile" class="${pmode === 'mile' ? 'on' : ''}">By mile</button><button type="button" data-v="hour" class="${pmode === 'hour' ? 'on' : ''}">By hour</button><button type="button" data-v="other" class="${pmode === 'other' ? 'on' : ''}">Other</button></div>`;
-    if (pmode === 'other') { st.sug = null; box.innerHTML = seg + '<div class="cell sec f15">Type your own price below.</div>'; box.querySelectorAll('#f_pmode button').forEach(b => b.onclick = () => { pmode = b.dataset.v; localStorage.setItem('yl_pmode', pmode); showQuote(); }); return; }
+    if (pmode === 'other') { st.sug = null; box.innerHTML = seg + ''; box.querySelectorAll('#f_pmode button').forEach(b => b.onclick = () => { pmode = b.dataset.v; localStorage.setItem('yl_pmode', pmode); showQuote(); }); return; }
     const need = pmode === 'mile' ? mi === '' : mn == null;
-    if (need) box.innerHTML = seg + '<div class="cell sec f15">Add the pickup and drop-off to get a suggested price.</div>';
+    if (need) box.innerHTML = seg + '';
     else {
       const total = quote(S.settings, pmode, mi, mn); st.sug = total;
       const how = pmode === 'mile' ? `${num(mi)} mi × ${money(S.settings.per_mile)}` : `${hm(mn)} at ${money(hourRate(S.settings))}/hr`;
-      box.innerHTML = seg + `<div class="cell"><span class="grow"><span style="display:block">Suggested</span><span class="sec f13">${esc(how)}</span></span><span class="money sec">${money(total)}</span><button type="button" class="mini-btn" id="f_use" aria-label="Use ${money(total)}">Use</button></div>`;
+      box.innerHTML = seg + `<div class="cell"><span class="grow" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Suggested <span class="sec f13">${esc(how)}</span></span><span class="money sec">${money(total)}</span><button type="button" class="mini-btn" id="f_use" aria-label="Use ${money(total)}">Use</button></div>`;
       g('f_use').onclick = () => { const v = r2(total + num(g('f_exp').value)); g('f_price').value = v; priceTouched = true; update(); toast('Price set to ' + money(v)); };
       if (!priceTouched) { g('f_price').value = r2(total + num(g('f_exp').value)); update(); }
     }
     box.querySelectorAll('#f_pmode button').forEach(b => b.onclick = () => { pmode = b.dataset.v; localStorage.setItem('yl_pmode', pmode); showQuote(); if (pmode === 'other') g('f_price').focus(); });
   };
-  ['f_mi', 'f_h', 'f_m'].forEach(id => g(id).oninput = () => { distTouched = true; showQuote(); });
+  ['f_mi', 'f_h', 'f_m'].forEach(id => g(id).oninput = () => { distTouched = true; showQuote(); showTraffic(); });
 
   /* ---- money ---- */
   const read = () => ({price: num(g('f_price').value), tolls: num(src.tolls), tolls_paid_by: tby, driver_id: st.driver, driver_share: num(g('f_share').value), driver_expenses: num(g('f_exp').value)});
   const update = from => {
     const drv = st.driver;
-    g('f_paytog').hidden = g('f_dpaidbox').hidden = !drv; if (!drv) g('f_drvbox').hidden = true;
+    g('f_paytog').hidden = g('f_dpaidbox').hidden = !drv; if (!drv) g('f_drvbox').hidden = true; moreSum();
     const x0 = rideMath(read());
     if (drv && lock === 'pct') g('f_share').value = shareFor(x0.fare, g('f_pct').value);
     if (drv && lock === 'share') g('f_pct').value = x0.fare > 0 ? r2(num(g('f_share').value) / x0.fare * 100) : '';
@@ -1517,45 +1668,72 @@ function rideForm(r, pre) {
   };
   const drawDriver = search => {
     const el = g('f_drv'), p = S.drivers.find(x => x.id === st.driver);
-    if (!search) { el.innerHTML = `<button type="button" class="cell av-row pick">${p ? person(p, 'Driver') : `<span class="av me">${I.drivers()}</span><span class="grow">Me</span><span class="sec f15">I drove it</span>${chev}`}</button>`; el.firstElementChild.onclick = () => drawDriver(true).focus(); return; }
-    return peopleSearch(el, {list: driverList, noun: 'driver', me: true, selId: () => st.driver,
+    /* nothing chosen yet: the same search bar as the client one (left empty, the ride is saved as Me) */
+    const chosen = p || st.meChosen;
+    if (!search && chosen) { el.innerHTML = `<button type="button" class="cell av-row pick">${p ? person(p, 'Driver') : `<span class="av me">${I.drivers()}</span><span class="grow">Me</span><span class="sec f15">I drove it</span>${chev}`}</button>`; el.firstElementChild.onclick = () => drawDriver(true).focus(); return; }
+    return peopleSearch(el, {list: driverList, noun: 'driver', me: true, selId: () => (p || st.meChosen) ? st.driver : false,
       onAdd: async (name, phone) => { const nd = await api.save('drivers', {name, phone: phone || ''}); S.drivers.push(nd); return nd.id; },
-      onClose: () => drawDriver(),
-      onPick: id => { st.driver = id; applyPay(); drawDriver(); update(); }});
+      onClose: chosen ? () => drawDriver() : null,
+      onPick: id => { st.driver = id; st.meChosen = !id; applyPay(); drawDriver(); update(); }});
   };
   const drawAt = () => { const v = g('f_at').value; g('f_atv').textContent = v ? new Date(v).toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'Choose'; };
   g('f_at').addEventListener('click', () => { try { g('f_at').showPicker(); } catch (e) {} });
   g('f_at').onchange = () => { drawAt(); estimate(); };
   if (isNew && st.driver && src.driver_share == null) applyPay();
   drawRoute(); drawRider(); drawDriver(); drawAt(); update(); showQuote();
-  fold('f_paytog', 'f_drvbox'); fold('f_moretog', 'f_more'); moreSum();
+  fold('f_paytog', 'f_drvbox'); fold('f_notetog', 'f_notebox'); fold('f_paidtog', 'f_paidbox'); moreSum();
   ['f_dnote', 'f_notes'].forEach(id => g(id).addEventListener('input', moreSum)); ['f_rpaid', 'f_dpaid'].forEach(id => g(id).addEventListener('change', moreSum));
 
   /* ---- Review, then Save ---- */
+  const collect = () => {
+    const drv = st.driver || null, x = read();
+    const p = pts();
+    const row = {ride_at: new Date(g('f_at').value || Date.now()).toISOString(), rider_id: st.rider || null, driver_id: drv, pickup: p[0], dropoff: p[p.length - 1], stops: p.slice(1, -1).filter(Boolean),
+      price: x.price, tolls: x.tolls, tolls_paid_by: drv ? tby : 'company', driver_share: drv ? x.driver_share : 0, driver_percent: drv ? r2(num(g('f_pct').value)) : null, driver_expenses: drv ? x.driver_expenses : 0,
+      miles: g('f_mi').value === '' ? null : num(g('f_mi').value), minutes: minutes(), rider_paid: g('f_rpaid').checked, driver_settled: drv ? g('f_dpaid').checked : true,
+      notes: g('f_notes').value.trim(), driver_instructions: g('f_dnote').value.trim() || null};
+    return row;
+  };
+  /* ---- drafts: New Ride takes its number now; closing without saving keeps it as a draft ---- */
+  const showNo = () => { const e = g('f_no'); if (e) e.textContent = st.no ? code(st.no) : ''; };
+  if (isNew && !draft && api.newDraft) st.reserving = api.newDraft().then(d => { st.no = d.ride_no; showNo(); }).catch(() => { st.noDrafts = true; });
+  showNo();
+  const isEmpty = row => !row.rider_id && !row.driver_id && !row.pickup && !row.dropoff && !(row.stops || []).length && !num(row.price) && !row.notes && !row.driver_instructions;
+  const saveDraft = async quiet => {
+    if (st.saved) return; if (st.reserving) await st.reserving; if (!st.no) return;
+    const row = collect(); row.ride_no = st.no; row.is_draft = true; row.price = Math.max(0, num(row.price)); row.driver_share = Math.min(Math.max(0, num(row.driver_share)), row.price); row.driver_expenses = Math.max(0, num(row.driver_expenses)); row.tolls = Math.max(0, num(row.tolls));
+    try {
+      if (isEmpty(row)) { if (quiet) return; await api.delDraft(st.no); S.drafts = S.drafts.filter(x => x.ride_no !== st.no); st.no = null; render(true); return; }
+      const sv = await api.save('rides', row); mergeRides([{...sv, is_draft: true}]);
+      if (!quiet) { render(true); toast(`Saved as draft ${code(sv.ride_no)}`); }
+    } catch (e) { if (!quiet) toast('Could not save the draft: ' + dbMsg(e)); }
+  };
+  if (isNew) {
+    bg._beforeClose = () => { document.removeEventListener('visibilitychange', onHide); saveDraft(); };
+    const onHide = () => { if (document.visibilityState === 'hidden') saveDraft(true); };
+    document.addEventListener('visibilitychange', onHide);
+  }
   g('sv').onclick = () => {
     const drv = st.driver || null, x = read();
     if (g('f_price').value.trim() === '') return toast('Enter the price');
     if (x.price < 0) return toast('Price can\'t be negative');
     if ([x.tolls, x.driver_share, x.driver_expenses].some(v => v < 0)) return toast('Amounts can\'t be negative');
     if (drv && shareTooHigh(x)) return toast(SHARE_MSG);
-    const p = pts();
-    const row = {ride_at: new Date(g('f_at').value || Date.now()).toISOString(), rider_id: st.rider || null, driver_id: drv, pickup: p[0], dropoff: p[p.length - 1], stops: p.slice(1, -1).filter(Boolean),
-      price: x.price, tolls: x.tolls, tolls_paid_by: drv ? tby : 'company', driver_share: drv ? x.driver_share : 0, driver_percent: drv ? r2(num(g('f_pct').value)) : null, driver_expenses: drv ? x.driver_expenses : 0,
-      miles: g('f_mi').value === '' ? null : num(g('f_mi').value), minutes: minutes(), rider_paid: g('f_rpaid').checked, driver_settled: drv ? g('f_dpaid').checked : true,
-      notes: g('f_notes').value.trim(), driver_instructions: g('f_dnote').value.trim() || null};
-    if (!isNew) row.ride_no = r.ride_no;
-    const shown = {...(r || {}), ...row, ride_code: r ? r.ride_code : 'New ride', invoice_id: r ? r.invoice_id : null};
-    const L = layer('Review', 'Edit', `${rideSummary(shown)}<button class="big-btn" data-ok="1">${isNew ? 'Save Ride' : 'Save Changes'}</button><p class="ft" style="text-align:center">Check everything, then save. Tap Edit to change something.</p>`, 'Save');
+    const row = collect();
+    if (!isNew) row.ride_no = r.ride_no; else if (st.no) { row.ride_no = st.no; row.is_draft = false; }
+    const shown = {...(r || {}), ...row, ride_code: st.no ? code(st.no) : r ? r.ride_code : 'New ride', invoice_id: r && !draft ? r.invoice_id : null};
+    const L = layer('Review', 'Edit', `${rideReceipt(shown)}<p class="ft" style="text-align:center">Check everything, then save. Tap back to change something.</p>`, isNew ? 'Save Ride' : 'Save Changes');
     L.el.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => {
       L.el.querySelectorAll('[data-ok]').forEach(z => z.disabled = true);
       try {
-        const saved = await api.save('rides', row); mergeRides([saved]);
+        st.saved = true;
+        const saved = await api.save('rides', row); mergeRides([{...saved, is_draft: false}]);
         L.close(); closeSheet(); render(true);
         if (saved._skipped) toast('Saved. Not kept until the database update: ' + saved._skipped.join(', ').replace(/_/g, ' '));
         else toast(isNew ? `Ride ${saved.ride_code || code(saved.ride_no)} saved` : 'Saved');
         const s = findRide(saved.ride_no);
         if (s && s.driver_id && !s.driver_finished_at && !S.trip) setTimeout(() => sendTrip(s, true), 350);
-      } catch (e) { L.el.querySelectorAll('[data-ok]').forEach(z => z.disabled = false); toast(dbMsg(e)); }
+      } catch (e) { st.saved = false; L.el.querySelectorAll('[data-ok]').forEach(z => z.disabled = false); toast(dbMsg(e)); }
     });
   };
   if (!isNew) g('f_del').onclick = () => ask(`Ride ${r.ride_code || code(r.ride_no)} will be deleted. This can't be undone.`, 'Delete Ride', async () => { await api.del('rides', r.ride_no); S.rides = S.rides.filter(x => x.ride_no !== r.ride_no); closeSheet(); render(true); toast('Ride deleted'); });
@@ -1861,6 +2039,8 @@ document.addEventListener('click', async e => {
   else if (a === 'unpaid') { clearNav(); S.tab = 'rides'; S.sub = null; S.q = ''; S.filter = el.dataset.k || 'all'; render(); top0(); }
   else if (a === 'filter') { S.filter = el.dataset.k; render(true); }
   else if (a === 'newride') rideForm();
+  else if (a === 'editdraft') { const d = S.drafts.find(x => x.ride_no === +el.dataset.no); if (d) rideForm(d); }
+  else if (a === 'deldraft') { const no = +el.dataset.no; ask(`Draft ${code(no)} will be deleted. Its number can be used again.`, 'Delete Draft', async () => { await api.delDraft(no); S.drafts = S.drafts.filter(x => x.ride_no !== no); render(true); toast(`Draft ${code(no)} deleted`); }); }
   else if (a === 'live') liveView(+el.dataset.id);
   else if (a === 'ride') rideView(S.rides.find(r => String(r.ride_no) === el.dataset.id));
   else if (a === 'markpaid') { e.stopPropagation(); const r = S.rides.find(x => String(x.ride_no) === el.dataset.id); if (!r) return;
@@ -2089,7 +2269,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.4';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };

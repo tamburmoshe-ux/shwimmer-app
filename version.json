@@ -1,7 +1,8 @@
 {
-  "version": "1.2",
+  "version": "1.4",
   "notes": [
-    "Every page has the same clean top as Home, with a round back button",
-    "App updates: you'll be told when a new version is ready"
+    "New Ride shows its ride number right away",
+    "Close a ride without saving and it's kept as a draft on Home",
+    "Drafts: Edit or Delete. A deleted draft's number is used again"
   ]
 }

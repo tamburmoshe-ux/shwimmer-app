@@ -1,0 +1,44 @@
+// Drafts (v1.4): New Ride takes its number at once, closing without saving keeps a draft on Home,
+// Edit / Delete there, deleted numbers are used again.  Demo build, no network.  Run: node drafts.mjs [light|dark]
+import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const scheme = process.argv[2] || 'light';
+const b = await chromium.launch(); const ctx = await b.newContext({...devices['iPhone 14'], deviceScaleFactor: 2, colorScheme: scheme});
+const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+let pass = 0, fail = 0; const check = (n, ok, got) => { ok ? pass++ : fail++; console.log(ok ? 'ok  ' : 'FAIL', n, '|', got); };
+const T = s => p.textContent(s).then(t => (t || '').replace(/\s+/g, ' ').trim());
+const count = s => p.locator(s).count();
+await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(700);
+const top = await p.evaluate(() => Math.max(...window.__yls.S.rides.map(r => r.ride_no)));
+const no = n => '#' + String(n).padStart(4, '0');
+await p.click('#fab'); await p.waitForTimeout(500);
+check('New Ride shows its number top right right away', await T('#f_no') === no(top + 1), await T('#f_no'));
+await p.screenshot({path: `/tmp/t/shots/dr-${scheme}-1number.png`});
+await p.goBack(); await p.waitForTimeout(500);
+check('closing an empty New Ride leaves no draft', await count('#drafts') === 0, 'none');
+await p.click('#fab'); await p.waitForTimeout(500);
+check('the unused number is taken again', await T('#f_no') === no(top + 1), await T('#f_no'));
+await p.click('#f_rq'); await p.waitForTimeout(250); await p.click('.pres .av-row:has-text("Brian Murphy")'); await p.waitForTimeout(300);
+await p.fill('#f_from', 'JFK Airport, Queens, NY'); await p.fill('#f_to', 'Lakewood, NJ'); await p.click('#f_price'); await p.waitForTimeout(900);
+await p.goBack(); await p.waitForTimeout(600);
+check('closing without saving keeps a draft on Home', /Draft/.test(await T('#drafts')) && (await T('#drafts')).includes(no(top + 1)) && /Brian Murphy/.test(await T('#drafts')), await T('#drafts'));
+check('a draft is not counted as a ride', await p.evaluate(n => !window.__yls.S.rides.some(r => r.ride_no === n), top + 1), 'not in rides');
+await p.click('#fab'); await p.waitForTimeout(500);
+check('next New Ride gets the next number', await T('#f_no') === no(top + 2), await T('#f_no'));
+await p.fill('#f_from', 'Penn Station, Manhattan, NY'); await p.goBack(); await p.waitForTimeout(600);
+check('two drafts on Home', await count('#drafts .draft-row') === 2, await count('#drafts .draft-row'));
+await p.screenshot({path: `/tmp/t/shots/dr-${scheme}-2home.png`});
+await p.click(`#drafts .mini-btn[data-act=editdraft][data-no="${top + 1}"]`); await p.waitForTimeout(500);
+check('Edit opens the draft with what was typed', await T('#f_no') === no(top + 1) && await p.inputValue('#f_from') === 'JFK Airport, Queens, NY' && /Brian Murphy/.test(await T('#f_rider')), await p.inputValue('#f_from'));
+await p.click('#sv'); await p.waitForTimeout(400);
+check('Review receipt shows the ride number', (await T('.rc-no')) === no(top + 1), await T('.rc-no'));
+await p.click('[data-ok]'); await p.waitForTimeout(800);
+if (await count('.sheet-bg')) { await p.goBack(); await p.waitForTimeout(400); }
+check('saved: it is a ride with that number, and its draft is gone', await p.evaluate(n => window.__yls.S.rides.some(r => r.ride_no === n && !r.is_draft) && !window.__yls.S.drafts.some(r => r.ride_no === n), top + 1) && await count('#drafts .draft-row') === 1, 'saved');
+await p.click(`#drafts [data-act=deldraft][data-no="${top + 2}"]`); await p.waitForTimeout(300);
+await p.click('.as button.dz'); await p.waitForTimeout(500);
+check('Delete removes the draft from Home', await count('#drafts') === 0, 'gone');
+await p.click('#fab'); await p.waitForTimeout(500);
+check('the deleted draft number is used again', await T('#f_no') === no(top + 2), await T('#f_no'));
+console.log('JS errors:', errs.length ? errs.join(' | ') : 'none');
+console.log(`\n${pass} of ${pass + fail} draft checks passed (${scheme})`);
+await b.close(); process.exit(fail || errs.length ? 1 : 0);

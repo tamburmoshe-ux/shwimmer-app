@@ -5,7 +5,7 @@ const scheme = process.argv[2] || 'light';
 const b = await chromium.launch(); const ctx = await b.newContext({...devices['iPhone 14'], viewport: {width: 390, height: 844}, deviceScaleFactor: 2, colorScheme: scheme});
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 const openPay = async () => { if (await p.$('#f_drvbox[hidden]')) { await p.click('#f_paytog'); await p.waitForTimeout(100); } };
-const openMore = async () => { if (await p.$('#f_more[hidden]')) { await p.click('#f_moretog'); await p.waitForTimeout(100); } };
+const openMore = async () => { for (const [b, x] of [['#f_notetog', '#f_notebox'], ['#f_paidtog', '#f_paidbox']]) if (await p.$(x + '[hidden]')) { await p.click(b); await p.waitForTimeout(100); } };
 let pass = 0, fail = 0; const check = (name, ok, got) => { ok ? pass++ : fail++; console.log(ok ? 'ok  ' : 'FAIL', name, '|', got); };
 const shot = async n => { await p.waitForTimeout(300); await p.screenshot({path: `/tmp/t/v2/r6-${scheme}-${n}.png`}); };
 const closeAll = async () => { for (let i = 0; i < 6 && await p.$('#sheet .sheet'); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(250); } };

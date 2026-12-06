@@ -3,7 +3,7 @@ const scheme = process.argv[2] || 'light';
 const b = await chromium.launch(); const ctx = await b.newContext({...devices['iPhone 14'], viewport:{width:390,height:844}, deviceScaleFactor:1, colorScheme: scheme, acceptDownloads: true});
 const p = await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console', m => { if (m.type()==='error' && !/jsdelivr|ERR_/.test(m.text())) errs.push('console: '+m.text()); });
 const openPay = async () => { if (await p.$('#f_drvbox[hidden]')) { await p.click('#f_paytog'); await p.waitForTimeout(100); } };
-const openMore = async () => { if (await p.$('#f_more[hidden]')) { await p.click('#f_moretog'); await p.waitForTimeout(100); } };
+const openMore = async () => { for (const [b, x] of [['#f_notetog', '#f_notebox'], ['#f_paidtog', '#f_paidbox']]) if (await p.$(x + '[hidden]')) { await p.click(b); await p.waitForTimeout(100); } };
 const shot = async n => { await p.waitForTimeout(300); await p.screenshot({path:`/tmp/t/v2/${scheme}-${n}.png`}); };
 const full = async n => { await p.waitForTimeout(300); await p.evaluate(()=>{document.querySelectorAll('.sheet').forEach(s=>{s.dataset.h=s.style.height;s.style.height='auto';s.style.maxHeight='none';s.style.overflow='visible'}); document.querySelectorAll('.sheet-bg').forEach(s=>{s.dataset.p=s.style.position;s.style.position='absolute';s.style.overflow='visible'})}); await p.screenshot({path:`/tmp/t/v2/${scheme}-${n}.png`, fullPage:true}); await p.evaluate(()=>{document.querySelectorAll('.sheet').forEach(s=>{s.style.height=s.dataset.h||'';s.style.maxHeight='';s.style.overflow=''}); document.querySelectorAll('.sheet-bg').forEach(s=>{s.style.position=s.dataset.p||'';s.style.overflow=''})}); };
 const log = (...a) => console.log(...a);
