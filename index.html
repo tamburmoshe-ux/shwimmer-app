@@ -364,6 +364,7 @@ main{padding-bottom:24px}
 .tp-contact{display:flex;gap:8px;padding:2px 16px 12px}.tp-contact a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:10px;background:var(--fill);color:var(--label);text-decoration:none;font-size:15px;font-weight:600}
 .tp-contact a svg{width:18px;height:18px}.tp-contact a.wa{background:#25d366;color:#fff}
 .pres .cell{padding-top:8px;padding-bottom:8px;min-height:52px}
+.tp-ed{cursor:pointer}.tp-addstop{gap:10px}.tp-addstop .ic.sm{width:28px;height:28px}
 </style>
 </head>
 <body>
@@ -476,6 +477,7 @@ function supaApi() {
     async trip(token) { return ok(await sb.rpc('driver_trip', {p_token: token})); },
     async tripStart(token) { return ok(await sb.rpc('driver_start', {p_token: token})); },
     async tripStatus(token, st) { ok(await sb.rpc('driver_status', {p_token: token, p_status: st})); },
+    async tripStops(token, stops) { ok(await sb.rpc('driver_stops', {p_token: token, p_stops: stops})); },
     async tripOpened(token) { const r = await sb.rpc('driver_opened', {p_token: token}); if (r.error && !/driver_opened|function/i.test(r.error.message || '')) throw r.error; },
     async tripLocation(token, p) { ok(await sb.rpc('driver_location', {p_token: token, p_lat: p.lat, p_lng: p.lng, p_acc: p.acc})); },
     /* rides whose driver link is open right now (small list, polled by the dashboard) */
@@ -588,6 +590,7 @@ function demoApi() {
     },
     async tripStart(token) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); r.driver_started_at = r.driver_started_at || new Date().toISOString(); return wait(r.driver_started_at); },
     async tripStatus(token, st) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (r) r.driver_status = structuredClone(st); return wait(1); },
+    async tripStops(token, stops) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); r.stops = [...stops]; return wait(1); },
     async tripOpened(token) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (r) r.driver_opened_at = r.driver_opened_at || new Date().toISOString(); return wait(1); },
     async tripLocation(token, p) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (r) Object.assign(r, {driver_lat: p.lat, driver_lng: p.lng, driver_loc_acc: p.acc, driver_loc_at: new Date().toISOString()}); D.lastLoc = p; return wait(1); },
     async liveRides() { return wait(D.rides.filter(r => !r.driver_finished_at && r.driver_token).map(fill)); },
@@ -1879,14 +1882,15 @@ function renderTrip(token) {
     }
     const when = new Date(t.at), stops = (t.stops || []).filter(Boolean);
     const tel = String(t.rider_phone || '').replace(/[^\d+]/g, '');
-    const PTS = [t.pickup, ...stops, t.dropoff], LBL = PTS.map((_, i) => i === 0 ? 'Pickup' : i === PTS.length - 1 ? 'Drop-off' : 'Stop ' + i);
+    let PTS, LBL; const relabel = () => { PTS = [t.pickup, ...(t.stops || []).filter(Boolean), t.dropoff]; LBL = PTS.map((_, i) => i === 0 ? 'Pickup' : i === PTS.length - 1 ? 'Drop-off' : 'Stop ' + i); }; relabel();
     const ST = Object.assign({leg: -1, phase: null, at: null, wait: '', paid: ''}, t.status || {});
     const since = () => ST.at ? Math.max(0, Math.floor((Date.now() - new Date(ST.at)) / 60000)) : 0;
     const place = i => { const text = PTS[i], cur = ST.leg === i, done = ST.leg > i, dot = i === 0 ? 'a' : i === PTS.length - 1 ? 'b' : 's';
       const sub = stepText(ST, i, PTS.length), last = i === PTS.length - 1;
       const act = !cur || ST.phase === 'done' ? '' : i === 0 ? (ST.phase === 'to' ? '<button type="button" class="mini-btn arr" id="t_arr">Arrived</button>' : '<button type="button" class="mini-btn arr" id="t_pick">Picked up</button>')
         : last ? '<button type="button" class="mini-btn arr" id="t_drop">Dropped off</button>' : ST.phase === 'to' ? '<button type="button" class="mini-btn arr" id="t_arr">Arrived</button>' : '';
-      return `<div class="cell rv-pt tp-step${cur ? ' cur' : ''}${done ? ' done' : ''}" data-leg="${i}"><i class="dot ${dot}"></i><span class="grow f15"><span class="sec f13" style="display:block">${LBL[i]}${sub ? ' · ' + esc(sub) : ''}</span>${esc(text || 'No address')}</span>${act || (text && !(cur && ST.phase === 'done' && last) ? `<a class="mini-btn" data-go="${i}" href="${nav(text)}" target="_blank" rel="noopener">Go</a>` : '')}</div>`; };
+      const canEdit = i > 0 && !last && i > ST.leg;
+      return `<div class="cell rv-pt tp-step${cur ? ' cur' : ''}${done ? ' done' : ''}" data-leg="${i}"><i class="dot ${dot}"></i><span class="grow f15${canEdit ? ' tp-ed" role="button" tabindex="0" data-edit="' + i : ''}"><span class="sec f13" style="display:block">${LBL[i]}${sub ? ' · ' + esc(sub) : canEdit ? ' · tap to change' : ''}</span>${esc(text || 'No address')}</span>${act || (text && !(cur && ST.phase === 'done' && last) ? `<a class="mini-btn" data-go="${i}" href="${nav(text)}" target="_blank" rel="noopener">Go</a>` : '')}</div>`; };
     const wa = (() => { const d = tel.replace(/\D/g, ''); return d.length === 10 ? '1' + d : d; })();
     shell(`<div class="tp-head"><h1>Trip ${esc(t.code)}</h1><span>${esc(when.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}))} · <b>${esc(tm(when))}</b></span></div>
       <p class="tp-sub">Driver: <b>${esc(t.driver || '')}</b>${admin ? ' <span class="office-pill">Office view</span>' : ''}</p>
@@ -1918,7 +1922,36 @@ function renderTrip(token) {
     /* live status: Go = on the way to that address, Arrived = waiting there; the office sees it right away */
     let saveT = null;
     const saveStatus = now => { clearTimeout(saveT); const go = () => { ST.wait = $('#t_wait') ? $('#t_wait').value : ST.wait; ST.paid = $('#t_paid') ? $('#t_paid').value : ST.paid; api.tripStatus(token, {leg: ST.leg, phase: ST.phase, at: ST.at, picked: ST.picked || null, dropped: ST.dropped || null, wait: num(ST.wait) || 0, paid: num(ST.paid) || 0}).catch(() => {}); }; if (now) go(); else saveT = setTimeout(go, 1200); };
-    const drawRoute = () => { const box = $('#t_route'); if (!box) return; box.innerHTML = PTS.map((_, i) => place(i)).join('');
+    /* the driver can add, change or remove stops; the office sees the new route right away */
+    const navEl = () => $('.tp-nav');
+    const saveStops = async (list, legShift, msg) => {
+      try { await api.tripStops(token, list); } catch (e) { return toast(/driver_stops|function/i.test(e.message || '') ? 'The office needs to run a database update (v9) before stops can be changed here.' : (e.message || 'Could not save the stop')); }
+      t.stops = list; relabel(); if (legShift && ST.leg >= 0) { ST.leg = Math.max(0, ST.leg + legShift); saveStatus(true); }
+      drawRoute(); const n = navEl(); if (n) n.href = navAll(t); toast(msg);
+    };
+    const stopSheet = i => {
+      const isNewStop = i == null, cur = isNewStop ? '' : PTS[i];
+      const L = layer(isNewStop ? 'Add a Stop' : 'Change ' + LBL[i], 'Back', `<div class="grp" style="margin-top:16px"><label class="fr sug"><span>Address</span><input id="ts_addr" class="left" autocomplete="off" value="${esc(cur)}" placeholder="Street, city"><ul hidden></ul></label></div>
+        <p class="ft">${isNewStop ? 'The stop goes before the drop-off. The office sees it right away.' : 'The office sees the change right away.'}</p>
+        ${isNewStop ? '' : '<div class="grp danger-zone"><button class="cell center red" id="ts_del">Remove Stop</button></div>'}`, 'Save');
+      const q = id => L.el.querySelector('#' + id), ai = q('ts_addr'), ul = ai.nextElementSibling; let items = [];
+      ai.oninput = async () => { items = ai.value.trim().length >= 2 ? await Maps.suggest(ai.value.trim()) : []; ul.innerHTML = items.map((x, k) => `<li data-i="${k}">${I.pin}<span class="grow">${esc(x.text)}</span></li>`).join(''); ul.hidden = !items.length; };
+      const choose = e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); ai.value = items[+li.dataset.i].text; ul.hidden = true; } };
+      ul.addEventListener('mousedown', choose); ul.addEventListener('touchstart', choose, {passive: false});
+      ai.onblur = () => setTimeout(() => ul.hidden = true, 200);
+      const list = () => [...(t.stops || []).filter(Boolean)];
+      L.el.querySelector('[data-ok]').onclick = async () => {
+        const v = ai.value.trim(); if (!v) return toast('Enter the address');
+        const st = list();
+        if (isNewStop) { st.push(v); L.close(); await saveStops(st, ST.leg === PTS.length - 1 ? 1 : 0, 'Stop added'); }
+        else { st[i - 1] = v; L.close(); await saveStops(st, 0, 'Stop changed'); }
+      };
+      if (q('ts_del')) q('ts_del').onclick = async () => { const st = list(); st.splice(i - 1, 1); L.close(); await saveStops(st, ST.leg > i ? -1 : 0, 'Stop removed'); };
+      setTimeout(() => ai.focus(), 50);
+    };
+    const drawRoute = () => { const box = $('#t_route'); if (!box) return; box.innerHTML = PTS.map((_, i) => place(i)).join('') + (ST.leg === PTS.length - 1 && ST.phase === 'done' ? '' : `<button type="button" class="cell blue tp-addstop" id="t_addstop"><span class="ic sm">${I.plus}</span><span class="grow">Add a Stop</span></button>`);
+      const add = $('#t_addstop'); if (add) add.onclick = () => stopSheet();
+      box.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => stopSheet(+x.dataset.edit));
       box.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', () => {
         const i = +a.dataset.go;
         if (ST.phase === 'at' && ST.leg !== i && $('#t_wait')) { const w = since(); if (w > 0) { $('#t_wait').value = Math.round(num($('#t_wait').value) + w); toast(`Added ${w} min of waiting`); } }
