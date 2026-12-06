@@ -41,7 +41,7 @@ await p.keyboard.press('Escape'); await p.waitForTimeout(500);
 
 // new ride for that client: typing the nickname suggests the saved address
 await p.click('.tabs [data-k=rides]'); await p.waitForTimeout(300); await p.click('#fab'); await p.waitForTimeout(500);
-await p.click('#f_rider'); await p.waitForTimeout(300); await p.click('#picker .cell:has-text("Sarah Goldberg")'); await p.waitForTimeout(300);
+await p.fill('#f_rq', 'Sarah'); await p.waitForTimeout(300); await p.click('.pres .av-row:has-text("Sarah Goldberg")'); await p.waitForTimeout(300);
 await p.fill('#f_to', ''); await p.click('#f_to'); await p.type('#f_to', 'Sh'); await p.waitForTimeout(500); await shot('5suggest');
 const sug = await p.$$eval('#f_route ul:not([hidden]) li', l => l.map(x => x.textContent));
 check('typing "Sh" suggests the saved "Shul" address first', (sug[0] || '').includes('1520 Ocean Pkwy') && (sug[0] || '').includes('Shul'), sug.slice(0, 3).join(' | '));
