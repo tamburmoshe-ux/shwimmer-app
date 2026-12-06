@@ -375,7 +375,7 @@ main{padding-bottom:24px}
 .bkl{display:none}
 .sheet-bg{background:#0000;animation:none;align-items:stretch}
 @media (min-width:620px){.sheet-bg{background:#00000066;animation:fade .25s}}
-.sheet{height:100%;border-radius:0!important;padding-bottom:calc(30px + env(safe-area-inset-bottom));animation:push .36s cubic-bezier(.2,.85,.25,1);box-shadow:-8px 0 30px #00000026}
+.sheet{height:100%;border-radius:0!important;padding-bottom:calc(30px + env(safe-area-inset-bottom));animation:none;box-shadow:none}
 @keyframes push{from{transform:translateX(100%)}}
 .sh{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:none}
 .sh>*{pointer-events:auto}
@@ -2089,7 +2089,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
