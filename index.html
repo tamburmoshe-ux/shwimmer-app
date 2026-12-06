@@ -416,7 +416,7 @@ main{padding-bottom:24px}
 .sfoot .big-btn:disabled{opacity:.5}
 .cform .grp+.hd,.cform>.hd{padding-top:10px}
 .sheet:has(#f_route) .hd{padding-top:4px;padding-bottom:2px;font-size:12px}
-.sheet:has(#f_route) .grp.ppl .cell.av-row{min-height:42px}
+.sheet:has(#f_route) .grp.ppl .cell.av-row{min-height:40px}
 .sheet:has(#f_route) .grp .fr,.sheet:has(#f_route) .grp .cell{min-height:38px;padding-top:0;padding-bottom:0;font-size:16px}
 .sheet:has(#f_route) .grp .fr input{height:38px;font-size:16px}
 .sheet:has(#f_route) .grp .fr.trip,.sheet:has(#f_route) .route-box .fr,.sheet:has(#f_route) .route-box .cell{min-height:38px}
@@ -1399,8 +1399,8 @@ function rideForm(r, pre) {
   const mins0 = src.minutes != null ? Math.round(num(src.minutes)) : null;
   const bg = sheet(isNew ? (pre ? 'Repeat Ride' : 'New Ride') : `Edit ${r.ride_code || code(r.ride_no)}`, `
     <div class="grp ppl" style="margin-top:10px"><div id="f_rider"></div><div id="f_drv"></div></div>
-<div class="grp" style="position:relative;z-index:4;margin-top:8px">
-      <label class="fr dt"><span>Pickup time</span><span class="dtv" id="f_atv"></span>${chev}<input id="f_at" type="datetime-local" value="${toLocalInput(src.ride_at)}" aria-label="Pickup time"></label>
+<div class="grp" style="margin-top:6px"><label class="fr dt"><span>Pickup time</span><span class="dtv" id="f_atv"></span>${chev}<input id="f_at" type="datetime-local" value="${toLocalInput(src.ride_at)}" aria-label="Pickup time"></label></div>
+    <div class="grp" style="position:relative;z-index:4;margin-top:6px">
       <div class="route-box" id="f_route"></div>
       <button type="button" class="cell blue" id="f_addstop"><span class="ic sm">${I.plus}</span><span class="grow">Add a Stop</span></button>
       </div>
@@ -1417,7 +1417,7 @@ function rideForm(r, pre) {
         <div class="cell"><span class="grow">Driver gets in total</span><span class="money b" id="f_dgets"></span></div></div>
       <div class="cell"><span class="grow">You keep</span><span class="money green b" id="f_keep"></span></div></div>
     <p class="ft" id="f_keepsub" hidden></p>
-        <div class="grp" style="margin-top:8px"><button type="button" class="cell fold" id="f_moretog" aria-expanded="false"><span class="grow">Note for driver, payment</span><span class="sec" id="f_moresum"></span><span class="fchev">${chev}</span></button>
+        <div class="grp" style="margin-top:6px"><button type="button" class="cell fold" id="f_moretog" aria-expanded="false"><span class="grow">Note for driver, payment</span><span class="sec" id="f_moresum"></span><span class="fchev">${chev}</span></button>
       <div id="f_more" hidden>
         <label class="fr"><textarea id="f_dnote" placeholder="Note for the driver: flight, door, sign name… (the driver sees this)">${esc(src.driver_instructions || '')}</textarea></label>
         ${tg('f_rpaid', 'Client paid', src.rider_paid)}<div id="f_dpaidbox">${tg('f_dpaid', 'Driver was paid', src.driver_settled)}</div>
