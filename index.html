@@ -177,6 +177,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .eye svg{width:22px;height:22px}.eye.on{color:var(--blue)}
 .login .big-btn{margin:18px 24px 0;width:calc(100% - 48px);height:52px;border-radius:14px}
 .lerr{margin:4px 28px 0;color:var(--red);font-size:15px}
+.pk-btn{display:flex;align-items:center;justify-content:center;gap:8px}.pk-btn svg{width:24px;height:24px}
+.pk-or{margin:18px 24px 0;text-align:center;color:var(--sec);font-size:13px}
 .lfoot{margin:22px 24px 0;text-align:center;color:var(--sec);font-size:13px}
 .login{justify-content:flex-start;padding-top:calc(14vh + env(safe-area-inset-top))}
 .fr input:focus-visible,.fr select:focus-visible,.fr textarea:focus-visible{outline:none}
@@ -540,7 +542,23 @@ function supaApi() {
   const keyOf = t => t === 'rides' ? 'ride_no' : 'id';
   const strip = {rides: ['ride_code', 'owner_share', 'created_at', 'updated_at', 'created_by', 'driver_token', 'driver_started_at', 'driver_finished_at', 'driver_report', 'driver_lat', 'driver_lng', 'driver_loc_acc', 'driver_loc_at', 'driver_opened_at', 'driver_status', 'driver_collected'], drivers: ['created_at'], riders: ['created_at'], profiles: ['created_at', 'email', 'is_owner', 'created_by', 'needs_password']};
   const ok = ({data, error}) => { if (error) throw error; return data; };
+  /* passkeys (Face ID / Windows Hello): Supabase Auth's own passkey endpoints */
+  const auth = async (path, method, body, signedIn) => {
+    const h = {'Content-Type': 'application/json', apikey: C.SUPABASE_KEY, 'X-Supabase-Api-Version': '2024-01-01'};
+    if (signedIn) { const s = (await sb.auth.getSession()).data.session; if (!s) throw new Error('Not signed in'); h.Authorization = 'Bearer ' + s.access_token; }
+    const r = await fetch(C.SUPABASE_URL + '/auth/v1' + path, {method, headers: h, body: body ? JSON.stringify(body) : undefined});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(d.msg || d.message || d.error_description || d.error || 'Error ' + r.status); e.code = d.error_code || d.code; throw e; }
+    return d;
+  };
   return {
+    pk: {
+      signInOptions: () => auth('/passkeys/authentication/options', 'POST', {}),
+      async signIn(challenge_id, credential) { const d = await auth('/passkeys/authentication/verify', 'POST', {challenge_id, credential}); ok(await sb.auth.setSession({access_token: d.access_token, refresh_token: d.refresh_token})); },
+      addOptions: () => auth('/passkeys/registration/options', 'POST', {}, true),
+      add: (challenge_id, credential) => auth('/passkeys/registration/verify', 'POST', {challenge_id, credential}, true),
+      remove: id => auth('/passkeys/' + encodeURIComponent(id), 'DELETE', null, true)
+    },
     async session() { return (await sb.auth.getSession()).data.session; },
     async signIn(email, password) { ok(await sb.auth.signInWithPassword({email, password})); },
     async signOut() { await sb.auth.signOut(); },
@@ -900,6 +918,7 @@ const I = {
   clock: sv('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   share: sv('<path d="M12 15V3.5M8 7.5l4-4 4 4M6 11v8.5h12V11"/>'),
   copy: sv('<rect x="8" y="8" width="11.5" height="11.5" rx="2"/><path d="M5 15.5V6a1.5 1.5 0 0 1 1.5-1.5H16"/>'),
+  faceid: sv('<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5V13h-1M9.5 15.5a3.5 3.5 0 0 0 5 0"/>'),
   xls: sv('<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5Z"/><path d="m9.5 11.5 5 6M14.5 11.5l-5 6"/>')
 };
 for (const k of ['rides', 'drivers', 'riders', 'reports', 'admin', 'home', 'settings']) { const f = I[k]; I[k] = () => f(false); }
@@ -920,12 +939,13 @@ function renderLogin(err) {
     <div class="icon">${CAR}</div>
     <h1 class="lh">Sign in</h1>
     <p class="ls"><span class="brand"><b>YL</b><span>Chauffeur Service</span></span></p>${DEMO ? '<p class="ls f13">Sample mode. Use any email and password.</p>' : ''}
+    ${pkSaved() ? `<button type="button" class="big-btn pk-btn" id="pkb">${I.faceid}Sign in with ${pkName()}</button><p class="lerr" id="pkerr" hidden></p><p class="pk-or">or use your password</p>` : ''}
     <form id="lf" novalidate>
       <label class="fl"><input id="le" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder=" " required><span>Email</span></label>
       <label class="fl"><input id="lp" type="password" autocomplete="current-password" placeholder=" " required><span>Password</span>
         <button type="button" class="eye" id="leye" aria-label="Show password">${I.eye}</button></label>
       ${err ? `<p class="lerr">${esc(err)}</p>` : ''}
-      <button class="big-btn" id="lb">Continue</button>
+      <button class="big-btn${pkSaved() ? ' light' : ''}" id="lb">Continue</button>
     </form>
     <p class="lfoot">Forgot your password? Ask the admin to set a new one.</p></div>`;
   $('#leye').onclick = () => { const p = $('#lp'); p.type = p.type === 'password' ? 'text' : 'password'; $('#leye').classList.toggle('on', p.type === 'text'); };
@@ -933,10 +953,106 @@ function renderLogin(err) {
     e.preventDefault();
     if (!$('#le').value.trim() || !$('#lp').value) return renderLoginErr('Enter your email and password.');
     $('#lb').disabled = true; $('#lb').innerHTML = '<span class="spin"></span>';
-    try { await api.signIn($('#le').value.trim(), $('#lp').value); await start(); }
+    try { await api.signIn($('#le').value.trim(), $('#lp').value); await start(); pkOffer(); }
     catch (x) { const em = $('#le') && $('#le').value; renderLogin(/invalid/i.test(x.message) ? 'That email and password don\'t match.' : x.message); if (em) $('#le').value = em; }
   };
   function renderLoginErr(m) { const em = $('#le').value; renderLogin(m); $('#le').value = em; }
+  if ($('#pkb')) { $('#pkb').onclick = () => pkSignIn(false); pkPrefetch(); }
+}
+
+/* ---------------- FACE ID / WINDOWS HELLO (passkeys) ----------------
+   Sign in once with the password, say yes to "Use Face ID", and from then on the sign-in screen
+   asks only for Face ID (Windows Hello on a PC, fingerprint on Android). The phone picks the method.
+   Never two prompts: PK.busy blocks a second one while one is open, the automatic one runs once
+   per app start (never after Sign Out), and the yes/no question is asked once per phone.
+   The password always still works. */
+const PK = {busy: false, autoDone: false, pre: null};
+const pkName = () => { const u = navigator.userAgent;
+  return /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? 'Face ID' : /Windows/.test(u) ? 'Windows Hello' : /Android/.test(u) ? 'Fingerprint' : /Macintosh/.test(u) ? 'Touch ID' : 'Passkey'; };
+const pkCan = () => !DEMO && !!api.pk && !!window.PublicKeyCredential && !!navigator.credentials && window.isSecureContext;
+const pkSaved = () => { if (!pkCan()) return null; try { return JSON.parse(localStorage.getItem('yl_pk')) || null; } catch (e) { return null; } };
+const pkSave = v => { try { v ? localStorage.setItem('yl_pk', JSON.stringify(v)) : localStorage.removeItem('yl_pk'); } catch (e) {} };
+const pkAsked = () => { try { return !!localStorage.getItem('yl_pk_asked'); } catch (e) { return true; } };
+const pkHere = () => pkCan() && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false) : Promise.resolve(false);
+const b64d = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(s + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0)).buffer; };
+const b64e = b => { let t = ''; new Uint8Array(b).forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const pkIds = l => l && l.length ? l.map(c => ({...c, type: c.type || 'public-key', id: b64d(c.id)})) : undefined;
+const pkGetOpts = o => ({...o, challenge: b64d(o.challenge), allowCredentials: pkIds(o.allowCredentials)});
+const pkNewOpts = o => ({...o, challenge: b64d(o.challenge), user: {...o.user, id: b64d(o.user.id)}, excludeCredentials: pkIds(o.excludeCredentials)});
+const pkJSON = c => { const r = c.response, out = {id: c.id, rawId: b64e(c.rawId), type: c.type, clientExtensionResults: c.getClientExtensionResults ? c.getClientExtensionResults() : {}, authenticatorAttachment: c.authenticatorAttachment || undefined, response: {clientDataJSON: b64e(r.clientDataJSON)}};
+  if (r.attestationObject) { out.response.attestationObject = b64e(r.attestationObject); if (r.getTransports) out.response.transports = r.getTransports(); }
+  else { out.response.authenticatorData = b64e(r.authenticatorData); out.response.signature = b64e(r.signature); if (r.userHandle) out.response.userHandle = b64e(r.userHandle); }
+  return out; };
+const pkCancelled = e => e && (e.name === 'NotAllowedError' || e.name === 'AbortError');
+/* a challenge is fetched ahead, so a tap opens Face ID straight away (Safari wants it right inside the tap). Each is used once. */
+const pkFresh = p => p && Date.now() - p.at < 240000;
+function pkPrefetch() {
+  if (PK.busy || pkFresh(PK.pre)) return;
+  const p = PK.pre = {at: Date.now(), data: null};
+  p.prom = api.pk.signInOptions().then(d => p.data = d);
+  p.prom.catch(() => { if (PK.pre === p) PK.pre = null; });
+}
+function pkSignIn(auto) {
+  if (PK.busy || !pkSaved() || !$('#pkb')) return;
+  PK.busy = true;
+  const btn = $('#pkb'), err = $('#pkerr'); btn.disabled = true; err.hidden = true;
+  const p = pkFresh(PK.pre) ? PK.pre : null; PK.pre = null;
+  const ask = o => navigator.credentials.get({publicKey: pkGetOpts(o.options)}).then(c => api.pk.signIn(o.challenge_id, pkJSON(c)));
+  const run = p && p.data ? ask(p.data) : (p ? p.prom : api.pk.signInOptions()).then(ask);
+  run.then(() => { PK.busy = false; return start(); }, e => {
+    PK.busy = false;
+    if (!$('#pkb')) return;
+    $('#pkb').disabled = false;
+    let m = '';
+    if (pkCancelled(e)) m = '';  /* cancelled, or the phone wanted a tap first: just leave the button */
+    else if (e.code === 'webauthn_credential_not_found') { pkSave(null); return renderLogin(`${pkName()} is not set up for this account anymore. Sign in with your password, then you can turn it on again.`); }
+    else if (e.code === 'passkey_disabled') m = `${pkName()} sign-in is off right now. Use your password.`;
+    else m = `${pkName()} didn't work${e.message ? ' (' + e.message + ')' : ''}. Try again or use your password.`;
+    if (m) { $('#pkerr').textContent = m; $('#pkerr').hidden = false; }
+    pkPrefetch();
+  });
+}
+/* app start only: ask for Face ID by itself, once. Never after Sign Out or a failed attempt. */
+function pkAuto() {
+  if (PK.autoDone || !pkSaved()) return;
+  PK.autoDone = true;
+  const go = () => { if ($('#pkb') && !PK.busy) pkSignIn(true); };
+  if (document.visibilityState === 'visible') go();
+  else document.addEventListener('visibilitychange', function v() { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', v); go(); });
+}
+/* turn it on: Face ID asks once to save it */
+function pkAdd(p) {
+  if (PK.busy) return; PK.busy = true;
+  const n = pkName(), email = S.me && S.me.email;
+  const ask = o => navigator.credentials.create({publicKey: pkNewOpts(o.options)}).then(c => api.pk.add(o.challenge_id, pkJSON(c)));
+  const done = id => { pkSave({email, id: id || null}); toast(`${n} is on. Next time just use ${n} to sign in.`); if (S.tab === 'settings' && $('#main')) render(true); };
+  return (p && p.data ? ask(p.data) : (p ? p.prom : api.pk.addOptions()).then(ask)).then(d => done(d && d.id), e => {
+    if (e && (e.name === 'InvalidStateError' || e.code === 'webauthn_credential_exists')) return done(null);  /* this phone already has it */
+    if (pkCancelled(e)) return toast(`${n} was not turned on`);
+    toast(`Could not turn on ${n}: ${e.message || e}`);
+  }).finally(() => { PK.busy = false; });
+}
+const pkAddPre = () => { const p = {data: null}; p.prom = api.pk.addOptions().then(d => p.data = d); p.prom.catch(() => {}); return p; };
+/* right after a password sign-in: offer it once on this phone */
+async function pkOffer() {
+  if (!pkCan() || pkSaved() || pkAsked() || !S.me || S.me.needs_password) return;
+  if (!(await pkHere())) return;
+  const p = pkAddPre();
+  try { await p.prom; } catch (e) { return; }  /* passkeys not switched on in Supabase yet: say nothing */
+  if (pkAsked() || pkSaved() || !$('#main') || $('#sheet') || $('#upd') || document.querySelector('.as')) return;
+  try { localStorage.setItem('yl_pk_asked', '1'); } catch (e) {}
+  actionSheet(`Sign in with ${pkName()} next time? You won't need to type your password.`, [{label: `Use ${pkName()}`, run: () => pkAdd(p)}], 'Not Now');
+}
+/* Settings row */
+async function pkSettings() {
+  const s = pkSaved(), n = pkName(), mine = s && S.me && s.email === S.me.email;
+  if (mine) return ask(`${n} sign-in is on for this device. Turn it off? You'll sign in with your password.`, `Turn Off ${n}`, async () => {
+    if (s.id) await api.pk.remove(s.id).catch(() => {});
+    pkSave(null); render(true); toast(`${n} sign-in is off`);
+  });
+  if (!(await pkHere())) return toast(`This device can't use ${n} sign-in`);
+  const p = pkAddPre();
+  actionSheet(`Sign in with ${n} on this device instead of typing your password.`, [{label: `Turn On ${n}`, run: () => pkAdd(p)}]);
 }
 
 /* ---------------- MAIN FRAME ---------------- */
@@ -1172,7 +1288,7 @@ function viewSettings(m) {
   const me = S.me;
   m.innerHTML = `<div class="grp"><div class="cell prof"><span class="av">${esc(initials(me.full_name))}</span><span class="grow"><span style="display:block;font-size:20px">${esc(me.full_name || '')}</span><span class="sec f15">${esc(me.email || '')}${roleOf(me) ? ' · ' + roleOf(me) : ''}</span></span></div></div>
     ${canLogins() ? `<div class="grp">${me.is_admin ? srow('sub', 'prices', '#34c759', I.dollar, 'Prices', money(S.settings.per_mile) + '/mi · ' + money(hourRate(S.settings)) + '/hr') : ''}${srow('sub', 'logins', '#007aff', I.people, 'Logins & Access', loginList().length)}</div>` : ''}
-    <div class="grp">${srow('sub', 'look', '', I.look, 'Appearance', LOOKS[getLook()])}</div>
+    <div class="grp">${srow('sub', 'look', '', I.look, 'Appearance', LOOKS[getLook()])}${pkCan() ? srow('faceid', '', '', I.faceid, pkName() + ' Sign-in', pkSaved() && pkSaved().email === me.email ? 'On' : 'Off') : ''}</div>
     <div class="grp">${srow('sub', 'maps', '#ff3b30', I.pin, 'Maps & Traffic', C.GOOGLE_KEY ? 'On' : 'Off')}${srow('sub', 'about', '#8e8e93', I.info, 'About', '')}</div>
     <div class="grp danger-zone"><button class="cell center red" data-act="out">Sign Out</button></div>
     <p class="ft" style="text-align:center;padding-top:16px">YL Chauffeur Service · Version ${APP_VERSION}</p>`;
@@ -1271,10 +1387,10 @@ function sheet(title, body, saveLabel) {
   return bg;
 }
 function closeSheet(fromNav) { const s = $('#sheet'); if (!s) return; if (s._beforeClose) s._beforeClose(); s.remove(); document.body.style.overflow = ''; if (!fromNav) dropNav(); }
-function actionSheet(msg, actions) {
+function actionSheet(msg, actions, cancel) {
   const bg = document.createElement('div'); bg.className = 'as';
   let open = true; const shut = fromNav => { if (!open) return; open = false; bg.remove(); if (!fromNav) dropNav(); };
-  bg.innerHTML = `<div class="grp">${msg ? `<div class="msg">${esc(msg)}</div>` : ''}${actions.map((a, i) => `<button data-i="${i}" class="${a.danger ? 'dz' : ''}">${esc(a.label)}</button>`).join('')}</div><div class="grp"><button class="cx">Cancel</button></div>`;
+  bg.innerHTML = `<div class="grp">${msg ? `<div class="msg">${esc(msg)}</div>` : ''}${actions.map((a, i) => `<button data-i="${i}" class="${a.danger ? 'dz' : ''}">${esc(a.label)}</button>`).join('')}</div><div class="grp"><button class="cx">${esc(cancel || 'Cancel')}</button></div>`;
   bg.onclick = async e => {
     if (e.target === bg || e.target.classList.contains('cx')) return shut();
     const b = e.target.closest('[data-i]'); if (!b) return;
@@ -2062,6 +2178,7 @@ document.addEventListener('click', async e => {
     {label: 'Cancel Invite', danger: true, run: async () => { await api.cancelInvite(i.email); S.invites = await api.invites(); render(true); toast('Invite canceled'); }}]); }
   else if (a === 'login') loginForm(S.profiles.find(p => p.id === el.dataset.id));
   else if (a === 'close') goBack();
+  else if (a === 'faceid') pkSettings();
   else if (a === 'out') actionSheet(`Signed in as ${S.me.email || S.me.full_name}`, [{label: 'Sign Out', danger: true, run: async () => { clearNav(); await api.signOut(); S.me = null; S.tab = 'home'; S.sub = null; renderLogin(); }}]);
   else if (a === 'savesettings') {
     const s = {per_mile: num($('#s_mile').value), per_hour: num($('#s_hour').value), driver_percent: Math.min(100, num($('#s_pct').value))};
@@ -2269,7 +2386,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
@@ -2358,7 +2475,7 @@ if (DEMO) window.__yls = {S, rideMath, render, api, LOC};
     const ses = await api.session();
     if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
     if (ses) start();
-    else renderLogin(linkErr ? (/expired|invalid/i.test(linkErr) ? 'This invite link has expired. Ask for a new invite.' : linkErr.replace(/\+/g, ' ')) : undefined);
+    else { renderLogin(linkErr ? (/expired|invalid/i.test(linkErr) ? 'This invite link has expired. Ask for a new invite.' : linkErr.replace(/\+/g, ' ')) : undefined); if (!linkErr) pkAuto(); }
   } catch (e) { renderLogin(e.message); }
 })();
 }
