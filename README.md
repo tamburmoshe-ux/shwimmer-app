@@ -5,3 +5,9 @@ Phone app for the car service: rides, drivers, riders, prices and reports.
 - `index.html` is the whole app. Netlify publishes it straight from this repository.
 - `database/setup.sql` is the first database setup (already run).
 - `database/all-updates.sql` holds every later database change (already run). Safe to run again.
+
+## Releasing a new version
+
+1. In `index.html`, raise `APP_VERSION` (for example `'1.2'` to `'1.3'`).
+2. In `version.json`, set `"version"` to the same number and list what's new under `"notes"`.
+3. Push to main. Phones with the app open see "New version available" and tap **Download new version**.

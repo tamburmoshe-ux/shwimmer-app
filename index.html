@@ -364,6 +364,46 @@ main{padding-bottom:24px}
 .tp-contact{display:flex;gap:8px;padding:2px 16px 12px}.tp-contact a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:10px;background:var(--fill);color:var(--label);text-decoration:none;font-size:15px;font-weight:600}
 .tp-contact a svg{width:18px;height:18px}.tp-contact a.wa{background:#25d366;color:#fff}
 .pres .cell{padding-top:8px;padding-bottom:8px;min-height:52px}
+
+/* ---- r22: clean tops on every page: no header bars, a round iPhone-style back button ---- */
+.nav,.nav.sc{background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.nav .nt{visibility:hidden}
+.nb.back{padding:0;min-width:44px;max-width:none;overflow:visible}
+.bk{width:40px;height:40px;background:light-dark(#ffffffd9,#2c2c2ed9);color:var(--label);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);box-shadow:0 1px 6px #0000001f,inset 0 0 0 .5px light-dark(#0000000f,#ffffff1f)}
+.bk svg{width:22px!important;height:22px!important}
+.nb.back:active .bk,.nb .bk:active{transform:scale(.92)}.bk{transition:transform .12s}
+.bkl{display:none}
+.sheet-bg{background:#0000;animation:none;align-items:stretch}
+@media (min-width:620px){.sheet-bg{background:#00000066;animation:fade .25s}}
+.sheet{height:100%;border-radius:0!important;padding-bottom:calc(30px + env(safe-area-inset-bottom));animation:push .36s cubic-bezier(.2,.85,.25,1);box-shadow:-8px 0 30px #00000026}
+@keyframes push{from{transform:translateX(100%)}}
+.sh{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:none}
+.sh>*{pointer-events:auto}
+.sh .nb.l{margin-left:-2px}
+.sh .nb.pill{height:40px;border-radius:20px;padding:0 18px;margin-right:0;box-shadow:0 2px 10px #00000026}
+.sh .nb.pill.dots{background:light-dark(#ffffffd9,#2c2c2ed9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.lt.slt{padding-top:0;margin-top:-4px}
+.app>.nav{padding-left:12px;padding-right:12px}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+/* ---- r22: app updates ---- */
+.upd-bg{position:fixed;inset:0;z-index:45;background:#00000059;display:flex;align-items:flex-end;justify-content:center;animation:fade .25s}
+.upd{width:calc(100% - 16px);max-width:440px;margin:0 8px calc(8px + env(safe-area-inset-bottom));background:var(--cell);border-radius:28px;padding:26px 20px 10px;text-align:center;box-shadow:0 12px 40px #0000004d;animation:up .38s cubic-bezier(.2,.85,.25,1)}
+.upd .appic{width:68px;height:68px;border-radius:16px;margin:0 auto 14px;background:linear-gradient(#3a3a3c,#0b0b0c);display:grid;place-items:center;box-shadow:0 4px 14px #00000033}
+.upd .appic svg{width:38px;height:38px}
+.upd h2{font-size:22px;line-height:1.2;margin:0}
+.upd .ver{color:var(--sec);font-size:15px;margin-top:4px}
+.upd ul{text-align:left;margin:16px 0 0;padding:12px 14px 12px 32px;background:var(--fill);border-radius:14px;font-size:15px;line-height:1.35}
+.upd ul li+li{margin-top:6px}
+.upd .big-btn{width:100%;margin:18px 0 0;border-radius:14px}
+.upd .later{display:block;width:100%;border:0;background:none;color:var(--sec);height:46px;font-size:16px;font-weight:500}
+.upd .prog{margin:20px 2px 8px}
+.upd .bar{height:8px;border-radius:4px;background:var(--fill);overflow:hidden}
+.upd .bar i{display:block;height:100%;width:0;border-radius:4px;background:var(--label);transition:width .12s linear}
+.upd .pt{display:flex;justify-content:space-between;font-size:13px;color:var(--sec);margin-top:8px;font-variant-numeric:tabular-nums}
+.upd .pt b{color:var(--label);font-weight:600}
+.upd .ok{width:22px;height:22px;vertical-align:-5px;color:var(--green)}
+.uring{display:inline-block;width:14px;height:14px;border:2px solid var(--ter);border-top-color:var(--label);border-radius:50%;vertical-align:-2px;margin-right:6px;animation:rot .8s linear infinite}
+.vrow .badge{background:var(--red);color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px;margin-left:8px}
 </style>
 </head>
 <body>
@@ -776,7 +816,7 @@ const TITLES = {settings: 'Settings', ...Object.fromEntries(TABS)};
 const visibleTabs = () => TABS.filter(([k]) => k === 'home' || can(k));
 const SUBS = {look: 'Appearance', prices: 'Prices', logins: 'Logins & Access', about: 'About', maps: 'Maps & Traffic'};
 
-const backBtn = (label, attr) => `<button class="nb l back" ${attr} aria-label="Back to ${esc(label)}"><span class="bk">${I.chevL}</span><span class="bkl">${esc(label)}</span></button>`;
+const backBtn = (label, attr) => `<button class="nb l back" ${attr} aria-label="Back to ${esc(label)}"><span class="bk">${I.chevL}</span></button>`;
 const screenTitle = () => S.sub ? SUBS[S.sub] : TITLES[S.tab] || 'Home';
 
 /* ---------------- LOGIN ---------------- */
@@ -1034,7 +1074,7 @@ function viewSettings(m) {
     <div class="grp">${srow('sub', 'look', '', I.look, 'Appearance', LOOKS[getLook()])}</div>
     <div class="grp">${srow('sub', 'maps', '#ff3b30', I.pin, 'Maps & Traffic', C.GOOGLE_KEY ? 'On' : 'Off')}${srow('sub', 'about', '#8e8e93', I.info, 'About', '')}</div>
     <div class="grp danger-zone"><button class="cell center red" data-act="out">Sign Out</button></div>
-    <p class="ft" style="text-align:center;padding-top:16px">YL Chauffeur Service</p>`;
+    <p class="ft" style="text-align:center;padding-top:16px">YL Chauffeur Service · Version ${APP_VERSION}</p>`;
 }
 function viewPrices(m) {
   const s = S.settings;
@@ -1074,7 +1114,9 @@ function viewMaps(m) {
 }
 function viewAbout(m) {
   const row = (l, v) => `<div class="cell"><span class="grow">${l}</span><span class="sec">${v}</span></div>`;
-  m.innerHTML = `<div class="grp">${row('App', 'YL Chauffeur Service')}${row('Version', '1.1')}${row('Rides', S.rides.length)}${row('Drivers', S.drivers.length)}${row('Clients', S.riders.length)}${row('Database', DEMO ? 'Sample' : 'Supabase')}</div>
+  const nu = UPD.found;
+  m.innerHTML = `<div class="grp">${nu ? `<button class="cell vrow" data-act="getupdate"><span class="grow b">Download version ${esc(nu.version)}<span class="badge">New</span></span>${chev}</button>` : `<button class="cell vrow" data-act="checkupdate"><span class="grow">Check for Updates</span><span class="sec" id="upd_st">Version ${APP_VERSION}</span></button>`}</div>
+    <div class="grp">${row('App', 'YL Chauffeur Service')}${row('Version', APP_VERSION)}${row('Rides', S.rides.length)}${row('Drivers', S.drivers.length)}${row('Clients', S.riders.length)}${row('Database', DEMO ? 'Sample' : 'Supabase')}</div>
     <p class="ft">Tip: in Safari tap Share, then Add to Home Screen, to open this like an app.</p>`;
 }
 
@@ -1118,7 +1160,7 @@ function sheet(title, body, saveLabel) {
   /* replacing an open sheet (view -> edit, etc.) keeps the same back-history entry */
   const had = $('#sheet'); if (had) had.remove();
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
-  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh">${backBtn(screenTitle(), 'data-act="close"')}<b>${esc(title)}</b>${saveLabel ? `<button class="nb r pill" id="sv">${saveLabel}</button>` : '<span></span>'}</div>${body}</div>`;
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh">${backBtn(screenTitle(), 'data-act="close"')}${saveLabel ? `<button class="nb r pill" id="sv">${saveLabel}</button>` : '<span></span>'}</div><h1 class="lt slt">${esc(title)}</h1>${body}</div>`;
   bg.addEventListener('click', e => { if (e.target === bg) goBack(); });
   document.body.appendChild(bg); document.body.style.overflow = 'hidden';
   if (!had) pushNav(() => closeSheet(true));
@@ -1286,7 +1328,7 @@ const dbMsg = e => {
 /* a full-screen layer on top of the ride form (review before saving, invoices) */
 function layer(title, backLabel, body, actionLabel) {
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.style.zIndex = 26;
-  bg.innerHTML = `<div class="sheet"><div class="sh">${backBtn(backLabel, 'data-x="1"')}<b>${esc(title)}</b>${actionLabel ? `<button class="nb r pill" data-ok="1">${actionLabel}</button>` : '<span></span>'}</div>${body}</div>`;
+  bg.innerHTML = `<div class="sheet"><div class="sh">${backBtn(backLabel, 'data-x="1"')}${actionLabel ? `<button class="nb r pill" data-ok="1">${actionLabel}</button>` : '<span></span>'}</div><h1 class="lt slt">${esc(title)}</h1>${body}</div>`;
   let open = true; const close = fromNav => { if (!open) return; open = false; bg.remove(); if (!fromNav) dropNav(); };
   bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-x]')) close(); });
   document.body.appendChild(bg); pushNav(() => close(true));
@@ -1809,6 +1851,8 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
   if (a === 'tab') { if (S.tab === el.dataset.k && !S.sub && S.tab === 'home') return refresh(); clearNav(); S.tab = el.dataset.k; S.sub = null; S.q = ''; render(); top0(); }
+  else if (a === 'checkupdate') checkUpdate(true);
+  else if (a === 'getupdate') { if (UPD.found) showUpdate(UPD.found, true); }
   else if (a === 'sub') { S.sub = el.dataset.k; S.q = ''; render(); top0(); pushNav(() => { S.sub = null; S.q = ''; render(); top0(); }); }
   else if (a === 'back') goBack();
   else if (a === 'look') { setLook(el.dataset.k); render(true); }
@@ -2041,10 +2085,87 @@ function renderSetPassword(err) {
     catch (x) { renderSetPassword(x.message || String(x)); }
   };
 }
+/* ---------------- APP UPDATES ----------------
+   APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
+   When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
+   To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
+const APP_VERSION = '1.2';
+const UPD = {found: null, later: null, timer: null, at: 0};
+const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
+const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function checkUpdate(manual) {
+  const st = $('#upd_st'); if (manual && st) st.innerHTML = '<span class="uring"></span>Checking…';
+  UPD.at = Date.now();
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    const v = await r.json();
+    if (v && v.version && newer(v.version, APP_VERSION)) { UPD.found = v; if (manual || UPD.later !== v.version) showUpdate(v, manual); }
+    else if (manual) { if (st) st.textContent = 'Version ' + APP_VERSION; toast('You have the latest version'); }
+  } catch (e) { if (manual) { if (st) st.textContent = 'Version ' + APP_VERSION; toast('Could not check for updates'); } }
+  if (manual && S.sub === 'about' && UPD.found) render(true);
+}
+function showUpdate(v, now) {
+  if ($('#upd')) return;
+  /* not in the middle of typing a ride: wait until the form is closed */
+  if (!now && busy()) { clearTimeout(UPD.timer); UPD.timer = setTimeout(() => showUpdate(v), 15000); return; }
+  const notes = Array.isArray(v.notes) ? v.notes : [];
+  const bg = document.createElement('div'); bg.className = 'upd-bg'; bg.id = 'upd';
+  bg.innerHTML = `<div class="upd" role="dialog" aria-modal="true" aria-label="New version">
+    <div class="appic">${CAR}</div>
+    <h2>New version available</h2><div class="ver">Version ${esc(v.version)}${v.size ? ' · ' + esc(v.size) : ''}</div>
+    ${notes.length ? `<ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    <div class="uact"><button class="big-btn" id="upd_go">Download new version</button><button class="later" id="upd_later">Later</button></div></div>`;
+  document.body.appendChild(bg);
+  bg.querySelector('#upd_later').onclick = () => { UPD.later = v.version; bg.remove(); if (S.sub === 'about') render(true); };
+  bg.querySelector('#upd_go').onclick = () => installUpdate(v, bg);
+}
+async function installUpdate(v, bg) {
+  const box = bg.querySelector('.uact'); bg.onclick = null;
+  box.innerHTML = `<div class="prog"><div class="bar"><i id="upd_bar"></i></div><div class="pt"><span id="upd_ph">Downloading…</span><b id="upd_pc">0%</b></div></div><button class="later" disabled style="visibility:hidden">.</button>`;
+  const bar = box.querySelector('#upd_bar'), ph = box.querySelector('#upd_ph'), pc = box.querySelector('#upd_pc');
+  const guess = document.documentElement.outerHTML.length;
+  let got = 0, total = 0, done = false;
+  /* really download the new app (skipping the phone's cache), so the restart opens the new version */
+  (async () => {
+    try {
+      const r = await fetch(location.pathname + location.search, {cache: 'reload'});
+      total = +r.headers.get('content-length') || 0;
+      if (r.body && r.body.getReader) { const rd = r.body.getReader(); for (;;) { const c = await rd.read(); if (c.done) break; got += c.value.length; } }
+      else got = (await r.text()).length;
+    } catch (e) { /* offline: the restart still loads whatever the phone can get */ }
+    done = true;
+  })();
+  const t0 = Date.now(), MIN = 2800, kb = n => n < 1e6 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+  await new Promise(res => {
+    const tick = () => {
+      const real = done ? 1 : Math.min(.97, got / Math.max(total, got, guess));
+      const time = Math.min(1, (Date.now() - t0) / MIN), ease = 1 - Math.pow(1 - time, 2.2);
+      const f = Math.min(real, ease), size = Math.max(total, got, guess);
+      bar.style.width = (f * 100).toFixed(1) + '%'; pc.textContent = Math.floor(f * 100) + '%';
+      ph.textContent = 'Downloading… ' + kb(size * f) + ' of ' + kb(size);
+      if (f >= 1) return res(); requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  ph.innerHTML = '<span class="uring"></span>Installing…'; pc.textContent = '';
+  await new Promise(r => setTimeout(r, 900));
+  ph.innerHTML = `<svg class="ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Ready. Restarting…`;
+  try { localStorage.setItem('yl_updated', v.version); } catch (e) {}
+  await new Promise(r => setTimeout(r, 700));
+  location.reload();
+}
+function startUpdateChecks() {
+  try { const u = localStorage.getItem('yl_updated'); if (u) { localStorage.removeItem('yl_updated'); if (u === APP_VERSION) setTimeout(() => toast('Updated to version ' + APP_VERSION), 400); } } catch (e) {}
+  if (UPD.timerAll) return;
+  setTimeout(() => checkUpdate(), 1500);
+  UPD.timerAll = setInterval(() => { if (document.visibilityState === 'visible') checkUpdate(); }, 5 * 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - UPD.at > 60000) checkUpdate(); });
+}
 async function start() {
   if (!history.state || history.state.n == null) { history.replaceState({n: 0}, ''); history.pushState({n: 0}, ''); }
   $('#root').innerHTML = '<div class="empty" style="padding-top:40vh">Loading…</div>';
-  try { S.me = await api.me(); if (S.me.needs_password) return renderSetPassword(); await loadAll(); render(); }
+  try { S.me = await api.me(); if (S.me.needs_password) return renderSetPassword(); await loadAll(); render(); startUpdateChecks(); }
   catch (e) { fail(e); renderLogin('Could not load your account: ' + (e.message || e)); }
 }
 /* test hook, sample mode only (lets the automated tests read the numbers) */
