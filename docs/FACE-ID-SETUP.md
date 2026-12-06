@@ -9,9 +9,11 @@ Until you do the step below, the app works exactly as before (it just never offe
 2. Turn **Passkey authentication** on.
 3. Fill in:
    - **Relying Party Display Name:** `YL Chauffeur Service`
-   - **Relying Party ID:** the app's web address with nothing around it, for example `yl-chauffeur.netlify.app`
-     (no `https://`, no `/` at the end)
-   - **Relying Party Origins:** the same address with `https://` in front, for example `https://yl-chauffeur.netlify.app`
+   - **Relying Party ID:** `ylchauffeurservice.netlify.app` (no `https://`, no `/` at the end)
+   - **Relying Party Origins:** `https://ylchauffeurservice.netlify.app`
+
+   (If the team opens the app at a different address, use that one instead. Netlify preview links like
+   `deploy-preview-3--ylchauffeurservice.netlify.app` won't do Face ID; only the main address does.)
 4. Save.
 
 Pick the address carefully: if you later move the app to a different address, Face ID has to be turned on again on every phone.
