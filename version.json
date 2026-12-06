@@ -1,10 +1,8 @@
 {
-  "version": "1.6",
+  "version": "1.7",
   "notes": [
-    "New Ride fills your phone's screen, with more room between the boxes",
-    "Review stays at the bottom, with no empty gap above it",
-    "Every page has the same header: the title is always in the same spot, with the back button above it",
-    "The + and profile buttons sit on the title row",
-    "WhatsApp button for the driver on the Live screen"
+    "Drivers can add, change and remove stops on their trip link",
+    "What the driver types (wait, money paid for the client, note) reaches the office right away",
+    "The driver sees Updated when the office has it"
   ]
 }
