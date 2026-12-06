@@ -425,7 +425,7 @@ main{padding-bottom:24px}
 .sheet:has(#f_route) .seg{height:32px}
 .sheet:has(#f_route) .grp.ppl .sbox-row{min-height:42px}
 .sheet:has(#f_route) .sfoot{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
-.sheet:has(#f_route) .sfoot .big-btn{height:46px}
+.sheet:has(#f_route) .sfoot .big-btn{height:44px}
 .sheet:has(#f_route) .grp+.hd{padding-top:6px}
 .sheet:has(#f_route) .grp.ppl{margin-top:2px!important}
 .sheet:has(#f_route) .sh{height:calc(48px + env(safe-area-inset-top))}
@@ -453,6 +453,34 @@ main{padding-bottom:24px}
 .teta.t-slow{background:light-dark(#ff950029,#ff9f0a38);color:light-dark(#b25f00,#ffb340)}
 .teta.t-jam{background:light-dark(#ff3b3026,#ff453a3d);color:light-dark(#c4221a,#ff6961)}
 .teta[class*=t-] .tl,.teta[class*=t-] .unit{color:inherit;opacity:.85}
+/* ---- r23: Note and Payment as two tiles ---- */
+.tiles.two{grid-template-columns:1fr 1fr}
+.tile.tbtn{border:0;text-align:left;color:var(--label);font:inherit;cursor:pointer}
+.tile.tbtn .ts{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sec)}
+.tile.tbtn.has .ts{color:var(--label)}
+.tile.tbtn.paid .ts{color:var(--green)}
+.tile.tbtn.open{box-shadow:inset 0 0 0 1.5px var(--label)}
+.tile.tbtn:active{transform:scale(.98)}
+/* ---- r23: Review as a receipt ---- */
+.rcpt{margin:8px 16px 0;padding:18px 18px 26px;background:light-dark(#fff,#1c1c1e);border-radius:14px 14px 0 0;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px #0000000f;
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 10px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 10px repeat-x;
+  mask:linear-gradient(#000,#000) top/100% calc(100% - 10px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/16px 10px repeat-x}
+.rc-top{text-align:center}
+.rc-brand{font-size:11px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--sec)}
+.rc-no{font-size:26px;font-weight:700;margin-top:4px;letter-spacing:.02em}
+.rc-when{font-size:15px;color:var(--sec);margin-top:2px}
+.rc-cut{border-top:1.5px dashed var(--sep);margin:12px 0}
+.rc-r{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 0}
+.rc-r>span{color:var(--sec);flex:none}
+.rc-r>b{font-weight:600;text-align:right;min-width:0;overflow-wrap:anywhere}
+.rc-r>b small{display:block;font-weight:400;font-size:13px;color:var(--sec)}
+.rc-r.sub{font-size:14px}.rc-r.sub>b{font-weight:500;color:var(--sec)}
+.rc-tot{border-top:1.5px solid var(--label);margin-top:6px;padding-top:8px;font-size:19px}.rc-tot>span{color:var(--label);font-weight:700}.rc-tot>b{font-weight:800}
+.rc-pt{display:flex;gap:12px;align-items:flex-start;padding:4px 0}
+.rc-pt>span{min-width:0;font-weight:500}.rc-pt small{display:block;font-size:12px;color:var(--sec);font-weight:500}
+.rc-d{flex:none;width:9px;height:9px;margin-top:22px;background:var(--label);border-radius:50%}.rc-d.b{border-radius:2px}.rc-d.s{background:none;border:2px solid var(--label);width:9px;height:9px}
+.rc-note{padding:4px 0;white-space:pre-wrap}.rc-note small{display:block;font-size:12px;color:var(--sec)}
+.rcpt em{font-style:normal;color:var(--orange)}
 </style>
 </head>
 <body>
@@ -1330,6 +1358,34 @@ function rideSummary(r) {
     <div class="hd">Driver</div><div class="grp">${row('Driven by', esc(driverName(r.driver_id)))}${r.driver_instructions ? `<div class="cell"><span class="grow"><span class="sec f13" style="display:block">Note for the driver</span><span style="white-space:pre-wrap">${esc(r.driver_instructions)}</span></span></div>` : ''}</div>
     ${r.notes ? `<div class="hd">Notes</div><div class="grp"><div class="cell"><span class="grow" style="white-space:pre-wrap">${esc(r.notes)}</span></div></div>` : ''}`;
 }
+/* the Review page: the ride as a receipt, one clean list to check for mistakes */
+function rideReceipt(r) {
+  const x = rideMath(r), rd = S.riders.find(p => p.id === r.rider_id), stops = stopsOf(r);
+  const row = (l, v, c) => `<div class="rc-r ${c || ''}"><span>${l}</span><b>${v}</b></div>`;
+  const pt = (k, label, text) => `<div class="rc-pt"><i class="rc-d ${k}"></i><span><small>${label}</small>${esc(text || '—')}</span></div>`;
+  const when = new Date(r.ride_at);
+  return `<div class="rcpt">
+    <div class="rc-top"><div class="rc-brand">YL Chauffeur Service</div><div class="rc-no">${esc(r.ride_code || 'New ride')}</div>
+      <div class="rc-when">${esc(when.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'}))} · ${esc(when.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}))}</div></div>
+    <div class="rc-cut"></div>
+    ${row('Client', rd ? esc(rd.name) + (rd.phone ? `<small>${esc(rd.phone)}</small>` : '') : '<em>No client</em>')}
+    ${row('Driver', r.driver_id ? esc(driverName(r.driver_id)) : 'Me')}
+    <div class="rc-cut"></div>
+    ${pt('a', 'Pickup', r.pickup)}${stops.map((t, i) => pt('s', 'Stop ' + (i + 1), t)).join('')}${pt('b', 'Drop-off', r.dropoff)}
+    ${r.miles != null ? row('Distance', esc(r.miles) + ' mi') : ''}${r.minutes != null ? row('Drive time', hm(r.minutes)) : ''}
+    <div class="rc-cut"></div>
+    ${row('Price', money(x.price))}
+    ${x.tolls ? row('Tolls (paid by ' + (r.tolls_paid_by === 'driver' && r.driver_id ? 'driver' : 'company') + ')', money(x.tolls)) : ''}
+    ${r.driver_id ? (x.exp ? row(`Driver share (${esc(r2(pctOf(r)))}%)`, money(x.share), 'sub') + row('Driver paid for the client', money(x.exp), 'sub') + row('Driver gets', money(x.driverGets)) : row(`Driver gets (${esc(r2(pctOf(r)))}%)`, money(x.driverGets))) : ''}
+    <div class="rc-r rc-tot"><span>You keep</span><b class="${x.kept < 0 ? 'red' : 'green'}">${money(x.kept)}</b></div>
+    <div class="rc-cut"></div>
+    ${row('Client', r.rider_paid ? '<span class="green">Paid</span>' : '<span class="orange">Owes ' + money(x.price) + '</span>')}
+    ${r.driver_id ? row('Driver', r.driver_settled ? '<span class="green">Paid</span>' : '<span class="orange">Not paid yet</span>') : ''}
+    ${r.driver_instructions || r.notes ? '<div class="rc-cut"></div>' : ''}
+    ${r.driver_instructions ? `<div class="rc-note"><small>Note for the driver</small>${esc(r.driver_instructions)}</div>` : ''}
+    ${r.notes ? `<div class="rc-note"><small>Notes (only you)</small>${esc(r.notes)}</div>` : ''}
+  </div>`;
+}
 function tripLog(r) {
   if (!r.driver_finished_at && !r.driver_started_at) return '';
   const extra = [r.driver_wait_minutes ? ['Wait / layover', hm(r.driver_wait_minutes)] : null, num(r.driver_tolls) ? ['Tolls the driver paid', money(r.driver_tolls)] : null, num(r.driver_paid_out) ? ['Driver paid for the client', money(r.driver_paid_out)] : null].filter(Boolean);
@@ -1418,17 +1474,24 @@ function rideForm(r, pre) {
         <div class="cell"><span class="grow">Driver gets in total</span><span class="money b" id="f_dgets"></span></div></div>
       <div class="cell"><span class="grow">You keep</span><span class="money green b" id="f_keep"></span></div></div>
     <p class="ft" id="f_keepsub" hidden></p>
-        <div class="grp" style="margin-top:6px"><button type="button" class="cell fold" id="f_moretog" aria-expanded="false"><span class="grow">Note for driver, payment</span><span class="sec" id="f_moresum"></span><span class="fchev">${chev}</span></button>
-      <div id="f_more" hidden>
+    <div class="tiles two"><button type="button" class="tile tbtn" id="f_notetog" aria-expanded="false"><span class="tl">Note</span><span class="ts" id="f_notesum"></span></button>
+      <button type="button" class="tile tbtn" id="f_paidtog" aria-expanded="false"><span class="tl">Payment</span><span class="ts" id="f_paidsum"></span></button></div>
+    <div class="grp" id="f_notebox" style="margin-top:6px" hidden>
         <label class="fr"><textarea id="f_dnote" placeholder="Note for the driver: flight, door, sign name… (the driver sees this)">${esc(src.driver_instructions || '')}</textarea></label>
-        ${tg('f_rpaid', 'Client paid', src.rider_paid)}<div id="f_dpaidbox">${tg('f_dpaid', 'Driver was paid', src.driver_settled)}</div>
-        <label class="fr"><textarea id="f_notes" placeholder="Notes: anything to remember (only you see this)">${esc(src.notes || '')}</textarea></label></div></div>
+        <label class="fr"><textarea id="f_notes" placeholder="Notes: anything to remember (only you see this)">${esc(src.notes || '')}</textarea></label></div>
+    <div class="grp" id="f_paidbox" style="margin-top:6px" hidden>
+        ${tg('f_rpaid', 'Client paid', src.rider_paid)}<div id="f_dpaidbox">${tg('f_dpaid', 'Driver was paid', src.driver_settled)}</div></div>
     ${isNew ? '' : '<div class="grp danger-zone"><button class="cell center red" id="f_del">Delete Ride</button></div>'}`, 'Review');
   const g = id => bg.querySelector('#' + id);
   bg.classList.add('cform');
   /* folded rows: driver pay and the extras open in place */
   const fold = (btn, box) => { g(btn).onclick = () => { const open = g(box).hidden; g(box).hidden = !open; g(btn).setAttribute('aria-expanded', open); g(btn).classList.toggle('open', open); if (open) setTimeout(() => g(btn).scrollIntoView({block: 'nearest', behavior: 'smooth'}), 30); }; };
-  const moreSum = () => { const bits = [g('f_dnote').value.trim() ? 'Note' : '', g('f_rpaid').checked ? 'Client paid' : 'Not paid', g('f_notes').value.trim() ? 'Notes' : ''].filter(Boolean); g('f_moresum').textContent = bits.join(' · '); };
+  const moreSum = () => {
+    const n = [g('f_dnote').value.trim() ? 'For driver' : '', g('f_notes').value.trim() ? 'For you' : ''].filter(Boolean);
+    g('f_notesum').textContent = n.length ? n.join(' · ') : 'Add a note'; g('f_notetog').classList.toggle('has', !!n.length);
+    const cp = g('f_rpaid').checked, dp = !g('f_dpaidbox').hidden && g('f_dpaid').checked;
+    g('f_paidsum').textContent = (cp ? 'Client paid' : 'Client owes') + (g('f_dpaidbox').hidden ? '' : dp ? ' · Driver paid' : ' · Driver not paid');
+    g('f_paidtog').classList.toggle('paid', cp && (g('f_dpaidbox').hidden || dp)); };
   const fitNums = () => bg.querySelectorAll('input.rv, .hmbox input').forEach(i => i.style.setProperty('width', (i.closest('.tile') ? Math.max(1, String(i.value || i.placeholder || '').length + .15) : Math.max(1.5, String(i.value || i.placeholder || '').length + .6)) + 'ch', 'important'));
   bg.addEventListener('input', e => { if (e.target.matches('input.rv, .hmbox input')) fitNums(); });
   let tby = src.tolls_paid_by === 'driver' ? 'driver' : 'company';
@@ -1534,7 +1597,7 @@ function rideForm(r, pre) {
   const read = () => ({price: num(g('f_price').value), tolls: num(src.tolls), tolls_paid_by: tby, driver_id: st.driver, driver_share: num(g('f_share').value), driver_expenses: num(g('f_exp').value)});
   const update = from => {
     const drv = st.driver;
-    g('f_paytog').hidden = g('f_dpaidbox').hidden = !drv; if (!drv) g('f_drvbox').hidden = true;
+    g('f_paytog').hidden = g('f_dpaidbox').hidden = !drv; if (!drv) g('f_drvbox').hidden = true; moreSum();
     const x0 = rideMath(read());
     if (drv && lock === 'pct') g('f_share').value = shareFor(x0.fare, g('f_pct').value);
     if (drv && lock === 'share') g('f_pct').value = x0.fare > 0 ? r2(num(g('f_share').value) / x0.fare * 100) : '';
@@ -1591,7 +1654,7 @@ function rideForm(r, pre) {
   g('f_at').onchange = () => { drawAt(); estimate(); };
   if (isNew && st.driver && src.driver_share == null) applyPay();
   drawRoute(); drawRider(); drawDriver(); drawAt(); update(); showQuote();
-  fold('f_paytog', 'f_drvbox'); fold('f_moretog', 'f_more'); moreSum();
+  fold('f_paytog', 'f_drvbox'); fold('f_notetog', 'f_notebox'); fold('f_paidtog', 'f_paidbox'); moreSum();
   ['f_dnote', 'f_notes'].forEach(id => g(id).addEventListener('input', moreSum)); ['f_rpaid', 'f_dpaid'].forEach(id => g(id).addEventListener('change', moreSum));
 
   /* ---- Review, then Save ---- */
@@ -1608,7 +1671,7 @@ function rideForm(r, pre) {
       notes: g('f_notes').value.trim(), driver_instructions: g('f_dnote').value.trim() || null};
     if (!isNew) row.ride_no = r.ride_no;
     const shown = {...(r || {}), ...row, ride_code: r ? r.ride_code : 'New ride', invoice_id: r ? r.invoice_id : null};
-    const L = layer('Review', 'Edit', `${rideSummary(shown)}<p class="ft" style="text-align:center">Check everything, then save. Tap back to change something.</p>`, isNew ? 'Save Ride' : 'Save Changes');
+    const L = layer('Review', 'Edit', `${rideReceipt(shown)}<p class="ft" style="text-align:center">Check everything, then save. Tap back to change something.</p>`, isNew ? 'Save Ride' : 'Save Changes');
     L.el.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => {
       L.el.querySelectorAll('[data-ok]').forEach(z => z.disabled = true);
       try {

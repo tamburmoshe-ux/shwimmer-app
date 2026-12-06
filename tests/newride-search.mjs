@@ -12,7 +12,7 @@ await p.evaluate(() => { const c = window.__yls.S.riders.find(x => x.name === 'S
 await p.click('.tabs [data-k=rides]'); await p.click('#fab'); await p.waitForTimeout(400);
 
 /* order */
-const order = await p.evaluate(() => { const want = ['#f_rider', '#f_drv', '#f_route', '#f_price', '#f_paytog', '#f_moretog']; const all = [...document.querySelectorAll('#sheet *')]; return want.map(s => all.indexOf(document.querySelector('#sheet ' + s))); });
+const order = await p.evaluate(() => { const want = ['#f_rider', '#f_drv', '#f_route', '#f_price', '#f_paytog', '#f_notetog', '#f_paidtog']; const all = [...document.querySelectorAll('#sheet *')]; return want.map(s => all.indexOf(document.querySelector('#sheet ' + s))); });
 check('order: client, driver, route, price, driver gets, note', order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), order.join(','));
 const hds = await p.$$eval('#sheet .hd', e => e.map(x => x.textContent));
 check('section titles: only Price (route and note explain themselves)', hds.join(',') === 'Price', hds.join(','));

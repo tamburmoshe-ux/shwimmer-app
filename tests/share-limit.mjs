@@ -4,7 +4,7 @@ import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index
 const b = await chromium.launch(); const ctx = await b.newContext({...devices['iPhone 14'], viewport: {width: 390, height: 844}, deviceScaleFactor: 1});
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
 const openPay = async () => { if (await p.$('#f_drvbox[hidden]')) { await p.click('#f_paytog'); await p.waitForTimeout(100); } };
-const openMore = async () => { if (await p.$('#f_more[hidden]')) { await p.click('#f_moretog'); await p.waitForTimeout(100); } };
+const openMore = async () => { for (const [b, x] of [['#f_notetog', '#f_notebox'], ['#f_paidtog', '#f_paidbox']]) if (await p.$(x + '[hidden]')) { await p.click(b); await p.waitForTimeout(100); } };
 let pass = 0, fail = 0; const check = (name, ok, got) => { ok ? pass++ : fail++; console.log(ok ? 'ok  ' : 'FAIL', name, '|', got); };
 await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(600);
 
