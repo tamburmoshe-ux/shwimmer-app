@@ -499,6 +499,28 @@ main{padding-bottom:24px}
 .sheet:has(#f_route) .grp.ppl .cell.av-row{min-height:calc(40px + var(--xr, 0px))}
 .sheet:has(#f_route) .tile{min-height:calc(44px + var(--xr, 0px))}
 .sheet:has(#f_route) .sfoot{margin-top:auto}
+/* ---- r25: page title and its buttons (+, profile) on one row, below the phone's status bar ---- */
+.app>.nav.pg{display:flex;align-items:center;gap:10px;height:auto;min-height:calc(60px + env(safe-area-inset-top));padding:calc(8px + env(safe-area-inset-top)) 12px 4px 16px;grid-template-columns:none}
+.app>.nav.pg:has(>.nb.back){padding-left:12px}
+.nav.pg .pgt{flex:1;min-width:0;margin:0;padding:0;font-size:32px;line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav.pg .nb.back+.pgt{font-size:26px;line-height:32px}
+.nav.pg .nbr{flex:none;display:flex;align-items:center;gap:8px;justify-self:auto}
+.nav.pg .nbr .nb{min-width:40px;height:40px;padding:0}
+.nav.pg .prof-btn .av.sm{width:36px;height:36px;font-size:14px}
+.app,#root{overflow:hidden}
+.icbtn.wa{background:#25d366;color:#fff}
+/* ---- r26: same header on every page: back-button bar on top, then the title row; the title never moves ---- */
+.app>.nav.ptop,.sheet>.sh.ptop{display:block!important;position:relative;flex:none;height:auto!important;min-height:0;padding:env(safe-area-inset-top) 12px 6px 16px!important;background:var(--bg)!important;box-shadow:none!important;grid-template-columns:none;pointer-events:auto}
+.sheet>.sh.ptop{position:sticky;top:0;z-index:3}
+.ptop .pbar{height:44px;display:flex;align-items:center;margin-left:-4px}
+.ptop .pbar .nb.back{margin:0}
+.ptop .prow{display:flex;align-items:center;gap:10px;min-height:44px}
+.ptop .ptt{flex:1;min-width:0;margin:0;padding:0;font-size:32px;line-height:40px;font-weight:700;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.ptop .prow>.nbr,.ptop .prow>.nb,.ptop .prow>span{flex:none;margin-left:auto}
+.ptop .nbr{display:flex;align-items:center;gap:8px}
+.ptop .nbr .nb{min-width:40px;height:40px;padding:0}
+.ptop .prof-btn .av.sm{width:36px;height:36px;font-size:14px}
+.sheet:has(#f_route) .sh.ptop{height:auto!important}
 </style>
 </head>
 <body>
@@ -1073,12 +1095,12 @@ function render(keepScroll) {
   if (S.tab !== 'settings' && !tabs.some(([k]) => k === S.tab)) S.tab = 'home';
   const title = S.sub ? SUBS[S.sub] : TITLES[S.tab] || 'YL';
   const add = S.sub ? null : {drivers: 'drivers', riders: 'riders'}[S.tab];
-  const left = S.sub ? backBtn(TITLES[S.tab] || '', 'data-act="back"') : S.tab === 'settings' ? backBtn(TITLES[S.prevTab] || 'Home', 'data-act="back"') : '<span></span>';
+  const left = S.sub ? backBtn(TITLES[S.tab] || '', 'data-act="back"') : S.tab === 'settings' ? backBtn(TITLES[S.prevTab] || 'Home', 'data-act="back"') : '';
   const right = `<span class="nbr">${add ? `<button class="nb" data-act="newperson" data-t="${add}" aria-label="Add"><span class="bk">${I.plus}</span></button>` : ''}${S.tab !== 'settings' && !S.sub ? `<button class="nb prof-btn" data-act="profile" aria-label="Profile and settings"><span class="av sm">${esc(initials(S.me.full_name || S.me.email))}</span></button>` : ''}</span>`;
   $('#root').innerHTML = `<div class="app">${DEMO ? '<div class="demo">Sample data. Nothing is saved.</div>' : ''}
-    <header class="nav" id="nav">${left}<span class="nt">${esc(title)}</span>${right}</header>
+    ${topBar('nav pg', left, title, right, 'nav')}
     <div class="scroller" id="sc"><div class="ptr" id="ptr">${I.refresh}</div>
-    <h1 class="lt">${esc(title)}</h1><main id="main"></main></div></div>
+    <main id="main"></main></div></div>
     ${!S.sub && (S.tab === 'home' || S.tab === 'rides') && can('rides') ? `<button class="fab" id="fab" data-act="newride">${I.plus}<span>New Ride</span></button>` : ''}
     <nav class="tabs"><div>${tabs.map(([k, l]) => k === 'home' ? `<button data-act="home" class="mid ${S.tab === 'home' && !S.sub ? 'on' : ''}" aria-label="Home and refresh"><span class="mid-c" id="midc">${I.home()}</span></button>` : `<button data-act="tab" data-k="${k}" class="${k === S.tab ? 'on' : ''}">${I[k](k === S.tab)}${l}</button>`).join('')}</div></nav>`;
   const m = $('#main');
@@ -1099,6 +1121,7 @@ function onScroll() {
   fabT = setTimeout(() => { if (!atEnd) f.classList.remove('away'); }, 500);
   if (atEnd) f.classList.add('away');
 }
+addEventListener('scroll', () => { if (scrollY || document.documentElement.scrollTop) scrollTo(0, 0); }, {passive: true});
 const top0 = () => { const c = $('#sc'); if (c) c.scrollTop = 0; };
 async function refresh(quiet) {
   const b = $('#midc'); if (b) b.classList.add('spinning');
@@ -1275,7 +1298,7 @@ function liveView(no) {
     if (map !== lastMap || !mb.innerHTML) mb.innerHTML = has ? `<iframe id="lv_map" title="Driver location" src="${esc(map)}"></iframe>` : `<div class="live-nomap sec f15">${I.pin}<span>No location yet. It shows up once the driver opens the link and allows location.</span></div>`;
     box.innerHTML = `
       <div class="grp tp"><div class="cell av-row"><span class="av">${esc(initials(d.name || '?'))}</span><span class="grow"><span style="display:block" class="b">${esc(d.name || 'Driver')}</span><span class="sec f13">${esc(r.driver_loc_at && Date.now() - new Date(r.driver_loc_at) < LOC_FRESH ? 'Location seen ' + agoText(r.driver_loc_at) : 'Location off')}</span></span>
-        ${tel ? `<span class="tp-acts"><a class="icbtn" href="tel:${esc(tel)}" aria-label="Call driver">${I.phone}</a><a class="icbtn" href="sms:${esc(tel)}" aria-label="Text driver">${I.msg}</a></span>` : ''}</div></div>
+        ${tel ? `<span class="tp-acts"><a class="icbtn wa" href="https://wa.me/${esc((d => d.length === 10 ? '1' + d : d)(tel.replace(/\D/g, '')))}" target="_blank" rel="noopener" aria-label="WhatsApp driver">${I.wa}</a><a class="icbtn" href="tel:${esc(tel)}" aria-label="Call driver">${I.phone}</a><a class="icbtn" href="sms:${esc(tel)}" aria-label="Text driver">${I.msg}</a></span>` : ''}</div></div>
       <div class="grp tp">${tripPts(r).map((a, i) => { const s = r.driver_status || {}, cur = s.leg === i, done = s.leg > i;
         return `<div class="cell rv-pt lv-step${cur ? ' cur' : ''}${done ? ' done' : ''}"><i class="dot ${i === 0 ? 'a' : i === tripPts(r).length - 1 ? 'b' : 's'}"></i><span class="grow f15"><span class="sec f13" style="display:block">${esc(legName(r, i).replace(/^./, c => c.toUpperCase()))}${stepText(s, i, tripPts(r).length) ? ' · ' + esc(stepText(s, i, tripPts(r).length)) : ''}</span>${esc(short(a) || 'No address')}</span></div>`; }).join('')}</div>
       <div class="grp tp">${[[ 'Ride', esc((r.ride_code || code(r.ride_no)) + ' · ' + riderName(r.rider_id))], ['Started', r.driver_started_at ? esc(tm(r.driver_started_at)) : 'Not yet'], ['Wait / layover', num((r.driver_status || {}).wait) > 0 ? Math.round(num(r.driver_status.wait)) + ' min' : '0 min'], ['Driver paid for client', money(num((r.driver_status || {}).paid))]].map(([k, v]) => `<div class="cell"><span class="grow">${k}</span><span class="sec">${v}</span></div>`).join('')}</div>
@@ -1384,7 +1407,9 @@ addEventListener('popstate', () => {
 
 /* the page's main action (Review, Save, Add...) sits fixed at the bottom; Edit and ••• stay as a small button top right */
 const pageAct = (label, attr) => !label ? ['<span></span>', ''] : /^(Edit|[•.…]+)$/.test(label) ? [`<button class="nb r pill" ${attr}>${label}</button>`, ''] : ['<span></span>', `<div class="sfoot"><button class="big-btn" ${attr}>${label}</button></div>`];
-const pageTop = (back, title, right) => `<div class="sh">${back}<h1 class="sht">${esc(title)}</h1>${right}</div>`;
+/* one header for every page and sheet: a slim top bar for the back button, then the big title row (title always in the same spot) */
+const topBar = (cls, back, title, right, id) => `<header class="${cls} ptop"${id ? ` id="${id}"` : ''}><div class="pbar">${back || ''}</div><div class="prow"><h1 class="ptt">${esc(title)}</h1>${right || ''}</div></header>`;
+const pageTop = (back, title, right) => topBar('sh', back, title, right);
 function sheet(title, body, saveLabel) {
   /* replacing an open sheet (view -> edit, etc.) keeps the same back-history entry */
   const had = $('#sheet'); if (had) { if (had._beforeClose) had._beforeClose(); had.remove(); }
@@ -1633,7 +1658,7 @@ function rideForm(r, pre) {
         ${tg('f_rpaid', 'Client paid', src.rider_paid)}<div id="f_dpaidbox">${tg('f_dpaid', 'Driver was paid', src.driver_settled)}</div></div>
     ${isNew ? '' : '<div class="grp danger-zone"><button class="cell center red" id="f_del">Delete Ride</button></div>'}`, 'Review');
   /* the ride number, light, top right */
-  { const sh = bg.querySelector('.sh'), sp = sh.lastElementChild; if (isNew && sp && sp.tagName === 'SPAN') { sp.className = 'sh-no'; sp.id = 'f_no'; } }
+  { const sh = bg.querySelector('.sh .prow'), sp = sh.lastElementChild; if (isNew && sp && sp.tagName === 'SPAN') { sp.className = 'sh-no'; sp.id = 'f_no'; } }
   const g = id => bg.querySelector('#' + id);
   bg.classList.add('cform');
   /* fill the phone's height: extra room goes into the gaps between boxes and a little into each row; small phones keep the tight layout */
