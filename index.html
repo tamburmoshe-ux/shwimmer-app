@@ -490,6 +490,15 @@ main{padding-bottom:24px}
 .drow-1{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden}.drow-1 .chip{height:20px;font-size:12px;padding:0 8px}
 .drow-main>.sec{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini-btn.dz-btn{color:var(--red)}
+/* ---- r25: New Ride fills the screen; a bit more room between boxes ---- */
+.cform .fgap{margin-top:calc(8px + var(--xg, 0px))!important}
+.cform .grp.ppl.fgap{margin-top:calc(4px + var(--xg, 0px))!important}
+.sheet:has(#f_route) .grp .fr,.sheet:has(#f_route) .grp .cell{min-height:calc(38px + var(--xr, 0px))}
+.sheet:has(#f_route) .grp .fr input{height:calc(38px + var(--xr, 0px))}
+.sheet:has(#f_route) .grp.ppl .sbox-row{min-height:calc(42px + var(--xr, 0px))}
+.sheet:has(#f_route) .grp.ppl .cell.av-row{min-height:calc(40px + var(--xr, 0px))}
+.sheet:has(#f_route) .tile{min-height:calc(44px + var(--xr, 0px))}
+.sheet:has(#f_route) .sfoot{margin-top:auto}
 </style>
 </head>
 <body>
@@ -1596,15 +1605,15 @@ function rideForm(r, pre) {
   let priceTouched = !isNew || !!pre || (draft && num(draft.price) > 0), lock = !isNew ? 'share' : 'pct', distTouched = src.miles != null;
   const mins0 = src.minutes != null ? Math.round(num(src.minutes)) : null;
   const bg = sheet(isNew ? (pre ? 'Repeat Ride' : 'New Ride') : `Edit ${r.ride_code || code(r.ride_no)}`, `
-    <div class="grp ppl" style="margin-top:10px"><div id="f_rider"></div><div id="f_drv"></div></div>
-<div class="grp" style="margin-top:6px"><label class="fr dt"><span>Pickup time</span><span class="dtv" id="f_atv"></span>${chev}<input id="f_at" type="datetime-local" value="${toLocalInput(src.ride_at)}" aria-label="Pickup time"></label></div>
-    <div class="grp" style="position:relative;z-index:4;margin-top:6px">
+    <div class="grp ppl fgap"><div id="f_rider"></div><div id="f_drv"></div></div>
+<div class="grp fgap"><label class="fr dt"><span>Pickup time</span><span class="dtv" id="f_atv"></span>${chev}<input id="f_at" type="datetime-local" value="${toLocalInput(src.ride_at)}" aria-label="Pickup time"></label></div>
+    <div class="grp fgap" style="position:relative;z-index:4">
       <div class="route-box" id="f_route"></div>
       <button type="button" class="cell blue" id="f_addstop"><span class="ic sm">${I.plus}</span><span class="grow">Add a Stop</span></button>
       </div>
-    <div class="tiles"><label class="tile tmi"><span class="tl">Distance</span><span class="tv"><input id="f_mi" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${esc(src.miles ?? '')}" class="rv"><span class="unit">mi</span></span><small class="sec f13" id="f_estnote" hidden>${C.GOOGLE_KEY ? 'Google Maps with traffic' : 'Demo estimate'}</small></label>
+    <div class="tiles fgap"><label class="tile tmi"><span class="tl">Distance</span><span class="tv"><input id="f_mi" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${esc(src.miles ?? '')}" class="rv"><span class="unit">mi</span></span><small class="sec f13" id="f_estnote" hidden>${C.GOOGLE_KEY ? 'Google Maps with traffic' : 'Demo estimate'}</small></label>
       <div class="tile teta" id="f_eta"><span class="tl">Drive time<b id="f_delay"></b></span><span class="tv"><span class="hmbox"><input id="f_h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${mins0 != null ? Math.floor(mins0 / 60) : ''}" aria-label="Hours"><span class="unit">h</span><input id="f_m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" value="${mins0 != null ? mins0 % 60 : ''}" aria-label="Minutes"><span class="unit">min</span></span></span></div></div>
-    <div class="hd">Price</div><div class="grp">
+    <div class="grp fgap" id="f_pricebox">
       <div id="f_q"></div>
       <label class="fr"><span>Price</span><span class="unit pre">$</span><input id="f_price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.price)}" class="rv b"></label>
       <button type="button" class="cell fold" id="f_paytog" aria-expanded="false"><span class="grow">Driver gets</span><span class="sec" id="f_paysum"></span><span class="fchev">${chev}</span></button>
@@ -1615,7 +1624,7 @@ function rideForm(r, pre) {
         <div class="cell"><span class="grow">Driver gets in total</span><span class="money b" id="f_dgets"></span></div></div>
       <div class="cell"><span class="grow">You keep</span><span class="money green b" id="f_keep"></span></div></div>
     <p class="ft" id="f_keepsub" hidden></p>
-    <div class="tiles two"><button type="button" class="tile tbtn" id="f_notetog" aria-expanded="false"><span class="tl">Note</span><span class="ts" id="f_notesum"></span></button>
+    <div class="tiles two fgap"><button type="button" class="tile tbtn" id="f_notetog" aria-expanded="false"><span class="tl">Note</span><span class="ts" id="f_notesum"></span></button>
       <button type="button" class="tile tbtn" id="f_paidtog" aria-expanded="false"><span class="tl">Payment</span><span class="ts" id="f_paidsum"></span></button></div>
     <div class="grp" id="f_notebox" style="margin-top:6px" hidden>
         <label class="fr"><textarea id="f_dnote" placeholder="Note for the driver: flight, door, sign name… (the driver sees this)">${esc(src.driver_instructions || '')}</textarea></label>
@@ -1627,6 +1636,19 @@ function rideForm(r, pre) {
   { const sh = bg.querySelector('.sh'), sp = sh.lastElementChild; if (isNew && sp && sp.tagName === 'SPAN') { sp.className = 'sh-no'; sp.id = 'f_no'; } }
   const g = id => bg.querySelector('#' + id);
   bg.classList.add('cform');
+  /* fill the phone's height: extra room goes into the gaps between boxes and a little into each row; small phones keep the tight layout */
+  const sheetEl = bg.querySelector('.sheet');
+  const fitForm = () => { if (!sheetEl.isConnected) return removeEventListener('resize', fitForm);
+    let xg = 0, xr = 0; const set = () => { sheetEl.style.setProperty('--xg', xg.toFixed(1) + 'px'); sheetEl.style.setProperty('--xr', xr.toFixed(1) + 'px'); };
+    set(); if (bg.querySelector('#f_notebox:not([hidden]), #f_paidbox:not([hidden]), #f_drvbox:not([hidden])')) return;
+    const foot = sheetEl.querySelector('.sfoot'), freeNow = () => { let last = foot && foot.previousElementSibling; while (last && !last.offsetParent) last = last.previousElementSibling; return foot && last ? foot.getBoundingClientRect().top - last.getBoundingClientRect().bottom - 10 : 0; };
+    const nG = bg.querySelectorAll('.fgap').length, nR = Math.max(1, [...bg.querySelectorAll('.grp .fr, .grp .cell, .tiles, .sbox-row')].filter(e => e.offsetParent && !e.closest('.pres')).length);
+    for (let k = 0; k < 4; k++) { const free = freeNow(); if (free < 2) break; xr = Math.min(14, xr + free * .45 / nR); xg = Math.min(40, xg + (free - free * .45) / nG); set(); }
+    if (freeNow() < 0) { xg = Math.max(0, xg - 4); set(); } };
+  addEventListener('resize', fitForm); requestAnimationFrame(fitForm);
+  /* refit whenever the form's content changes (client chosen, suggestion row, driver pay row...) */
+  { let t; new MutationObserver(() => { clearTimeout(t); t = setTimeout(fitForm, 40); }).observe(sheetEl, {childList: true, subtree: true, attributes: true, attributeFilter: ['hidden']}); }
+  bg.addEventListener('click', e => { if (e.target.closest('.fold, .tbtn, #f_paytog, .pres, #f_addstop, .rmstop')) setTimeout(fitForm, 60); });
   /* folded rows: driver pay and the extras open in place */
   const fold = (btn, box) => { g(btn).onclick = () => { const open = g(box).hidden; g(box).hidden = !open; g(btn).setAttribute('aria-expanded', open); g(btn).classList.toggle('open', open); if (open) setTimeout(() => g(btn).scrollIntoView({block: 'nearest', behavior: 'smooth'}), 30); }; };
   const moreSum = () => {
@@ -2386,7 +2408,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
