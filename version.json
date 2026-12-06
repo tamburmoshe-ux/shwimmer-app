@@ -1,8 +1,8 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "notes": [
-    "Sign in with Face ID (Windows Hello on a computer, fingerprint on Android)",
-    "Turn it on once after signing in with your password, or in Settings",
-    "Your password still works any time"
+    "Drivers can add, change and remove stops on their trip link",
+    "What the driver types (wait, money paid for the client, note) reaches the office right away",
+    "The driver sees Updated when the office has it"
   ]
 }
