@@ -15,7 +15,7 @@ await p.click('.tabs [data-k=rides]'); await p.click('#fab'); await p.waitForTim
 const order = await p.evaluate(() => { const want = ['#f_rider', '#f_drv', '#f_route', '#f_price', '#f_paytog', '#f_moretog']; const all = [...document.querySelectorAll('#sheet *')]; return want.map(s => all.indexOf(document.querySelector('#sheet ' + s))); });
 check('order: client, driver, route, price, driver gets, note', order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), order.join(','));
 const hds = await p.$$eval('#sheet .hd', e => e.map(x => x.textContent));
-check('section titles: Route, Price, Note', hds.join(',') === 'Route,Price,Note', hds.join(','));
+check('section titles: only Price (route and note explain themselves)', hds.join(',') === 'Price', hds.join(','));
 check('Driver gets sits inside the Price card', !!(await p.$('.grp:has(#f_price) #f_paytog')), 'in Price');
 check('client box is a search field right in the form', !!(await p.$('#sheet #f_rider #f_rq')) && /Search client/.test(await p.getAttribute('#f_rq', 'placeholder')), await p.getAttribute('#f_rq', 'placeholder'));
 
@@ -74,7 +74,7 @@ await p.fill('#f_from', 'JFK Airport, Queens, NY'); await p.fill('#f_to', 'Lakew
 const auto = await p.inputValue('#f_price');
 check('By mile fills a suggested price', +auto > 0, auto);
 await p.click('#f_pmode [data-v=other]'); await p.waitForTimeout(150);
-check('Other: no suggestion, asks for your own price', /Type your own price/.test(await p.textContent('#f_q')) && await p.inputValue('#f_price') === auto, await p.textContent('#f_q'));
+check('Other: no suggestion, you type your own price', !/Suggested/.test(await p.textContent('#f_q')) && await p.inputValue('#f_price') === auto, await p.textContent('#f_q'));
 await p.fill('#f_price', '250'); await p.dispatchEvent('#f_price', 'input');
 check('Other: your price stays, Driver gets follows it', await p.inputValue('#f_price') === '250' && /\$188|\$187\.5/.test(await p.textContent('#f_paysum')), await p.textContent('#f_paysum'));
 await p.screenshot({path: `/tmp/t/v2/r19-${scheme}-3form.png`});

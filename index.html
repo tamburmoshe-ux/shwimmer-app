@@ -404,6 +404,54 @@ main{padding-bottom:24px}
 .upd .ok{width:22px;height:22px;vertical-align:-5px;color:var(--green)}
 .uring{display:inline-block;width:14px;height:14px;border:2px solid var(--ter);border-top-color:var(--label);border-radius:50%;vertical-align:-2px;margin-right:6px;animation:rot .8s linear infinite}
 .vrow .badge{background:var(--red);color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:2px 8px;margin-left:8px}
+
+/* ---- r23: page title next to the back button; main action fixed at the bottom ---- */
+.sh{background:var(--bg)!important;gap:12px;justify-content:flex-start}
+.sh .nb.r{margin-left:auto}
+.sht{flex:1;min-width:0;margin:0;font-size:26px;line-height:32px;font-weight:700;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.sheet{display:flex;flex-direction:column}.sheet>*{flex-shrink:0}
+.sheet:has(>.sfoot){padding-bottom:0}
+.sfoot{position:sticky;bottom:0;z-index:3;margin-top:auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
+.sfoot .big-btn{width:100%;margin:0;border-radius:14px}
+.sfoot .big-btn:disabled{opacity:.5}
+.cform .grp+.hd,.cform>.hd{padding-top:10px}
+.sheet:has(#f_route) .hd{padding-top:4px;padding-bottom:2px;font-size:12px}
+.sheet:has(#f_route) .grp.ppl .cell.av-row{min-height:42px}
+.sheet:has(#f_route) .grp .fr,.sheet:has(#f_route) .grp .cell{min-height:38px;padding-top:0;padding-bottom:0;font-size:16px}
+.sheet:has(#f_route) .grp .fr input{height:38px;font-size:16px}
+.sheet:has(#f_route) .grp .fr.trip,.sheet:has(#f_route) .route-box .fr,.sheet:has(#f_route) .route-box .cell{min-height:38px}
+.sheet:has(#f_route) #f_addstop{min-height:34px}
+.sheet:has(#f_route) .seg{height:32px}
+.sheet:has(#f_route) .grp.ppl .sbox-row{min-height:42px}
+.sheet:has(#f_route) .sfoot{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+.sheet:has(#f_route) .sfoot .big-btn{height:46px}
+.sheet:has(#f_route) .grp+.hd{padding-top:6px}
+.sheet:has(#f_route) .grp.ppl{margin-top:2px!important}
+.sheet:has(#f_route) .sh{height:calc(48px + env(safe-area-inset-top))}
+.sheet:has(#f_route) #f_q .seg{margin:4px 16px}
+.sheet:has(#f_route) #f_use{height:28px}
+.sheet:has(#f_route) .fr>span:first-child{white-space:nowrap}
+.dtrow{gap:6px}.dtrow .dpart{display:flex;align-items:center;flex:1;min-width:0;gap:0;align-self:stretch}.dtrow .dpart>span:first-child{flex:none}
+.dtrow .vsep{width:.5px;align-self:stretch;margin:8px 4px;background:var(--sep)}.dtrow .tlab{flex:none;margin-right:auto}
+.dtrow .hmbox{margin-left:0}
+/* ---- r23: distance and drive time as two small glass tiles under the route ---- */
+.tiles{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);gap:8px;margin:6px 16px 0}
+.tiles+.hd{padding-top:4px!important}
+.tile input{letter-spacing:-.01em}
+.tile{display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:4px 12px;border-radius:14px;background:light-dark(#ffffffb3,#2c2c2eb3);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:inset 0 0 0 .5px light-dark(#0000001a,#ffffff1f),0 1px 4px #00000014;transition:background .3s,color .3s;cursor:text}
+.tile .tl{font-size:12px;font-weight:600;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .tl b{font-weight:700}
+.tile .tv{display:flex;align-items:baseline;gap:0;font-size:19px;font-weight:700;line-height:22px}
+.tile input{border:0;background:none;outline:none;color:inherit;font:inherit;padding:0!important;margin:0!important;text-align:left!important;flex:none!important;height:24px;-moz-appearance:textfield}
+.tile input::-webkit-inner-spin-button,.tile input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.tile input::placeholder{color:var(--ter)}
+.tile .unit{font-size:14px;font-weight:600;color:var(--sec);margin:0 6px 0 1px!important;min-width:0}
+.tile .hmbox{margin:0;gap:3px}.tile .hmbox input{width:auto;text-align:left}
+.tile #f_estnote{display:none}
+.teta.t-ok{background:light-dark(#34c75926,#30d15833);color:light-dark(#1d7a35,#4ee07a)}
+.teta.t-slow{background:light-dark(#ff950029,#ff9f0a38);color:light-dark(#b25f00,#ffb340)}
+.teta.t-jam{background:light-dark(#ff3b3026,#ff453a3d);color:light-dark(#c4221a,#ff6961)}
+.teta[class*=t-] .tl,.teta[class*=t-] .unit{color:inherit;opacity:.85}
 </style>
 </head>
 <body>
@@ -656,17 +704,17 @@ const Maps = {
   demoLeg(a, b, when) {
     let h = 0; for (const ch of a + '|' + b) h = (h * 31 + ch.charCodeAt(0)) % 997;
     const miles = 4 + h % 38; const hr = new Date(when).getHours(); const traffic = hr >= 15 && hr <= 19 ? 2.3 : 1.7;
-    return {miles, minutes: Math.round(miles * traffic + 4)};
+    return {miles, minutes: Math.round(miles * traffic + 4), base: Math.round(miles * 1.45 + 4)};
   },
   /* real driving route with traffic, through every stop (Google Routes API). Needs GOOGLE_KEY. */
   async routeAll(points, when) {
     const loc = t => ({address: t});
     const body = {origin: loc(points[0]), destination: loc(points[points.length - 1]), intermediates: points.slice(1, -1).map(loc), travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE', units: 'IMPERIAL'};
     if (new Date(when) > new Date(Date.now() + 5 * 60000)) body.departureTime = new Date(when).toISOString();
-    const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': C.GOOGLE_KEY, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration'}, body: JSON.stringify(body)});
+    const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': C.GOOGLE_KEY, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.staticDuration'}, body: JSON.stringify(body)});
     const j = await r.json(); if (j.error) throw new Error(j.error.message);
     const rt = (j.routes || [])[0]; if (!rt) throw new Error('No driving route found between those addresses');
-    return {miles: Math.round(rt.distanceMeters / 1609.34 * 10) / 10, minutes: Math.ceil(parseInt(rt.duration) / 60), demo: false};
+    return {miles: Math.round(rt.distanceMeters / 1609.34 * 10) / 10, minutes: Math.ceil(parseInt(rt.duration) / 60), base: rt.staticDuration ? Math.ceil(parseInt(rt.staticDuration) / 60) : null, demo: false};
   },
   /* with a key: Google's route; without one (or if Google fails): the demo estimate */
   async estimateLive(points, when) {
@@ -675,9 +723,9 @@ const Maps = {
   },
   /* points: [pickup, ...stops, drop-off] as text */
   estimate(points, when) {
-    let miles = 0, minutes = 0;
-    for (let i = 0; i < points.length - 1; i++) { const l = this.demoLeg(points[i], points[i + 1], when); miles += l.miles; minutes += l.minutes; }
-    return {miles, minutes, demo: true};
+    let miles = 0, minutes = 0, base = 0;
+    for (let i = 0; i < points.length - 1; i++) { const l = this.demoLeg(points[i], points[i + 1], when); miles += l.miles; minutes += l.minutes; base += l.base; }
+    return {miles, minutes, base, demo: true};
   },
   async route(a, b, when) {
     if (!C.GOOGLE_KEY) return this.demoLeg(a.text, b.text, when);
@@ -685,12 +733,15 @@ const Maps = {
     const loc = p => p.id ? {placeId: p.id} : {address: p.text};
     const body = {origin: loc(a), destination: loc(b), travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE', units: 'IMPERIAL'};
     if (new Date(when) > new Date(Date.now() + 5 * 60000)) body.departureTime = new Date(when).toISOString();
-    const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': C.GOOGLE_KEY, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration'}, body: JSON.stringify(body)});
+    const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': C.GOOGLE_KEY, 'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.staticDuration'}, body: JSON.stringify(body)});
     const j = await r.json(); if (j.error) throw new Error(j.error.message);
     const rt = (j.routes || [])[0]; if (!rt) throw new Error('No driving route found between those addresses');
     return {miles: Math.round(rt.distanceMeters / 1609.34 * 10) / 10, minutes: Math.ceil(parseInt(rt.duration) / 60)};
   }
 };
+/* traffic compared with the same drive on empty roads: under 15% slower is normal (green), up to 40% slower is some traffic (orange), more is heavy (red) */
+const trafficLevel = (base, now) => { if (!base || now == null || !(now > 0)) return null; const delay = Math.max(0, now - base), r = now / base;
+  return {delay, level: r >= 1.4 && delay >= 10 ? 'jam' : r >= 1.15 && delay >= 4 ? 'slow' : 'ok'}; };
 /* a ride is live once the driver opened the link (or started, or sent a location lately) and until they finish */
 const LOC_FRESH = 15 * 60000;
 const isLive = r => !r.driver_finished_at && !!r.driver_token && (!!r.driver_started_at || !!r.driver_opened_at || (!!r.driver_loc_at && Date.now() - new Date(r.driver_loc_at) < LOC_FRESH));
@@ -1156,11 +1207,14 @@ addEventListener('popstate', () => {
   addEventListener('touchcancel', () => { sx = null; }, {passive: true});
 }
 
+/* the page's main action (Review, Save, Add...) sits fixed at the bottom; Edit and ••• stay as a small button top right */
+const pageAct = (label, attr) => !label ? ['<span></span>', ''] : /^(Edit|[•.…]+)$/.test(label) ? [`<button class="nb r pill" ${attr}>${label}</button>`, ''] : ['<span></span>', `<div class="sfoot"><button class="big-btn" ${attr}>${label}</button></div>`];
+const pageTop = (back, title, right) => `<div class="sh">${back}<h1 class="sht">${esc(title)}</h1>${right}</div>`;
 function sheet(title, body, saveLabel) {
   /* replacing an open sheet (view -> edit, etc.) keeps the same back-history entry */
   const had = $('#sheet'); if (had) had.remove();
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
-  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh">${backBtn(screenTitle(), 'data-act="close"')}${saveLabel ? `<button class="nb r pill" id="sv">${saveLabel}</button>` : '<span></span>'}</div><h1 class="lt slt">${esc(title)}</h1>${body}</div>`;
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">${(a => pageTop(backBtn(screenTitle(), 'data-act="close"'), title, a[0]) + body + a[1])(pageAct(saveLabel, 'id="sv"'))}</div>`;
   bg.addEventListener('click', e => { if (e.target === bg) goBack(); });
   document.body.appendChild(bg); document.body.style.overflow = 'hidden';
   if (!had) pushNav(() => closeSheet(true));
@@ -1328,7 +1382,7 @@ const dbMsg = e => {
 /* a full-screen layer on top of the ride form (review before saving, invoices) */
 function layer(title, backLabel, body, actionLabel) {
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.style.zIndex = 26;
-  bg.innerHTML = `<div class="sheet"><div class="sh">${backBtn(backLabel, 'data-x="1"')}${actionLabel ? `<button class="nb r pill" data-ok="1">${actionLabel}</button>` : '<span></span>'}</div><h1 class="lt slt">${esc(title)}</h1>${body}</div>`;
+  bg.innerHTML = `<div class="sheet">${(a => pageTop(backBtn(backLabel, 'data-x="1"'), title, a[0]) + body + a[1])(pageAct(actionLabel, 'data-ok="1"'))}</div>`;
   let open = true; const close = fromNav => { if (!open) return; open = false; bg.remove(); if (!fromNav) dropNav(); };
   bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-x]')) close(); });
   document.body.appendChild(bg); pushNav(() => close(true));
@@ -1345,12 +1399,13 @@ function rideForm(r, pre) {
   const mins0 = src.minutes != null ? Math.round(num(src.minutes)) : null;
   const bg = sheet(isNew ? (pre ? 'Repeat Ride' : 'New Ride') : `Edit ${r.ride_code || code(r.ride_no)}`, `
     <div class="grp ppl" style="margin-top:10px"><div id="f_rider"></div><div id="f_drv"></div></div>
-<div class="hd">Route</div><div class="grp" style="position:relative;z-index:4">
+<div class="grp" style="position:relative;z-index:4;margin-top:8px">
       <label class="fr dt"><span>Pickup time</span><span class="dtv" id="f_atv"></span>${chev}<input id="f_at" type="datetime-local" value="${toLocalInput(src.ride_at)}" aria-label="Pickup time"></label>
       <div class="route-box" id="f_route"></div>
       <button type="button" class="cell blue" id="f_addstop"><span class="ic sm">${I.plus}</span><span class="grow">Add a Stop</span></button>
-      <label class="fr"><span>Distance<small class="sec f13" id="f_estnote" style="display:block">${C.GOOGLE_KEY ? 'Google Maps with traffic' : 'Demo estimate'}</small></span><input id="f_mi" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${esc(src.miles ?? '')}" class="rv"><span class="unit">mi</span></label>
-      <div class="fr"><span>Time</span><span class="hmbox"><input id="f_h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${mins0 != null ? Math.floor(mins0 / 60) : ''}" aria-label="Hours"><span class="unit">h</span><input id="f_m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" value="${mins0 != null ? mins0 % 60 : ''}" aria-label="Minutes"><span class="unit">min</span></span></div></div>
+      </div>
+    <div class="tiles"><label class="tile tmi"><span class="tl">Distance</span><span class="tv"><input id="f_mi" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${esc(src.miles ?? '')}" class="rv"><span class="unit">mi</span></span><small class="sec f13" id="f_estnote" hidden>${C.GOOGLE_KEY ? 'Google Maps with traffic' : 'Demo estimate'}</small></label>
+      <div class="tile teta" id="f_eta"><span class="tl">Drive time<b id="f_delay"></b></span><span class="tv"><span class="hmbox"><input id="f_h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${mins0 != null ? Math.floor(mins0 / 60) : ''}" aria-label="Hours"><span class="unit">h</span><input id="f_m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" value="${mins0 != null ? mins0 % 60 : ''}" aria-label="Minutes"><span class="unit">min</span></span></span></div></div>
     <div class="hd">Price</div><div class="grp">
       <div id="f_q"></div>
       <label class="fr"><span>Price</span><span class="unit pre">$</span><input id="f_price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.price)}" class="rv b"></label>
@@ -1362,7 +1417,7 @@ function rideForm(r, pre) {
         <div class="cell"><span class="grow">Driver gets in total</span><span class="money b" id="f_dgets"></span></div></div>
       <div class="cell"><span class="grow">You keep</span><span class="money green b" id="f_keep"></span></div></div>
     <p class="ft" id="f_keepsub" hidden></p>
-        <div class="hd">Note</div><div class="grp"><button type="button" class="cell fold" id="f_moretog" aria-expanded="false"><span class="grow">Note for driver, payment</span><span class="sec" id="f_moresum"></span><span class="fchev">${chev}</span></button>
+        <div class="grp" style="margin-top:8px"><button type="button" class="cell fold" id="f_moretog" aria-expanded="false"><span class="grow">Note for driver, payment</span><span class="sec" id="f_moresum"></span><span class="fchev">${chev}</span></button>
       <div id="f_more" hidden>
         <label class="fr"><textarea id="f_dnote" placeholder="Note for the driver: flight, door, sign name… (the driver sees this)">${esc(src.driver_instructions || '')}</textarea></label>
         ${tg('f_rpaid', 'Client paid', src.rider_paid)}<div id="f_dpaidbox">${tg('f_dpaid', 'Driver was paid', src.driver_settled)}</div>
@@ -1373,7 +1428,7 @@ function rideForm(r, pre) {
   /* folded rows: driver pay and the extras open in place */
   const fold = (btn, box) => { g(btn).onclick = () => { const open = g(box).hidden; g(box).hidden = !open; g(btn).setAttribute('aria-expanded', open); g(btn).classList.toggle('open', open); if (open) setTimeout(() => g(btn).scrollIntoView({block: 'nearest', behavior: 'smooth'}), 30); }; };
   const moreSum = () => { const bits = [g('f_dnote').value.trim() ? 'Note' : '', g('f_rpaid').checked ? 'Client paid' : 'Not paid', g('f_notes').value.trim() ? 'Notes' : ''].filter(Boolean); g('f_moresum').textContent = bits.join(' · '); };
-  const fitNums = () => bg.querySelectorAll('input.rv, .hmbox input').forEach(i => i.style.setProperty('width', Math.max(1.5, String(i.value || i.placeholder || '').length + .6) + 'ch', 'important'));
+  const fitNums = () => bg.querySelectorAll('input.rv, .hmbox input').forEach(i => i.style.setProperty('width', (i.closest('.tile') ? Math.max(1, String(i.value || i.placeholder || '').length + .15) : Math.max(1.5, String(i.value || i.placeholder || '').length + .6)) + 'ch', 'important'));
   bg.addEventListener('input', e => { if (e.target.matches('input.rv, .hmbox input')) fitNums(); });
   let tby = src.tolls_paid_by === 'driver' ? 'driver' : 'company';
 
@@ -1440,6 +1495,10 @@ function rideForm(r, pre) {
   /* ---- distance, time, suggested price ---- */
   const minutes = () => g('f_h').value === '' && g('f_m').value === '' ? null : Math.round(num(g('f_h').value) * 60 + num(g('f_m').value));
   let estN = 0;
+  /* time tile colour, like Google Maps: green normal, orange some traffic, red heavy traffic */
+  const showTraffic = () => { const t = g('f_eta'), d = g('f_delay'), lv = trafficLevel(st.base, minutes());
+    t.classList.remove('t-ok', 't-slow', 't-jam'); d.textContent = '';
+    if (!lv) return; t.classList.add('t-' + lv.level); if (lv.delay >= 2) d.textContent = ' · +' + hm(lv.delay) + ' traffic'; };
   const estimate = async () => {
     const p = pts(); if (!p[0] || !p[p.length - 1]) return showQuote();
     if (!distTouched) {
@@ -1447,6 +1506,7 @@ function rideForm(r, pre) {
       const e = await Maps.estimateLive(p.filter(Boolean), g('f_at').value || new Date());
       if (n !== estN || distTouched || key !== pts().filter(Boolean).join('|')) return;   /* a newer request or a manual edit wins */
       g('f_mi').value = e.miles; g('f_h').value = Math.floor(e.minutes / 60); g('f_m').value = e.minutes % 60;
+      st.base = e.base; showTraffic();
       if (e.error) toast('Google route failed, showing an estimate: ' + e.error);
     }
     showQuote(); fitNums();
@@ -1455,19 +1515,19 @@ function rideForm(r, pre) {
   const showQuote = () => {
     const box = g('f_q'), mi = g('f_mi').value, mn = minutes();
     const seg = `<div class="seg pmode" id="f_pmode"><button type="button" data-v="mile" class="${pmode === 'mile' ? 'on' : ''}">By mile</button><button type="button" data-v="hour" class="${pmode === 'hour' ? 'on' : ''}">By hour</button><button type="button" data-v="other" class="${pmode === 'other' ? 'on' : ''}">Other</button></div>`;
-    if (pmode === 'other') { st.sug = null; box.innerHTML = seg + '<div class="cell sec f15">Type your own price below.</div>'; box.querySelectorAll('#f_pmode button').forEach(b => b.onclick = () => { pmode = b.dataset.v; localStorage.setItem('yl_pmode', pmode); showQuote(); }); return; }
+    if (pmode === 'other') { st.sug = null; box.innerHTML = seg + ''; box.querySelectorAll('#f_pmode button').forEach(b => b.onclick = () => { pmode = b.dataset.v; localStorage.setItem('yl_pmode', pmode); showQuote(); }); return; }
     const need = pmode === 'mile' ? mi === '' : mn == null;
-    if (need) box.innerHTML = seg + '<div class="cell sec f15">Add the pickup and drop-off to get a suggested price.</div>';
+    if (need) box.innerHTML = seg + '';
     else {
       const total = quote(S.settings, pmode, mi, mn); st.sug = total;
       const how = pmode === 'mile' ? `${num(mi)} mi × ${money(S.settings.per_mile)}` : `${hm(mn)} at ${money(hourRate(S.settings))}/hr`;
-      box.innerHTML = seg + `<div class="cell"><span class="grow"><span style="display:block">Suggested</span><span class="sec f13">${esc(how)}</span></span><span class="money sec">${money(total)}</span><button type="button" class="mini-btn" id="f_use" aria-label="Use ${money(total)}">Use</button></div>`;
+      box.innerHTML = seg + `<div class="cell"><span class="grow" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Suggested <span class="sec f13">${esc(how)}</span></span><span class="money sec">${money(total)}</span><button type="button" class="mini-btn" id="f_use" aria-label="Use ${money(total)}">Use</button></div>`;
       g('f_use').onclick = () => { const v = r2(total + num(g('f_exp').value)); g('f_price').value = v; priceTouched = true; update(); toast('Price set to ' + money(v)); };
       if (!priceTouched) { g('f_price').value = r2(total + num(g('f_exp').value)); update(); }
     }
     box.querySelectorAll('#f_pmode button').forEach(b => b.onclick = () => { pmode = b.dataset.v; localStorage.setItem('yl_pmode', pmode); showQuote(); if (pmode === 'other') g('f_price').focus(); });
   };
-  ['f_mi', 'f_h', 'f_m'].forEach(id => g(id).oninput = () => { distTouched = true; showQuote(); });
+  ['f_mi', 'f_h', 'f_m'].forEach(id => g(id).oninput = () => { distTouched = true; showQuote(); showTraffic(); });
 
   /* ---- money ---- */
   const read = () => ({price: num(g('f_price').value), tolls: num(src.tolls), tolls_paid_by: tby, driver_id: st.driver, driver_share: num(g('f_share').value), driver_expenses: num(g('f_exp').value)});
@@ -1547,7 +1607,7 @@ function rideForm(r, pre) {
       notes: g('f_notes').value.trim(), driver_instructions: g('f_dnote').value.trim() || null};
     if (!isNew) row.ride_no = r.ride_no;
     const shown = {...(r || {}), ...row, ride_code: r ? r.ride_code : 'New ride', invoice_id: r ? r.invoice_id : null};
-    const L = layer('Review', 'Edit', `${rideSummary(shown)}<button class="big-btn" data-ok="1">${isNew ? 'Save Ride' : 'Save Changes'}</button><p class="ft" style="text-align:center">Check everything, then save. Tap Edit to change something.</p>`, 'Save');
+    const L = layer('Review', 'Edit', `${rideSummary(shown)}<p class="ft" style="text-align:center">Check everything, then save. Tap back to change something.</p>`, isNew ? 'Save Ride' : 'Save Changes');
     L.el.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => {
       L.el.querySelectorAll('[data-ok]').forEach(z => z.disabled = true);
       try {

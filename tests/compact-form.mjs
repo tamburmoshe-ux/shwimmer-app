@@ -22,7 +22,8 @@ await p.fill('#f_pct', '80'); await p.dispatchEvent('#f_pct', 'input'); await p.
 check('summary follows the % you type', /^80% · /.test(await p.textContent('#f_paysum')), await p.textContent('#f_paysum'));
 await p.click('#f_paytog'); await p.waitForTimeout(250);
 check('tapping again folds it', await p.isHidden('#f_drvbox'), 'hidden');
-check('Distance and Time are separate rows inside Route', !!(await p.$('.grp:has(#f_route) #f_mi')) && !!(await p.$('.grp:has(#f_route) #f_h')), 'in Route');
+check('Distance and Drive time are two tiles under the Route box', !(await p.$('.grp:has(#f_route) #f_mi')) && !!(await p.$('.tiles .tmi #f_mi')) && !!(await p.$('.tiles .teta #f_h')), 'tiles');
+check('Drive time tile is coloured by traffic and shows the delay', /t-(ok|slow|jam)/.test(await p.getAttribute('#f_eta', 'class')) && /\+\d+ min traffic/.test(await p.textContent('#f_eta')), (await p.getAttribute('#f_eta', 'class')) + ' | ' + (await p.textContent('#f_eta')).replace(/\s+/g, ' '));
 check('More row: summary when closed', /Not paid/.test(await p.textContent('#f_moresum')) && await p.isHidden('#f_more'), await p.textContent('#f_moresum'));
 await p.click('#f_moretog'); await p.waitForTimeout(250);
 await p.fill('#f_dnote', 'Flight UA 1520'); await p.click('#f_rpaid + i, label.tg:has(#f_rpaid)'); await p.waitForTimeout(150);

@@ -1,7 +1,9 @@
 {
   "version": "1.3",
   "notes": [
-    "New Ride and every other page now open the same way, with no slide",
-    "New Ride: the driver search bar looks like the client one, labeled \"Search driver\""
+    "New Ride fits on one screen, with Review fixed at the bottom",
+    "Distance and drive time tiles: drive time turns green, orange or red with traffic",
+    "Driver search bar looks like the client one",
+    "Pages open in place, no slide"
   ]
 }
