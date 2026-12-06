@@ -481,6 +481,13 @@ main{padding-bottom:24px}
 .rc-d{flex:none;width:9px;height:9px;margin-top:22px;background:var(--label);border-radius:50%}.rc-d.b{border-radius:2px}.rc-d.s{background:none;border:2px solid var(--label);width:9px;height:9px}
 .rc-note{padding:4px 0;white-space:pre-wrap}.rc-note small{display:block;font-size:12px;color:var(--sec)}
 .rcpt em{font-style:normal;color:var(--orange)}
+/* ---- r24: ride number on New Ride, drafts on Home ---- */
+.sh-no{margin-left:auto;font-size:17px;font-weight:300;letter-spacing:.04em;color:var(--sec);font-variant-numeric:tabular-nums;padding-right:4px;pointer-events:none}
+.draft-row{gap:8px}
+.drow-main{border:0;background:none;padding:0;text-align:left;color:var(--label);min-width:0;display:flex;flex-direction:column;gap:2px}
+.drow-1{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden}.drow-1 .chip{height:20px;font-size:12px;padding:0 8px}
+.drow-main>.sec{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-btn.dz-btn{color:var(--red)}
 </style>
 </head>
 <body>
@@ -564,6 +571,9 @@ function supaApi() {
       const out = ok(res); if (skipped.length) out._skipped = skipped; return out;
     },
     async del(t, id) { ok(await sb.from(t).delete().eq(keyOf(t), id)); },
+    /* New Ride takes its ride number right away (database update v10) */
+    async newDraft() { const r = ok(await sb.rpc('new_draft_ride')); return Array.isArray(r) ? r[0] : r; },
+    async delDraft(no) { ok(await sb.rpc('delete_draft_ride', {p_ride: no})); },
     async markAll(col, id, field) { ok(await sb.from('rides').update({[field]: true}).eq(col, id).eq(field, false)); },
     async markRides(nos, patch) { return ok(await sb.from('rides').update(patch).in('ride_no', nos).select()); },
     async createInvoice(riderId, nos, total) {
@@ -663,6 +673,8 @@ function demoApi() {
       if (r[k] != null) { const i = D[t].findIndex(x => x[k] === r[k]); D[t][i] = {...D[t][i], ...r}; return wait(D[t][i]); }
       r[k] = t === 'rides' ? ++n : uid(); D[t].push(r); return wait(t === 'rides' ? fill(r) : r);
     },
+    async newDraft() { const no = D.freeNos && D.freeNos.length ? D.freeNos.sort((a, b) => a - b).shift() : ++n; const r = {ride_no: no, is_draft: true, ride_at: new Date().toISOString(), price: 0, driver_share: 0, stops: [], rider_paid: false, driver_settled: false}; D.rides.push(r); return wait(fill(r)); },
+    async delDraft(no) { const had = D.rides.some(x => x.ride_no === no && x.is_draft); D.rides = D.rides.filter(x => !(x.ride_no === no && x.is_draft)); if (had) (D.freeNos = D.freeNos || []).push(no); return wait(1); },
     async del(t, id) { const k = keyOf(t); D[t] = D[t].filter(x => x[k] !== id); if (t === 'drivers') D.rides.forEach(r => { if (r.driver_id === id) r.driver_id = null; }); if (t === 'riders') D.rides.forEach(r => { if (r.rider_id === id) r.rider_id = null; }); return wait(1); },
     async markAll(col, id, field) { D.rides.forEach(r => { if (r[col] === id) r[field] = true; }); return wait(1); },
     async markRides(nos, patch) { D.rides.forEach(r => { if (nos.includes(r.ride_no)) Object.assign(r, patch); }); return wait(D.rides.filter(r => nos.includes(r.ride_no)).map(fill)); },
@@ -713,6 +725,8 @@ function demoApi() {
   };
 }
 const api = DEMO ? demoApi() : supaApi();
+/* drafts are rows in the rides table marked is_draft; they never count anywhere, so the app keeps them in S.drafts */
+{ const list = api.list.bind(api); api.list = async t => { const a = await list(t); if (t !== 'rides') return a; S.drafts = a.filter(r => r.is_draft).map(r => ({...r, ride_code: r.ride_code || code(r.ride_no)})); return a.filter(r => !r.is_draft); }; }
 
 /* ---------------- MAPS: Google (address suggestions + traffic) ---------------- */
 const Maps = {
@@ -829,7 +843,7 @@ function applyLook() {
 applyLook();
 /* ---------------- STATE ---------------- */
 const MANUAL = !C.GOOGLE_KEY && !DEMO;
-const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], profiles: [], settings: null, filter: 'month', q: '', repMonth: monthKey(new Date()), rideMonth: monthKey(new Date())};
+const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], drafts: [], profiles: [], settings: null, filter: 'month', q: '', repMonth: monthKey(new Date()), rideMonth: monthKey(new Date())};
 const can = sec => S.me && (S.me.is_admin || S.me['see_' + sec]);
 const canLogins = () => !!S.me && (S.me.is_admin || S.me.can_add_logins);
 const roleOf = p => p.is_admin || p.is_owner ? 'Admin' : '';
@@ -1070,11 +1084,18 @@ function needsAttention() {
       <button class="cell ico-row" data-act="unpaid" data-k="rowes"><span class="ic">${I.dollar}</span><span class="grow">Clients owe you<span class="sec f13" style="display:block">${riderOwe.length} unpaid ride${riderOwe.length === 1 ? '' : 's'}</span></span><span class="owe-r"><span class="money ${oweSum ? 'orange' : 'sec'}">${money(oweSum)}</span>${oweSum ? '<span class="sec f13">owed to you</span>' : ''}</span>${chev}</button>
       <button class="cell ico-row" data-act="unpaid" data-k="dowes"><span class="ic">${I.drivers()}</span><span class="grow">${drvSum < 0 ? 'Drivers owe you' : 'You owe drivers'}<span class="sec f13" style="display:block">${drvOwe.length} ride${drvOwe.length === 1 ? '' : 's'} not settled</span></span><span class="money ${drvSum ? 'orange' : 'sec'}">${money(Math.abs(drvSum))}</span>${chev}</button></div>`;
 }
+function draftRow(r) {
+  const rd = S.riders.find(p => p.id === r.rider_id), route = [r.pickup, r.dropoff].filter(Boolean).map(short).join(' → ');
+  return `<div class="cell draft-row"><button type="button" class="grow drow-main" data-act="editdraft" data-no="${r.ride_no}"><span class="drow-1"><b>${esc(r.ride_code || code(r.ride_no))}</b><span class="chip warn">Draft</span>${rd ? `<span class="sec f15">${esc(rd.name)}</span>` : ''}</span>
+    <span class="sec f13">${esc(route || 'No route yet')}${num(r.price) ? ' · ' + money(r.price) : ''}</span></button>
+    <button type="button" class="mini-btn" data-act="editdraft" data-no="${r.ride_no}">Edit</button><button type="button" class="mini-btn dz-btn" data-act="deldraft" data-no="${r.ride_no}" aria-label="Delete draft ${esc(r.ride_code || code(r.ride_no))}">Delete</button></div>`;
+}
 function viewHome(m) {
   const first = /@/.test(S.me.full_name || '') ? '' : String(S.me.full_name || '').split(/\s/)[0];
   const from = Date.now() - 864e5, to = Date.now();
   const recent = can('rides') ? S.rides.filter(r => { const t = new Date(r.ride_at).getTime(); return t >= from && t <= to; }).sort((a, b) => new Date(b.ride_at) - new Date(a.ride_at)) : [];
   m.innerHTML = `<p class="greet">${greet()}${first ? ', ' + esc(first) : ''}</p>
+    ${can('rides') && S.drafts.length ? `<div class="hd">Drafts · not saved yet</div><div class="grp" id="drafts">${S.drafts.slice().sort((a, b) => b.ride_no - a.ride_no).map(draftRow).join('')}</div>` : ''}
     ${can('rides') ? `<div id="livebox"></div>
     <div class="hd">Last 24 hours</div>${recent.length ? `<div class="grp" id="recent">${recent.map(rideRow).join('')}</div><div class="fab-space"></div>` : '<div class="grp"><div class="cell sec">No rides in the last 24 hours</div></div>'}` : ''}
     ${!can('rides') && !can('reports') ? '<div class="empty"><b>Welcome</b>Your login has no sections turned on yet. Ask the admin.</div>' : ''}
@@ -1241,7 +1262,7 @@ const pageAct = (label, attr) => !label ? ['<span></span>', ''] : /^(Edit|[•.�
 const pageTop = (back, title, right) => `<div class="sh">${back}<h1 class="sht">${esc(title)}</h1>${right}</div>`;
 function sheet(title, body, saveLabel) {
   /* replacing an open sheet (view -> edit, etc.) keeps the same back-history entry */
-  const had = $('#sheet'); if (had) had.remove();
+  const had = $('#sheet'); if (had) { if (had._beforeClose) had._beforeClose(); had.remove(); }
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
   bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">${(a => pageTop(backBtn(screenTitle(), 'data-act="close"'), title, a[0]) + body + a[1])(pageAct(saveLabel, 'id="sv"'))}</div>`;
   bg.addEventListener('click', e => { if (e.target === bg) goBack(); });
@@ -1249,7 +1270,7 @@ function sheet(title, body, saveLabel) {
   if (!had) pushNav(() => closeSheet(true));
   return bg;
 }
-function closeSheet(fromNav) { const s = $('#sheet'); if (!s) return; s.remove(); document.body.style.overflow = ''; if (!fromNav) dropNav(); }
+function closeSheet(fromNav) { const s = $('#sheet'); if (!s) return; if (s._beforeClose) s._beforeClose(); s.remove(); document.body.style.overflow = ''; if (!fromNav) dropNav(); }
 function actionSheet(msg, actions) {
   const bg = document.createElement('div'); bg.className = 'as';
   let open = true; const shut = fromNav => { if (!open) return; open = false; bg.remove(); if (!fromNav) dropNav(); };
@@ -1425,7 +1446,9 @@ function rideView(r) {
 const findRide = no => S.rides.find(x => x.ride_no === no);
 /* put saved rows into the list without reloading every ride */
 function mergeRides(rows) {
-  rows.forEach(row => { row = {...row, ride_code: row.ride_code || code(row.ride_no)}; const i = S.rides.findIndex(x => x.ride_no === row.ride_no); if (i >= 0) S.rides[i] = {...S.rides[i], ...row}; else S.rides.push(row); });
+  rows.forEach(row => { row = {...row, ride_code: row.ride_code || code(row.ride_no)};
+    S.drafts = S.drafts.filter(x => x.ride_no !== row.ride_no);
+    if (row.is_draft) { S.drafts.unshift(row); return; } const i = S.rides.findIndex(x => x.ride_no === row.ride_no); if (i >= 0) S.rides[i] = {...S.rides[i], ...row}; else S.rides.push(row); });
   S.rides.sort((a, b) => b.ride_no - a.ride_no);
 }
 async function patchRides(nos, patch) { const rows = await api.markRides(nos, patch); mergeRides(rows); render(true); return rows; }
@@ -1447,12 +1470,14 @@ function layer(title, backLabel, body, actionLabel) {
 }
 
 function rideForm(r, pre) {
-  const isNew = !r;
+  /* a draft opens like a new ride, with its number and what was typed */
+  const draft = r && r.is_draft ? r : null, isNew = !r || !!draft;
   const blank = {ride_at: new Date().toISOString(), price: '', driver_share: '', tolls: '', tolls_paid_by: 'company', driver_expenses: '', rider_paid: false, driver_settled: false, driver_id: null, rider_id: null, stops: [], pickup: '', dropoff: ''};
   const src = r || (pre ? {...blank, rider_id: pre.rider_id, driver_id: pre.driver_id, pickup: pre.pickup, dropoff: pre.dropoff, stops: stopsOf(pre), price: pre.price, tolls: pre.tolls, tolls_paid_by: pre.tolls_paid_by || 'company', driver_share: pre.driver_share, driver_percent: pre.driver_percent, miles: pre.miles, minutes: pre.minutes, driver_instructions: pre.driver_instructions} : blank);
   const st = {rider: src.rider_id || null, driver: src.driver_id || null, meChosen: !isNew && !src.driver_id, stops: stopsOf(src), pct: src.driver_id ? pctOf(src) : num(S.settings.driver_percent), sug: null};
   /* lock: 'pct' = the % decides the share (default); 'share' = a typed $ share stays and the % follows */
-  let priceTouched = !isNew || !!pre, lock = !isNew ? 'share' : 'pct', distTouched = src.miles != null;
+  if (draft) { st.no = draft.ride_no; st.meChosen = false; }
+  let priceTouched = !isNew || !!pre || (draft && num(draft.price) > 0), lock = !isNew ? 'share' : 'pct', distTouched = src.miles != null;
   const mins0 = src.minutes != null ? Math.round(num(src.minutes)) : null;
   const bg = sheet(isNew ? (pre ? 'Repeat Ride' : 'New Ride') : `Edit ${r.ride_code || code(r.ride_no)}`, `
     <div class="grp ppl" style="margin-top:10px"><div id="f_rider"></div><div id="f_drv"></div></div>
@@ -1482,6 +1507,8 @@ function rideForm(r, pre) {
     <div class="grp" id="f_paidbox" style="margin-top:6px" hidden>
         ${tg('f_rpaid', 'Client paid', src.rider_paid)}<div id="f_dpaidbox">${tg('f_dpaid', 'Driver was paid', src.driver_settled)}</div></div>
     ${isNew ? '' : '<div class="grp danger-zone"><button class="cell center red" id="f_del">Delete Ride</button></div>'}`, 'Review');
+  /* the ride number, light, top right */
+  { const sh = bg.querySelector('.sh'), sp = sh.lastElementChild; if (isNew && sp && sp.tagName === 'SPAN') { sp.className = 'sh-no'; sp.id = 'f_no'; } }
   const g = id => bg.querySelector('#' + id);
   bg.classList.add('cform');
   /* folded rows: driver pay and the extras open in place */
@@ -1658,30 +1685,55 @@ function rideForm(r, pre) {
   ['f_dnote', 'f_notes'].forEach(id => g(id).addEventListener('input', moreSum)); ['f_rpaid', 'f_dpaid'].forEach(id => g(id).addEventListener('change', moreSum));
 
   /* ---- Review, then Save ---- */
+  const collect = () => {
+    const drv = st.driver || null, x = read();
+    const p = pts();
+    const row = {ride_at: new Date(g('f_at').value || Date.now()).toISOString(), rider_id: st.rider || null, driver_id: drv, pickup: p[0], dropoff: p[p.length - 1], stops: p.slice(1, -1).filter(Boolean),
+      price: x.price, tolls: x.tolls, tolls_paid_by: drv ? tby : 'company', driver_share: drv ? x.driver_share : 0, driver_percent: drv ? r2(num(g('f_pct').value)) : null, driver_expenses: drv ? x.driver_expenses : 0,
+      miles: g('f_mi').value === '' ? null : num(g('f_mi').value), minutes: minutes(), rider_paid: g('f_rpaid').checked, driver_settled: drv ? g('f_dpaid').checked : true,
+      notes: g('f_notes').value.trim(), driver_instructions: g('f_dnote').value.trim() || null};
+    return row;
+  };
+  /* ---- drafts: New Ride takes its number now; closing without saving keeps it as a draft ---- */
+  const showNo = () => { const e = g('f_no'); if (e) e.textContent = st.no ? code(st.no) : ''; };
+  if (isNew && !draft && api.newDraft) st.reserving = api.newDraft().then(d => { st.no = d.ride_no; showNo(); }).catch(() => { st.noDrafts = true; });
+  showNo();
+  const isEmpty = row => !row.rider_id && !row.driver_id && !row.pickup && !row.dropoff && !(row.stops || []).length && !num(row.price) && !row.notes && !row.driver_instructions;
+  const saveDraft = async quiet => {
+    if (st.saved) return; if (st.reserving) await st.reserving; if (!st.no) return;
+    const row = collect(); row.ride_no = st.no; row.is_draft = true; row.price = Math.max(0, num(row.price)); row.driver_share = Math.min(Math.max(0, num(row.driver_share)), row.price); row.driver_expenses = Math.max(0, num(row.driver_expenses)); row.tolls = Math.max(0, num(row.tolls));
+    try {
+      if (isEmpty(row)) { if (quiet) return; await api.delDraft(st.no); S.drafts = S.drafts.filter(x => x.ride_no !== st.no); st.no = null; render(true); return; }
+      const sv = await api.save('rides', row); mergeRides([{...sv, is_draft: true}]);
+      if (!quiet) { render(true); toast(`Saved as draft ${code(sv.ride_no)}`); }
+    } catch (e) { if (!quiet) toast('Could not save the draft: ' + dbMsg(e)); }
+  };
+  if (isNew) {
+    bg._beforeClose = () => { document.removeEventListener('visibilitychange', onHide); saveDraft(); };
+    const onHide = () => { if (document.visibilityState === 'hidden') saveDraft(true); };
+    document.addEventListener('visibilitychange', onHide);
+  }
   g('sv').onclick = () => {
     const drv = st.driver || null, x = read();
     if (g('f_price').value.trim() === '') return toast('Enter the price');
     if (x.price < 0) return toast('Price can\'t be negative');
     if ([x.tolls, x.driver_share, x.driver_expenses].some(v => v < 0)) return toast('Amounts can\'t be negative');
     if (drv && shareTooHigh(x)) return toast(SHARE_MSG);
-    const p = pts();
-    const row = {ride_at: new Date(g('f_at').value || Date.now()).toISOString(), rider_id: st.rider || null, driver_id: drv, pickup: p[0], dropoff: p[p.length - 1], stops: p.slice(1, -1).filter(Boolean),
-      price: x.price, tolls: x.tolls, tolls_paid_by: drv ? tby : 'company', driver_share: drv ? x.driver_share : 0, driver_percent: drv ? r2(num(g('f_pct').value)) : null, driver_expenses: drv ? x.driver_expenses : 0,
-      miles: g('f_mi').value === '' ? null : num(g('f_mi').value), minutes: minutes(), rider_paid: g('f_rpaid').checked, driver_settled: drv ? g('f_dpaid').checked : true,
-      notes: g('f_notes').value.trim(), driver_instructions: g('f_dnote').value.trim() || null};
-    if (!isNew) row.ride_no = r.ride_no;
-    const shown = {...(r || {}), ...row, ride_code: r ? r.ride_code : 'New ride', invoice_id: r ? r.invoice_id : null};
+    const row = collect();
+    if (!isNew) row.ride_no = r.ride_no; else if (st.no) { row.ride_no = st.no; row.is_draft = false; }
+    const shown = {...(r || {}), ...row, ride_code: st.no ? code(st.no) : r ? r.ride_code : 'New ride', invoice_id: r && !draft ? r.invoice_id : null};
     const L = layer('Review', 'Edit', `${rideReceipt(shown)}<p class="ft" style="text-align:center">Check everything, then save. Tap back to change something.</p>`, isNew ? 'Save Ride' : 'Save Changes');
     L.el.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => {
       L.el.querySelectorAll('[data-ok]').forEach(z => z.disabled = true);
       try {
-        const saved = await api.save('rides', row); mergeRides([saved]);
+        st.saved = true;
+        const saved = await api.save('rides', row); mergeRides([{...saved, is_draft: false}]);
         L.close(); closeSheet(); render(true);
         if (saved._skipped) toast('Saved. Not kept until the database update: ' + saved._skipped.join(', ').replace(/_/g, ' '));
         else toast(isNew ? `Ride ${saved.ride_code || code(saved.ride_no)} saved` : 'Saved');
         const s = findRide(saved.ride_no);
         if (s && s.driver_id && !s.driver_finished_at && !S.trip) setTimeout(() => sendTrip(s, true), 350);
-      } catch (e) { L.el.querySelectorAll('[data-ok]').forEach(z => z.disabled = false); toast(dbMsg(e)); }
+      } catch (e) { st.saved = false; L.el.querySelectorAll('[data-ok]').forEach(z => z.disabled = false); toast(dbMsg(e)); }
     });
   };
   if (!isNew) g('f_del').onclick = () => ask(`Ride ${r.ride_code || code(r.ride_no)} will be deleted. This can't be undone.`, 'Delete Ride', async () => { await api.del('rides', r.ride_no); S.rides = S.rides.filter(x => x.ride_no !== r.ride_no); closeSheet(); render(true); toast('Ride deleted'); });
@@ -1987,6 +2039,8 @@ document.addEventListener('click', async e => {
   else if (a === 'unpaid') { clearNav(); S.tab = 'rides'; S.sub = null; S.q = ''; S.filter = el.dataset.k || 'all'; render(); top0(); }
   else if (a === 'filter') { S.filter = el.dataset.k; render(true); }
   else if (a === 'newride') rideForm();
+  else if (a === 'editdraft') { const d = S.drafts.find(x => x.ride_no === +el.dataset.no); if (d) rideForm(d); }
+  else if (a === 'deldraft') { const no = +el.dataset.no; ask(`Draft ${code(no)} will be deleted. Its number can be used again.`, 'Delete Draft', async () => { await api.delDraft(no); S.drafts = S.drafts.filter(x => x.ride_no !== no); render(true); toast(`Draft ${code(no)} deleted`); }); }
   else if (a === 'live') liveView(+el.dataset.id);
   else if (a === 'ride') rideView(S.rides.find(r => String(r.ride_no) === el.dataset.id));
   else if (a === 'markpaid') { e.stopPropagation(); const r = S.rides.find(x => String(x.ride_no) === el.dataset.id); if (!r) return;
@@ -2215,7 +2269,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.3';
+const APP_VERSION = '1.4';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
