@@ -1,8 +1,10 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "notes": [
-    "Sign in with Face ID (Windows Hello on a computer, fingerprint on Android)",
-    "Turn it on once after signing in with your password, or in Settings",
-    "Your password still works any time"
+    "New Ride fills your phone's screen, with more room between the boxes",
+    "Review stays at the bottom, with no empty gap above it",
+    "Every page has the same header: the title is always in the same spot, with the back button above it",
+    "The + and profile buttons sit on the title row",
+    "WhatsApp button for the driver on the Live screen"
   ]
 }

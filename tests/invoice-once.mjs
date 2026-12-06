@@ -16,7 +16,7 @@ const btn0 = await p.textContent('#p_invall');
 const boxes = await p.$$('#p_inv input:not([disabled])'); await boxes[0].check(); await boxes[1].check();
 const picked = await p.$$eval('#p_inv input:checked', a => a.map(x => +x.value));
 await p.click('#p_invsel'); await p.waitForTimeout(700);
-const title = await p.textContent('.sheet-bg:last-of-type .sh b');
+const title = await p.textContent('.sheet-bg:last-of-type .sh .ptt');
 check('invoice name includes the client name', /^INV-\d{4} Sarah Goldberg$/.test(title.trim()), title);
 const docTxt = await p.evaluate(() => document.querySelector('.invoice .inv-top').innerText);
 check('client name printed in the invoice heading', docTxt.includes(name), docTxt.replace(/\n/g, ' '));

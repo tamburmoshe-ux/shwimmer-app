@@ -15,14 +15,14 @@ await p.click('.tabs [data-k=rides]'); await p.click('#fab'); await p.waitForTim
 const order = await p.evaluate(() => { const want = ['#f_rider', '#f_drv', '#f_route', '#f_price', '#f_paytog', '#f_notetog', '#f_paidtog']; const all = [...document.querySelectorAll('#sheet *')]; return want.map(s => all.indexOf(document.querySelector('#sheet ' + s))); });
 check('order: client, driver, route, price, driver gets, note', order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), order.join(','));
 const hds = await p.$$eval('#sheet .hd', e => e.map(x => x.textContent));
-check('section titles: only Price (route and note explain themselves)', hds.join(',') === 'Price', hds.join(','));
+check('no section titles: every box explains itself', hds.join(',') === '', hds.join(','));
 check('Driver gets sits inside the Price card', !!(await p.$('.grp:has(#f_price) #f_paytog')), 'in Price');
 check('client box is a search field right in the form', !!(await p.$('#sheet #f_rider #f_rq')) && /Search client/.test(await p.getAttribute('#f_rq', 'placeholder')), await p.getAttribute('#f_rq', 'placeholder'));
 
 /* client search, in place */
 await p.click('#f_rq'); await p.waitForTimeout(200);
 check('tapping it shows suggestions under the box, no new page', await p.isVisible('#f_rider .pres') && !(await p.$('#picker')) && (await names()).length > 0, (await names()).join(', '));
-await p.click('#sheet .hd >> nth=0'); await p.waitForTimeout(150);
+await p.click('#f_eta .tl'); await p.waitForTimeout(150);
 check('nothing typed, tap outside: suggestions close', await p.isHidden('#f_rider .pres'), 'closed');
 await p.click('#f_rq'); await p.waitForTimeout(150); await p.click('#f_price'); await p.waitForTimeout(150);
 check('second time too: tap outside closes them', await p.isHidden('#f_rider .pres'), 'closed');
