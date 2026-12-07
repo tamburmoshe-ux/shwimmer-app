@@ -60,13 +60,13 @@ const tok = 'ab'.repeat(24);
 { const {p} = await mk(true);
   await p.goto('file:///tmp/demo.html?trip=' + tok); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(900);
   const sub = await p.textContent('#t_locsub');
-  check('driver link asks and then shares location', /^On · the office can see where you are/.test(sub), sub);
+  check('driver link asks and then shares location', /^Location shared with the office/.test(sub), sub);
   const sent = await p.evaluate(() => window.__yls.api && 1);
   const fit = await p.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
   check('driver page still fits one screen', fit[0] <= fit[1] + 1, fit.join(' vs '));
   await p.screenshot({path: `/tmp/t/v2/r7-${scheme}-3driver.png`});
   await p.click('#t_start'); await p.waitForTimeout(900);
-  check('location keeps going after Start Trip', /^On ·/.test(await p.textContent('#t_locsub')), await p.textContent('#t_locsub'));
+  check('location keeps going after Start Trip', /^Location shared/.test(await p.textContent('#t_locsub')), await p.textContent('#t_locsub'));
 }
 // --- driver link: pressing Go starts the trip ---
 { const {p} = await mk(false);
@@ -116,7 +116,7 @@ const tok = 'ab'.repeat(24);
 { const {p} = await mk(false);
   await p.goto('file:///tmp/demo.html?trip=' + tok); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(1500);
   const sub = await p.textContent('#t_locsub');
-  check('denied: says Off and offers Turn On', /^Off/.test(sub) && await p.isVisible('#t_locbtn'), sub);
+  check('denied: says Off and offers Turn On', /^Location off/.test(sub) && await p.isVisible('#t_locbtn'), sub);
   await p.screenshot({path: `/tmp/t/v2/r7-${scheme}-4denied.png`});
 }
 console.log('JS errors:', errs.length ? errs.join(' | ') : 'none');

@@ -600,6 +600,13 @@ html.tp-lock,html.tp-lock body{overflow:hidden;overscroll-behavior:none;height:1
 .tp-fix .tp-half{padding:0}.tp-fix .tp-notes{margin:0}.tp-fix .tp-notes textarea{min-height:22px}
 .tp-client .av,.tp-cbtn{border-radius:50%!important}
 .tp-fix .tp-bar .tp-nav{font-size:16px}.tp-fix .tp-bar .tp-dist{font-size:14px;margin-left:2px}
+
+.tpage.tp-fix{justify-content:space-between}
+.tp-fix #t_rep{height:var(--nh,22px)}
+.tp-locline #t_locsub{color:var(--sec)!important}
+.tp-locline #t_locsub::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sec);margin-right:7px;vertical-align:1px}
+.tp-locline #t_locsub.loc-on::before{background:#34c759;box-shadow:0 0 0 3px #34c75933}
+.tp-locline #t_locsub.loc-off::before{background:#ff9f0a}
 </style>
 </head>
 <body>
@@ -2366,7 +2373,6 @@ function renderTrip(token) {
       <div class="grp tp tp-client"><span class="av">${esc(initials(t.rider || '?'))}</span><span class="grow"><span style="display:block" class="b">${esc(t.rider || 'Client')}</span><span class="sec f13" style="display:block">${esc(t.rider_phone || 'No phone number saved')}</span></span>
         ${tel ? `<a class="tp-cbtn" href="tel:${esc(tel)}" id="t_call" aria-label="Call">${I.phone}</a><a class="tp-cbtn wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" id="t_wa" aria-label="WhatsApp">${I.wa}</a><a class="tp-cbtn" href="sms:${esc(tel)}" id="t_sms" aria-label="Text">${I.msg}</a>` : ''}</div>
       <div class="grp tp tp-route" id="t_route">${PTS.map((_, i) => place(i)).join('')}</div>
-      <div class="tp-sp"></div>
 
       <div class="grp tp tp-office">
         <div class="tp-half">
@@ -2378,7 +2384,7 @@ function renderTrip(token) {
       ${admin ? `<div class="tp-locline"><span class="grow">Driver's location: ${R && R.driver_loc_at ? 'seen ' + esc(agoText(R.driver_loc_at)) : 'not shared yet'}</span>${R && R.driver_lat != null ? `<a class="mini-btn" href="https://www.google.com/maps/search/?api=1&query=${R.driver_lat},${R.driver_lng}" target="_blank" rel="noopener">Map</a>` : ''}</div>` : '<div class="tp-locline" id="t_loc"><span class="grow" id="t_locsub">Asking for permission…</span><button type="button" class="mini-btn" id="t_locbtn" hidden>Turn On</button></div>'}
       <div class="tp-bar">${t.pickup && t.dropoff ? `<a class="big-btn nav-btn tp-nav" href="${navAll(t)}" target="_blank" rel="noopener">${I.pin}Navigate${t.miles || t.minutes ? ` <span class="tp-dist">${t.miles ? esc(t.miles) + ' mi' : hm(t.minutes)}</span>` : ''}</a>` : ''}${!t.started && !admin ? '<button class="big-btn tp-main" id="t_start">Start Trip</button>' : ''}<button class="big-btn tp-main" id="t_fin"${!t.started && !admin ? ' hidden' : ''}>Finish Trip</button></div>
       ${admin ? `<div class="tp-adm">${R ? '<button type="button" id="t_edit">Edit Ride</button>' : ''}<a href="${esc(location.pathname)}">Open the App</a>${R ? '<button type="button" class="red" id="t_del">Delete</button>' : ''}</div>` : ''}`, true);
-    clock(); window.onresize = () => fitTrip(); 
+    clock(); fitTrip(); setTimeout(fitTrip, 300); window.onresize = () => fitTrip(); 
     if (!admin) shareLocation(token);
     if (!admin && !sessionStorage.getItem(okKey + '-open')) { sessionStorage.setItem(okKey + '-open', '1'); api.tripOpened(token).catch(() => {}); }
     if (admin && R) {
@@ -2474,8 +2480,13 @@ function renderTrip(token) {
       tick(); }
 
     /* nothing scrolls: shrink the clock first, then let only the stop list scroll inside its card */
-    function fitTrip() { const pg = $('.tpage.tp-fix'), rt = $('#t_route'); if (!pg || !rt) return; rt.classList.remove('squeeze'); let cs = 112; const set = () => pg.style.setProperty('--cs', cs + 'px'); set();
-      while (pg.scrollHeight > pg.clientHeight + 1 && cs > 72) { cs -= 4; set(); } if (pg.scrollHeight > pg.clientHeight + 1) rt.classList.add('squeeze'); }
+    function fitTrip() { const pg = $('.tpage.tp-fix'), rt = $('#t_route'); if (!pg || !rt) return; rt.classList.remove('squeeze'); pg.style.setProperty('--nh', '22px');
+      const used = () => [...pg.children].reduce((a, c) => a + c.offsetHeight, 0) + 7 * (pg.children.length - 1), room = () => pg.clientHeight - parseFloat(getComputedStyle(pg).paddingTop) - parseFloat(getComputedStyle(pg).paddingBottom);
+      let cs = 200; const set = () => pg.style.setProperty('--cs', cs + 'px'); set();
+      const over = () => pg.scrollHeight > pg.clientHeight + 1 || used() > room() + 1;
+      while (over() && cs > 72) { cs -= 4; set(); }
+      if (over()) { rt.classList.add('squeeze'); return; }
+      const spare = room() - used(); if (spare > 0) { pg.style.setProperty('--nh', Math.round(22 + Math.min(spare * .6, 70)) + 'px'); while (pg.scrollHeight > pg.clientHeight + 1 && parseFloat(pg.style.getPropertyValue('--nh')) > 22) pg.style.setProperty('--nh', (parseFloat(pg.style.getPropertyValue('--nh')) - 4) + 'px'); } }
     /* the driver can add, change or remove stops; the office sees the new route right away */
     const navEl = () => $('.tp-nav');
     const saveStops = async (list, legShift, msg) => {
@@ -2582,7 +2593,7 @@ function renderTrip(token) {
 const LOC = {id: null, token: null, sent: null, at: 0, state: 'asking', err: '', lock: null};
 function locShow() {
   const sub = $('#t_locsub'), btn = $('#t_locbtn'); if (!sub) return;
-  const txt = {asking: 'Asking for permission…', on: 'On · the office can see where you are' + (LOC.at ? ' · sent ' + agoText(LOC.at) : ''), denied: 'Off · tap Turn On, or allow location for this site in your phone settings', none: 'Not available on this phone', fail: 'On, but not reaching the office yet' + (LOC.err ? ' (' + LOC.err + ')' : '')}[LOC.state];
+  const txt = {asking: 'Asking for your location…', on: 'Location shared with the office', denied: 'Location off · tap Turn On', none: 'No location on this phone', fail: 'Location not reaching the office yet' + (LOC.err ? ' (' + LOC.err + ')' : '')}[LOC.state];
   sub.textContent = txt; sub.className = 'f13 ' + (LOC.state === 'on' ? 'loc-on' : LOC.state === 'asking' ? 'sec' : 'loc-off'); sub.style.display = 'block';
   btn.hidden = !(LOC.state === 'denied');
   btn.onclick = () => { stopLocation(); shareLocation(LOC.token || btn.dataset.t, true); };
@@ -2637,7 +2648,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.9';
+const APP_VERSION = '1.9.1';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
