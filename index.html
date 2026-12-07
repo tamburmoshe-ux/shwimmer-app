@@ -524,6 +524,30 @@ main{padding-bottom:24px}
 .tp-ed{cursor:pointer}.tp-addstop{gap:10px}.tp-addstop .ic.sm{width:28px;height:28px}
 .tp-sync{margin:8px 20px 0;font-size:13px;color:var(--sec);display:flex;align-items:center;gap:6px;min-height:18px}.tp-sync svg{width:15px;height:15px;color:var(--green);flex:none}.tp-sync.ok{color:var(--label)}.tp-sync.err{color:var(--orange)}
 .spin.sm{width:12px;height:12px;border-width:2px}
+.tp-office .tp-ofhd{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 2px}
+.tp-sync{margin:0;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px 3px 8px;border-radius:12px;background:var(--fill);color:var(--label);min-height:0}
+.tp-sync .sdot{width:9px;height:9px;border-radius:50%;background:var(--green);flex:none}.tp-sync.err .sdot{background:var(--orange)}.tp-sync.err{color:var(--orange)}
+.tp-sync .spin.sm{width:11px;height:11px;border-width:2px}
+.route-mark{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;color:#fff;background:var(--orange);border-radius:6px;padding:2px 7px}
+.tp-sync .spin{border-color:var(--sep);border-top-color:var(--label)}
+.tp-office{padding-bottom:12px}
+.tp-half{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 16px 0}
+.tp-box{display:flex;flex-direction:column;gap:4px;background:var(--fill);border-radius:12px;padding:10px 12px;cursor:text}
+.tp-lbl{font-size:13px;color:var(--sec);font-weight:600}
+.tp-val{display:flex;align-items:baseline;gap:4px}
+.tp-val input{flex:1;min-width:0;width:100%;border:0;background:none;outline:none;font-size:24px;font-weight:600;color:var(--label);padding:0;-moz-appearance:textfield;appearance:textfield}
+.tp-val input::-webkit-inner-spin-button,.tp-val input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.tp-unit{font-size:17px;color:var(--sec);font-weight:500}
+.tp-notes{margin:10px 16px 0}.tp-notes textarea{border:0;background:none;outline:none;resize:none;font:inherit;font-size:17px;color:var(--label);padding:0;min-height:66px}
+.tp-val input{flex:0 1 auto}#t_wait{width:2.6ch}#t_paid{width:5.2ch}.tp-box.tp-notes{border-radius:12px!important}
+.tp-office{padding-top:4px}
+.tp-box{position:relative;overflow:hidden;isolation:isolate;--tpb:light-dark(#efeff4,#2c2c2e);background:var(--tpb);box-shadow:inset 0 0 0 1.5px light-dark(#34c75980,#30d15880);transition:box-shadow .3s}
+.tp-box>*{position:relative;z-index:1}
+.tp-box.err{box-shadow:inset 0 0 0 1.5px light-dark(#ff9f0aa0,#ff9f0ab0)}
+.tp-box.busy{box-shadow:inset 0 0 0 1.5px #ff9f0a40}
+.tp-box.busy::before{content:'';position:absolute;left:50%;top:50%;width:300%;aspect-ratio:1;z-index:-2;background:conic-gradient(#ff9f0a 0 22%,transparent 22% 100%);animation:rimspin 1.1s linear infinite}
+.tp-box.busy::after{content:'';position:absolute;inset:2px;border-radius:10px;background:var(--tpb);z-index:-1}
+@keyframes rimspin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -1262,7 +1286,7 @@ const liveSub = r => [statusLine(r) || (r.driver_started_at ? 'Started ' + tm(r.
 function fillLive() {
   const box = $('#livebox'); if (!box) return;
   const list = liveList();
-  box.innerHTML = `<div class="hd"><span class="live-dot${list.length ? ' on' : ''}"></span>Live now${list.length ? ' · ' + list.length : ''}</div><div class="grp">${list.length ? list.map(r => `<button class="cell ico-row" data-act="live" data-id="${esc(r.ride_no)}"><span class="ic live-ic${r.driver_started_at ? "" : " wait"}">${I.pin}</span><span class="grow"><span style="display:block">${esc(driverName(r.driver_id))} <span class="sec f15">· ${esc(riderName(r.rider_id))}</span></span><span class="sec f13">${esc(liveSub(r))}</span></span>${chev}</button>`).join('') : '<div class="cell sec f15">No rides going on right now</div>'}</div>`;
+  box.innerHTML = `<div class="hd"><span class="live-dot${list.length ? ' on' : ''}"></span>Live now${list.length ? ' · ' + list.length : ''}</div><div class="grp">${list.length ? list.map(r => `<button class="cell ico-row" data-act="live" data-id="${esc(r.ride_no)}"><span class="ic live-ic${r.driver_started_at ? "" : " wait"}">${I.pin}</span><span class="grow"><span style="display:block">${esc(driverName(r.driver_id))} <span class="sec f15">· ${esc(riderName(r.rider_id))}</span></span><span class="sec f13">${esc(liveSub(r))}</span>${(r.driver_status || {}).route_at ? `<span class="route-mark">Route changed by driver ${esc(tm(r.driver_status.route_at))}</span>` : ''}</span>${chev}</button>`).join('') : '<div class="cell sec f15">No rides going on right now</div>'}</div>`;
 }
 let liveT = null, liveOpen = null;
 function startLivePoll() {
@@ -1306,6 +1330,7 @@ function liveView(no) {
         ${tel ? `<span class="tp-acts"><a class="icbtn wa" href="https://wa.me/${esc((d => d.length === 10 ? '1' + d : d)(tel.replace(/\D/g, '')))}" target="_blank" rel="noopener" aria-label="WhatsApp driver">${I.wa}</a><a class="icbtn" href="tel:${esc(tel)}" aria-label="Call driver">${I.phone}</a><a class="icbtn" href="sms:${esc(tel)}" aria-label="Text driver">${I.msg}</a></span>` : ''}</div></div>
       <div class="grp tp">${tripPts(r).map((a, i) => { const s = r.driver_status || {}, cur = s.leg === i, done = s.leg > i;
         return `<div class="cell rv-pt lv-step${cur ? ' cur' : ''}${done ? ' done' : ''}"><i class="dot ${i === 0 ? 'a' : i === tripPts(r).length - 1 ? 'b' : 's'}"></i><span class="grow f15"><span class="sec f13" style="display:block">${esc(legName(r, i).replace(/^./, c => c.toUpperCase()))}${stepText(s, i, tripPts(r).length) ? ' · ' + esc(stepText(s, i, tripPts(r).length)) : ''}</span>${esc(short(a) || 'No address')}</span></div>`; }).join('')}</div>
+      ${(r.driver_status || {}).route_at ? `<div class="grp tp"><div class="cell"><span class="route-mark">Route changed by driver ${esc(tm(r.driver_status.route_at))}</span></div></div>` : ''}
       <div class="grp tp">${[[ 'Ride', esc((r.ride_code || code(r.ride_no)) + ' · ' + riderName(r.rider_id))], ['Started', r.driver_started_at ? esc(tm(r.driver_started_at)) : 'Not yet'], ['Wait / layover', num((r.driver_status || {}).wait) > 0 ? Math.round(num(r.driver_status.wait)) + ' min' : '0 min'], ['Driver paid for client', money(num((r.driver_status || {}).paid))]].map(([k, v]) => `<div class="cell"><span class="grow">${k}</span><span class="sec">${v}</span></div>`).join('')}${(r.driver_status || {}).note ? `<div class="cell"><span class="grow"><span class="sec f13" style="display:block">Note from the driver</span><span style="white-space:pre-wrap">${esc(r.driver_status.note)}</span></span></div>` : ''}</div>
       ${has ? `<a class="big-btn nav-btn tp-nav" href="https://www.google.com/maps/search/?api=1&query=${enc(lat + ',' + lng)}" target="_blank" rel="noopener">${I.pin}Open in Google Maps</a>` : ''}
       <button class="big-btn light" id="lv_ride" style="margin-top:0">Open Ride</button>
@@ -1568,6 +1593,7 @@ function tripLog(r) {
   const canApply = r.driver_finished_at && (num(r.driver_tolls) || num(r.driver_paid_out)) && !((!num(r.driver_tolls) || (r.tolls_paid_by === 'driver' && num(r.tolls) === num(r.driver_tolls))) && num(r.driver_expenses) >= num(r.driver_paid_out));
   const outlayIn = num(r.driver_paid_out) > 0 && num(r.driver_expenses) >= num(r.driver_paid_out);
   return `<div class="hd">Driver trip log</div><div class="grp">
+    ${(r.driver_status || {}).route_at ? `<div class="cell"><span class="grow">Route</span><span class="route-mark">Changed by driver ${esc(fmtDate(r.driver_status.route_at))}</span></div>` : ''}
     ${r.driver_started_at ? `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(fmtDate(r.driver_started_at))}</span></div>` : ''}
     ${r.driver_finished_at ? `<div class="cell"><span class="grow">Finished</span><span class="green b">${esc(fmtDate(r.driver_finished_at))}</span></div>` : '<div class="cell"><span class="grow">Finished</span><span class="sec">Not yet</span></div>'}
     ${extra.map(([l, v]) => `<div class="cell"><span class="grow">${l}</span><span class="sec">${v}</span></div>`).join('')}
@@ -2293,10 +2319,14 @@ function renderTrip(token) {
       <div class="grp tp">
         ${admin ? `<div class="cell"><span class="grow">Driver's location<span class="sec f13" style="display:block">${R && R.driver_loc_at ? 'Seen ' + esc(agoText(R.driver_loc_at)) : 'Not shared yet'}</span></span>${R && R.driver_lat != null ? `<a class="mini-btn" href="https://www.google.com/maps/search/?api=1&query=${R.driver_lat},${R.driver_lng}" target="_blank" rel="noopener">Map</a>` : ''}</div>` : '<div class="cell" id="t_loc"><span class="grow">Live location<span class="sec f13" style="display:block" id="t_locsub">Asking for permission…</span></span><button type="button" class="mini-btn" id="t_locbtn" hidden>Turn On</button></div>'}
         ${t.started ? `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(tm(t.started))}</span></div>` : '<button class="cell center blue b" id="t_start">Start Trip</button>'}
-        <label class="fr"><span>Wait / layover</span><input id="t_wait" type="number" inputmode="numeric" min="0" placeholder="0" style="flex:0 0 60px"><span class="pre" style="margin-left:4px">min</span></label>
-        <label class="fr"><span>${admin ? 'Driver paid for the client' : 'I paid for the client'}<small class="sec f13" style="display:block">Food etc. · added to ${admin ? 'the driver\'s' : 'your'} pay</small></span><span class="pre">$</span><input id="t_paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" style="flex:0 1 90px"></label>
-        <label class="fr"><input id="t_rep" class="left" maxlength="500" placeholder="Note for the office (optional)"></label></div>
-      <p class="tp-sync" id="t_sync">Changes go to the office right away</p>
+      </div>
+      <div class="grp tp tp-office">
+        <div class="tp-half">
+          <label class="tp-box"><span class="tp-lbl">Waiting time</span><span class="tp-val"><input id="t_wait" type="number" inputmode="numeric" min="0" placeholder="0"><span class="tp-unit">min</span></span></label>
+          <label class="tp-box"><span class="tp-lbl">Paid for client</span><span class="tp-val"><span class="tp-unit">$</span><input id="t_paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></span></label>
+        </div>
+        <label class="tp-box tp-notes"><span class="tp-lbl">Notes</span><textarea id="t_rep" maxlength="500" rows="3" placeholder="Anything the office should know"></textarea></label>
+      </div>
       <button class="big-btn" id="t_fin">Finish Trip</button>
       ${admin ? `<div class="hd">Office</div><div class="grp tp">
         ${R ? `<button class="cell ico-row" id="t_edit"><span class="ic">${I.doc}</span><span class="grow">Edit Ride<span class="sec f13" style="display:block">Route, stops, time, price, driver, client</span></span>${chev}</button>` : ''}
@@ -2312,20 +2342,21 @@ function renderTrip(token) {
     if (!t.started) $('.tpage').addEventListener('click', e => { if (!e.target.closest('a.mini-btn, a.tp-nav') || t.started) return; t.started = new Date().toISOString(); api.tripStart(token).then(() => { const b = $('#t_start'); if (b) b.outerHTML = `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(tm(t.started))}</span></div>`; }).catch(() => {}); });
     /* live status: Go = on the way to that address, Arrived = waiting there; the office sees it right away */
     let saveT = null;
-    const sync = (state, at) => { const el = $('#t_sync'); if (!el) return; el.className = 'tp-sync ' + state;
-      el.innerHTML = state === 'busy' ? '<span class="spin sm"></span>Sending to the office…' : state === 'ok' ? `${check}<span>Updated · the office can see it <span class="sec">${esc(tm(at))}</span></span>` : state === 'err' ? 'Not sent yet (no signal). Trying again…' : 'Changes go to the office right away'; };
-    let saveN = 0;
+    /* each box has a thin rim: green = the office has it, orange line running around = saving, light orange = not sent yet */
+    const dirty = new Set();
+    const sync = state => { dirty.forEach(b => { b.classList.toggle('busy', state === 'busy'); b.classList.toggle('err', state === 'err'); }); if (state === 'ok') dirty.clear(); };
+    let saveN = 0, pend = false;
     const saveStatus = now => { clearTimeout(saveT); const go = async () => {
       ST.wait = $('#t_wait') ? $('#t_wait').value : ST.wait; ST.paid = $('#t_paid') ? $('#t_paid').value : ST.paid; ST.note = $('#t_rep') ? $('#t_rep').value.trim().slice(0, 500) : ST.note;
-      const n = ++saveN; sync('busy');
-      try { await api.tripStatus(token, {leg: ST.leg, phase: ST.phase, at: ST.at, picked: ST.picked || null, dropped: ST.dropped || null, wait: num(ST.wait) || 0, paid: num(ST.paid) || 0, note: ST.note || ''}); if (n === saveN) sync('ok', new Date()); }
+      pend = false; const n = ++saveN; sync('busy');
+      try { await api.tripStatus(token, {leg: ST.leg, phase: ST.phase, at: ST.at, picked: ST.picked || null, dropped: ST.dropped || null, wait: num(ST.wait) || 0, paid: num(ST.paid) || 0, note: ST.note || '', route_at: ST.route_at || null}); if (n === saveN && !pend) sync('ok'); }
       catch (e) { if (n === saveN) { sync('err'); saveT = setTimeout(go, 5000); } } };
-      if (now) go(); else { sync('busy'); saveT = setTimeout(go, 700); } };
+      if (now) go(); else { pend = true; sync('busy'); saveT = setTimeout(go, 700); } };
     /* the driver can add, change or remove stops; the office sees the new route right away */
     const navEl = () => $('.tp-nav');
     const saveStops = async (list, legShift, msg) => {
       try { await api.tripStops(token, list); } catch (e) { return toast(/driver_stops|function/i.test(e.message || '') ? 'The office needs to run a database update (v9) before stops can be changed here.' : (e.message || 'Could not save the stop')); }
-      t.stops = list; relabel(); if (legShift && ST.leg >= 0) { ST.leg = Math.max(0, ST.leg + legShift); saveStatus(true); }
+      t.stops = list; relabel(); if (legShift && ST.leg >= 0) ST.leg = Math.max(0, ST.leg + legShift); ST.route_at = new Date().toISOString(); saveStatus(true);
       drawRoute(); const n = navEl(); if (n) n.href = navAll(t); toast(msg);
     };
     const stopSheet = i => {
@@ -2361,7 +2392,7 @@ function renderTrip(token) {
       const drop = $('#t_drop'); if (drop) drop.onclick = () => { addWait(); const now = new Date().toISOString(); Object.assign(ST, {phase: 'done', at: now, dropped: now}); drawRoute(); saveStatus(true); toast('Dropped off. Tap Finish Trip when you are done.'); }; };
     drawRoute();
     if ($('#t_wait')) { $('#t_wait').value = num(ST.wait) ? Math.round(num(ST.wait)) : ''; $('#t_paid').value = num(ST.paid) ? ST.paid : ''; $('#t_rep').value = ST.note || ''; }
-    ['t_wait', 't_paid', 't_rep'].forEach(id => { const el = $('#' + id); if (!el) return; el.addEventListener('input', () => saveStatus()); el.addEventListener('change', () => saveStatus(true)); });
+    ['t_wait', 't_paid', 't_rep'].forEach(id => { const el = $('#' + id); if (!el) return; el.addEventListener('input', () => { dirty.add(el.closest('.tp-box')); saveStatus(); }); el.addEventListener('change', () => saveStatus(true)); });
     clearInterval(window.__tripT); window.__tripT = setInterval(() => { if (ST.phase === 'at') drawRoute(); }, 30000);
     const keep = () => ['t_wait', 't_paid', 't_rep'].map(id => $('#' + id).value);
     if ($('#t_start')) $('#t_start').onclick = async () => { const v = keep(); try { await api.tripStart(token); toast('Trip started'); renderTrip(token); setTimeout(() => ['t_wait', 't_paid', 't_rep'].forEach((id, i) => { if ($('#' + id)) $('#' + id).value = v[i]; }), 700); } catch (e) { fail(e); } };
