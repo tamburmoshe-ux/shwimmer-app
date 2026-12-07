@@ -10,6 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="YL">
 <title>YL Chauffeur Service</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
 /* ====== SETTINGS: fill these in to use the real database and Google ======
    SUPABASE_URL  : Supabase > Project Settings > API > Project URL
@@ -276,6 +278,7 @@ main{padding-bottom:24px}
 .brand span{font-weight:400;font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:var(--sec)}
 .tpage{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(18px + env(safe-area-inset-top)) 0 calc(40px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto}
 .trip-top{display:flex;align-items:center;gap:12px;padding:0 16px}
+.logo{display:block;width:132px;height:132px;margin:8px auto 18px}.logo.sm{width:64px;height:64px;margin:0}.logo.inv{width:84px;height:84px;margin:0}.logo.rc{width:72px;height:72px;margin:0 auto 8px}
 .icon.sm{width:40px;height:40px;margin:0;border-radius:10px;box-shadow:none}.icon.sm svg{width:22px;height:22px}
 .tpage .lh,.tpage .ls{margin-left:16px!important;margin-right:16px!important}
 .tpage a.cell{text-decoration:none;color:var(--label)}.tpage .big-btn{margin-top:24px}
@@ -995,9 +998,9 @@ const screenTitle = () => S.sub ? SUBS[S.sub] : TITLES[S.tab] || 'Home';
 const CAR = '<svg width="40" height="40" viewBox="0 0 24 24" fill="#fff"><path d="M5.2 10.4 6.6 6.6A2.5 2.5 0 0 1 8.9 5h6.2a2.5 2.5 0 0 1 2.3 1.6l1.4 3.8A2.6 2.6 0 0 1 20.5 13v4.5a1 1 0 0 1-1 1h-1.2v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H8.1v1.3a1.2 1.2 0 0 1-2.4 0v-1.3H4.5a1 1 0 0 1-1-1V13a2.6 2.6 0 0 1 1.7-2.6ZM7 10h10l-1.2-3.1a1 1 0 0 0-.9-.6H9.1a1 1 0 0 0-.9.6Zm-.5 5.3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm11 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z"/></svg>';
 function renderLogin(err) {
   $('#root').innerHTML = `<div class="login">
-    <div class="icon">${CAR}</div>
+    <img class="logo" src="logo.png" alt="YL Chauffeur Service logo">
     <h1 class="lh">Sign in</h1>
-    <p class="ls"><span class="brand"><b>YL</b><span>Chauffeur Service</span></span></p>${DEMO ? '<p class="ls f13">Sample mode. Use any email and password.</p>' : ''}
+    ${DEMO ? '<p class="ls f13">Sample mode. Use any email and password.</p>' : ''}
     ${pkSaved() ? `<button type="button" class="big-btn pk-btn" id="pkb">${I.faceid}Sign in with ${pkName()}</button><p class="lerr" id="pkerr" hidden></p><p class="pk-or">or use your password</p>` : ''}
     <form id="lf" novalidate>
       <label class="fl"><input id="le" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder=" " required><span>Email</span></label>
@@ -1352,7 +1355,7 @@ function viewSettings(m) {
     <div class="grp">${srow('sub', 'look', '', I.look, 'Appearance', LOOKS[getLook()])}${pkCan() ? srow('faceid', '', '', I.faceid, pkName() + ' Sign-in', pkSaved() && pkSaved().email === me.email ? 'On' : 'Off') : ''}</div>
     <div class="grp">${srow('sub', 'maps', '#ff3b30', I.pin, 'Maps & Traffic', C.GOOGLE_KEY ? 'On' : 'Off')}${srow('sub', 'about', '#8e8e93', I.info, 'About', '')}</div>
     <div class="grp danger-zone"><button class="cell center red" data-act="out">Sign Out</button></div>
-    <p class="ft" style="text-align:center;padding-top:16px">YL Chauffeur Service · Version ${APP_VERSION}</p>`;
+    <p class="ft" style="text-align:center;padding-top:16px">Version ${APP_VERSION}</p>`;
 }
 function viewPrices(m) {
   const s = S.settings;
@@ -1565,7 +1568,7 @@ function rideReceipt(r) {
   const pt = (k, label, text) => `<div class="rc-pt"><i class="rc-d ${k}"></i><span><small>${label}</small>${esc(text || '—')}</span></div>`;
   const when = new Date(r.ride_at);
   return `<div class="rcpt">
-    <div class="rc-top"><div class="rc-brand">YL Chauffeur Service</div><div class="rc-no">${esc(r.ride_code || 'New ride')}</div>
+    <div class="rc-top"><img class="logo rc" src="logo.png" alt="YL Chauffeur Service"><div class="rc-no">${esc(r.ride_code || 'New ride')}</div>
       <div class="rc-when">${esc(when.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'}))} · ${esc(when.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}))}</div></div>
     <div class="rc-cut"></div>
     ${row('Client', rd ? esc(rd.name) + (rd.phone ? `<small>${esc(rd.phone)}</small>` : '') : '<em>No client</em>')}
@@ -2129,7 +2132,7 @@ async function showInvoiceFor(r) {
 }
 function showInvoice(v, rides) {
   const c = S.riders.find(x => x.id === v.rider_id) || {name: 'Client'};
-  const html = `<div class="invoice" id="invdoc"><div class="inv-top"><div><div class="brand"><b>YL</b><span>Chauffeur Service</span></div></div><div style="text-align:right"><b>Invoice ${esc(invNo(v))}</b><br><b>${esc(c.name)}</b><br><span class="sec">${esc(new Date(v.created_at).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}))}</span></div></div>
+  const html = `<div class="invoice" id="invdoc"><div class="inv-top"><div style="display:flex;align-items:center;gap:12px"><img class="logo inv" src="logo.png" alt="YL Chauffeur Service"></div><div style="text-align:right"><b>Invoice ${esc(invNo(v))}</b><br><b>${esc(c.name)}</b><br><span class="sec">${esc(new Date(v.created_at).toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'}))}</span></div></div>
     <p><span class="sec">Bill to</span><br><b>${esc(c.name)}</b>${c.phone ? '<br>' + esc(c.phone) : ''}</p>
     <table><thead><tr><th>Ride</th><th>Date</th><th>Route</th><th style="text-align:right">Amount</th></tr></thead><tbody>
       ${rides.map(r => `<tr><td>${esc(r.ride_code || code(r.ride_no))}</td><td>${esc(fmtDate(r.ride_at))}</td><td>${esc([short(r.pickup), ...stopsOf(r).map(short), short(r.dropoff)].filter(Boolean).join(' → '))}${num(r.tolls) ? `<br><span class="sec">includes tolls ${money(r.tolls)}</span>` : ''}</td><td style="text-align:right">${money(r.price)}</td></tr>`).join('')}
@@ -2273,7 +2276,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && NAV.stack.
 /* ---------------- DRIVER TRIP PAGE (no login, one ride only) ---------------- */
 function renderTrip(token) {
   const root = $('#root');
-  const shell = inner => { root.innerHTML = `<div class="tpage"><div class="trip-top"><div class="icon sm">${CAR}</div><span class="brand"><b>YL</b><span>Chauffeur Service</span></span></div>${inner}</div>`; };
+  const shell = inner => { root.innerHTML = `<div class="tpage"><div class="trip-top"><img class="logo sm" src="logo.png" alt="YL Chauffeur Service"></div>${inner}</div>`; };
   const closed = (title, msg) => shell(`<div class="trip-end"><div class="ic lg">${check}</div><h1 class="lh" style="margin:14px 0 6px;padding:0">${title}</h1><p class="ls" style="margin:0">${msg}</p></div>`);
   const enc = encodeURIComponent;
   const nav = q => `https://www.google.com/maps/dir/?api=1&destination=${enc(q)}&travelmode=driving&dir_action=navigate`;
@@ -2517,10 +2520,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && LO
 
 function renderSetPassword(err) {
   $('#root').innerHTML = `<div class="login">
-    <div class="icon">${CAR}</div>
+    <img class="logo" src="logo.png" alt="YL Chauffeur Service logo">
     <h1 class="lh">Welcome${S.me && S.me.full_name ? ', ' + esc(S.me.full_name.split(' ')[0]) : ''}</h1>
-    <p class="ls"><span class="brand"><b>YL</b><span>Chauffeur Service</span></span></p>
-    <p class="ls f15" style="margin-top:-14px">Choose a password. You'll sign in with it and ${esc(S.me.email || 'your email')}.</p>
+    <p class="ls f15">Choose a password. You'll sign in with it and ${esc(S.me.email || 'your email')}.</p>
     <form id="pf" novalidate>
       <label class="fl"><input id="np1" type="password" autocomplete="new-password" placeholder=" "><span>New password</span></label>
       <label class="fl"><input id="np2" type="password" autocomplete="new-password" placeholder=" "><span>Type it again</span></label>
@@ -2540,7 +2542,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.7';
+const APP_VERSION = '1.8';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };

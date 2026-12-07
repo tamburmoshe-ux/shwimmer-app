@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><circle cx="256" cy="256" r="254" fill="#c9a45c"/><circle cx="256" cy="256" r="246" fill="#0d0d0f"/>
+<circle cx="256" cy="256" r="236" fill="none" stroke="#c9a45c" stroke-width="2"/>
+<circle cx="256" cy="256" r="170" fill="none" stroke="#c9a45c" stroke-width="2"/>
+<defs><path id="top" d="M 53,256 A 203,203 0 0 1 459,256"/>
+<path id="bot" d="M 53,256 A 203,203 0 0 0 459,256"/></defs>
+<text font-family="Georgia, 'DejaVu Serif', 'Times New Roman', serif" font-size="34" font-weight="700" letter-spacing="5" fill="#c9a45c" dominant-baseline="central" text-anchor="middle"><textPath href="#top" startOffset="50%">YL CHAUFFEUR SERVICE</textPath></text>
+<text font-family="Georgia, 'DejaVu Serif', 'Times New Roman', serif" font-size="34" font-weight="700" letter-spacing="5" fill="#c9a45c" dominant-baseline="central" text-anchor="middle"><textPath href="#bot" startOffset="50%">845-000-0000</textPath></text>
+<polygon points="53.0,249.0 54.7,253.6 59.7,253.8 55.8,256.9 57.1,261.7 53.0,258.9 48.9,261.7 50.2,256.9 46.3,253.8 51.3,253.6" fill="#c9a45c"/><polygon points="459.0,249.0 460.7,253.6 465.7,253.8 461.8,256.9 463.1,261.7 459.0,258.9 454.9,261.7 456.2,256.9 452.3,253.8 457.3,253.6" fill="#c9a45c"/>
+<text x="256" y="215" font-family="Georgia, 'DejaVu Serif', 'Times New Roman', serif" font-size="104" font-weight="700" fill="#c9a45c" text-anchor="middle" letter-spacing="4">YL</text>
+<line x1="176" y1="240" x2="336" y2="240" stroke="#c9a45c" stroke-width="2"/>
+<g transform="translate(94,280) scale(0.76)"><path fill="#c9a45c" stroke="#0d0d0f" stroke-width="0" paint-order="stroke" d="M2,38 C2,33 5,31 12,30 L46,27 C56,18 66,14 82,13.5 L106,13.5 C116,14 124,20 132,27 L145,29 C149,30 151,33 151,37 L151,42 C151,44 149,45 147,45 L4,45 C2,45 2,43 2,38 Z"/>
+<path fill="#0d0d0f" d="M53,26 L68,17.2 L90,17.2 L90,26 Z M94,26 L94,17.2 L105,17.2 C112,17.2 118,21 124,26 Z"/>
+<circle cx="30" cy="45" r="12.5" fill="#0d0d0f"/><circle cx="30" cy="45" r="9.5" fill="#c9a45c"/><circle cx="30" cy="45" r="3.6" fill="#0d0d0f"/><circle cx="124" cy="45" r="12.5" fill="#0d0d0f"/><circle cx="124" cy="45" r="9.5" fill="#c9a45c"/><circle cx="124" cy="45" r="3.6" fill="#0d0d0f"/></g><g transform="translate(215,270) scale(0.74)"><path fill="#c9a45c" d="M2,44 L2,26 C2,23 4,22 8,22 L31,21 L41,8 C41,6.5 42.5,6 44.5,6 L124,6 C127,6 128.5,8 128.6,10 L130,30 L130,43 C130,44.5 129,45 127.5,45 L4,45 C2.5,45 2,44.5 2,44 Z"/>
+<path fill="#0d0d0f" d="M36.5,20 L45,10 L70,10 L70,20 Z M74,20 L74,10 L98,10 L98,20 Z M102,20 L102,10 L124.6,10 L125.1,20 Z"/>
+<circle cx="27" cy="45" r="13" fill="#0d0d0f"/><circle cx="27" cy="45" r="10" fill="#c9a45c"/><circle cx="27" cy="45" r="3.8" fill="#0d0d0f"/><circle cx="106" cy="45" r="13" fill="#0d0d0f"/><circle cx="106" cy="45" r="10" fill="#c9a45c"/><circle cx="106" cy="45" r="3.8" fill="#0d0d0f"/></g><g transform="translate(317,270) scale(0.74)"><path fill="#c9a45c" d="M2,44 L2,32 C2,28 4,27 8,26 L18,24 L30,6 C32,2.5 34,1 38,1 L130,1 C133,1 134,3 134,5 L134,43 C134,44.5 133,45 131.5,45 L4,45 C2.5,45 2,44.5 2,44 Z"/>
+<path fill="#0d0d0f" d="M23.5,24 L33.5,7.5 L46,7.5 L46,24 Z M50,23 L50,7.5 L74,7.5 L74,23 Z M78,23 L78,7.5 L102,7.5 L102,23 Z M106,23 L106,7.5 L129,7.5 L129,23 Z"/>
+<circle cx="25" cy="45" r="12.5" fill="#0d0d0f"/><circle cx="25" cy="45" r="9.5" fill="#c9a45c"/><circle cx="25" cy="45" r="3.6" fill="#0d0d0f"/><circle cx="112" cy="45" r="12.5" fill="#0d0d0f"/><circle cx="112" cy="45" r="9.5" fill="#c9a45c"/><circle cx="112" cy="45" r="3.6" fill="#0d0d0f"/></g>
+<line x1="104" y1="317" x2="408" y2="317" stroke="#c9a45c" stroke-width="2"/>
+<text x="256" y="352" font-family="Georgia, 'DejaVu Serif', 'Times New Roman', serif" font-size="17" fill="#c9a45c" text-anchor="middle" letter-spacing="6">LUXURY · RIDES</text></svg>

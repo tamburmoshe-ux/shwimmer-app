@@ -1,8 +1,6 @@
 {
-  "version": "1.7",
+  "version": "1.8",
   "notes": [
-    "Drivers can add, change and remove stops on their trip link",
-    "What the driver types (wait, money paid for the client, note) reaches the office right away",
-    "Each driver box has a green rim, with a slow orange line running around it while saving"
+    "New temporary YL logo on the sign-in screen, the client trip page, invoices and the home-screen icon"
   ]
 }
