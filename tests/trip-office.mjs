@@ -1,7 +1,7 @@
 // Driver link: office opens it with no "Is this you?" and can edit/finish/delete; Finish asks about money.
 // Demo build, no network.  Run: node trip-office.mjs [light|dark]
 import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
-const fin = async p => { if (await p.$('#t_start')) { await p.click('#t_start'); await p.waitForTimeout(1500); } await p.click('#t_fin'); };
+const fin = async p => { for (let k = 0; k < 10 && await p.locator('#t_main').isVisible(); k++) { await p.click('#t_main'); await p.waitForTimeout(250); } await p.click('#t_fin'); };
 const scheme = process.argv[2] || 'light';
 const b = await chromium.launch(); const errs = [];
 let pass = 0, fail = 0; const check = (name, ok, got) => { ok ? pass++ : fail++; console.log(ok ? 'ok  ' : 'FAIL', name, '|', got); };
@@ -17,9 +17,8 @@ await p.goto(URL + '?trip=' + 'ab'.repeat(24)); await p.waitForTimeout(600);
 check('driver still gets "Is this …?"', !!(await p.$('#t_yes')), 'asked');
 await p.click('#t_yes'); await p.waitForTimeout(700);
 await p.reload(); await p.waitForTimeout(800);
-check('after a refresh the driver is not asked again', !(await p.$('#t_yes')) && !!(await p.$('#t_fin, #t_start')), 'not asked');
+check('after a refresh the driver is not asked again', !(await p.$('#t_yes')) && !!(await p.$('#t_main')), 'not asked');
 check('driver page has no office tools', !(await p.$('#t_edit')) && !(await p.$('.office-pill')), 'none');
-if (await p.$('#t_start')) { await p.click('#t_start'); await p.waitForTimeout(1500); }
 const t0 = await p.evaluate(async () => (await window.__yls.api.trip('ab'.repeat(24))));
 await fin(p); await p.waitForTimeout(300);
 check('Finish asks "Did you get any money from the client?"', /Did you get any money from the client\?/.test(await txt(p, '.money-q')), (await txt(p, '.money-q h2')));

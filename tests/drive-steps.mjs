@@ -1,0 +1,33 @@
+// 1.9.1: one main button steps through the trip; Go only opens the map and changes nothing.
+import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const b = await chromium.launch();
+let pass = 0, n = 0; const check = (name, ok, info = '') => { n++; if (ok) pass++; console.log((ok ? 'ok   ' : 'FAIL ') + name + (info ? ' | ' + info : '')); };
+const TOK = 'cd'.repeat(24);
+const ctx = await b.newContext({viewport: {width: 390, height: 664}});
+const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+const pops = []; ctx.on('page', x => { pops.push(x.url()); x.close().catch(() => {}); });
+await p.goto('file:///tmp/demo.html?trip=' + TOK); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(900);
+await p.evaluate(t => window.__yls.api.tripStops(t, ['Stop A, Brooklyn']), TOK);
+await p.evaluate(t => window.__yls.renderTrip(t), TOK); await p.waitForTimeout(900);
+const status = () => p.evaluate(t => window.__yls.api.trip(t).then(x => x.status || {}), TOK);
+const label = async () => (await p.locator('#t_main').innerText()).trim();
+check('opens with "Drive to Pickup"', await label() === 'Drive to Pickup', await label());
+check('no Start Trip, no Navigate', await p.locator('#t_start, .tp-nav').count() === 0);
+check('Finish is hidden at the start', await p.locator('#t_fin').isHidden());
+const st0 = JSON.stringify(await status());
+await p.click('[data-go="2"]'); await p.waitForTimeout(800);
+check('Go opens the map', pops.length === 1, String(pops.length));
+check('Go changes nothing', JSON.stringify(await status()) === st0 && await label() === 'Drive to Pickup', JSON.stringify(await status()));
+const seq = [];
+for (let k = 0; k < 8; k++) { const l = await label(); seq.push(l); if (await p.locator('#t_main').isHidden()) break; await p.click('#t_main'); await p.waitForTimeout(900); if (await p.locator('#t_main').isHidden()) { seq.push('(Finish)'); break; } }
+check('steps in order', seq.join(' > ') === 'Drive to Pickup > Arrived at Pickup > Picked Up > Drive to Stop 1 > Arrived at Stop 1 > Drive to Drop-off > Dropped Off > (Finish)', seq.join(' > '));
+const st = await status();
+check('office sees the drop-off done', st.leg === 2 && st.phase === 'done' && !!st.picked && !!st.dropped, JSON.stringify(st));
+check('the trip was started by Drive to Pickup', !!(await p.evaluate(t => window.__yls.api.trip(t).then(x => x.started), TOK)));
+check('Drive steps opened the map 3 times (plus the Go)', pops.length === 4, String(pops.length));
+check('Finish Trip shows at the end', await p.locator('#t_fin').isVisible());
+check('nothing scrolls', await p.evaluate(() => { const pg = document.querySelector('.tpage'); return pg.scrollHeight <= pg.clientHeight + 1; }), await p.evaluate(() => { const pg = document.querySelector('.tpage'); return [pg.scrollHeight, pg.clientHeight, pg.style.getPropertyValue('--cs'), pg.style.getPropertyValue('--nh'), document.querySelector('#t_route').className].join(' '); }));
+await p.screenshot({path: '/tmp/t/drive-steps.png'});
+check('no JS errors', !errs.length, errs.join(' | '));
+console.log(`\n${pass} of ${n} drive-step checks passed`);
+await b.close();

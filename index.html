@@ -600,6 +600,22 @@ html.tp-lock,html.tp-lock body{overflow:hidden;overscroll-behavior:none;height:1
 .tp-fix .tp-half{padding:0}.tp-fix .tp-notes{margin:0}.tp-fix .tp-notes textarea{min-height:22px}
 .tp-client .av,.tp-cbtn{border-radius:50%!important}
 .tp-fix .tp-bar .tp-nav{font-size:16px}.tp-fix .tp-bar .tp-dist{font-size:14px;margin-left:2px}
+
+.tpage.tp-fix{justify-content:space-between}
+.tp-fix #t_rep{height:var(--nh,22px)}
+.tp-locline #t_locsub{color:var(--sec)!important}
+.tp-locline #t_locsub::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sec);margin-right:7px;vertical-align:1px}
+.tp-locline #t_locsub.loc-on::before{background:#34c759;box-shadow:0 0 0 3px #34c75933}
+.tp-locline #t_locsub.loc-off::before{background:#ff9f0a}
+
+.tp-fix .tp-bar .tp-main{display:flex;align-items:center;justify-content:center;gap:8px}
+.tp-fix .tp-bar .tp-main[hidden]{display:none}
+.tp-fix .tp-bar .tp-main svg{width:20px;height:20px}
+.tp-fix .tp-bar #t_main:not(.drive){background:var(--label);color:var(--bg)}
+
+.tp-fix .tp-cbtn{width:50px;height:50px;background:light-dark(#e5e5ea,#3a3a3c);color:var(--label)}
+.tp-fix .tp-cbtn svg{width:25px;height:25px}
+.tp-fix .tp-client{gap:8px}
 </style>
 </head>
 <body>
@@ -2355,18 +2371,16 @@ function renderTrip(token) {
     const since = () => ST.at ? Math.max(0, Math.floor((Date.now() - new Date(ST.at)) / 60000)) : 0;
     const place = i => { const text = PTS[i], cur = ST.leg === i, done = ST.leg > i, dot = i === 0 ? 'a' : i === PTS.length - 1 ? 'b' : 's';
       const sub = stepText(ST, i, PTS.length), last = i === PTS.length - 1;
-      const act = !cur || ST.phase === 'done' ? '' : i === 0 ? (ST.phase === 'to' ? '<button type="button" class="mini-btn arr" id="t_arr">Arrived</button>' : '<button type="button" class="mini-btn arr" id="t_pick">Picked up</button>')
-        : last ? '<button type="button" class="mini-btn arr" id="t_drop">Dropped off</button>' : ST.phase === 'to' ? '<button type="button" class="mini-btn arr" id="t_arr">Arrived</button>' : '';
+      const act = '';
       const canEdit = i > 0 && !last && i > ST.leg, canMove = canEdit && PTS.length - 2 - Math.max(0, ST.leg) >= 2;
-      return `<div class="cell rv-pt tp-step${cur ? ' cur' : ''}${done ? ' done' : ''}" data-leg="${i}">${canMove ? `<span class="tp-grip" data-grip="${i}" aria-label="Hold and drag to move"><i></i><i></i><i></i></span>` : ''}<i class="dot ${dot}"></i><span class="grow f15${canEdit ? ' tp-ed" role="button" tabindex="0" data-edit="' + i : ''}"><span class="sec f13" style="display:block">${LBL[i]}${sub ? ' · ' + esc(sub) : canEdit ? ' · tap to change' : ''}</span>${esc(text || 'No address')}</span>${act || (text && !(cur && ST.phase === 'done' && last) ? `<a class="mini-btn" data-go="${i}" href="${nav(text)}" target="_blank" rel="noopener">Go</a>` : '')}</div>`; };
+      return `<div class="cell rv-pt tp-step${cur ? ' cur' : ''}${done ? ' done' : ''}" data-leg="${i}">${canMove ? `<span class="tp-grip" data-grip="${i}" aria-label="Hold and drag to move"><i></i><i></i><i></i></span>` : ''}<i class="dot ${dot}"></i><span class="grow f15${canEdit ? ' tp-ed" role="button" tabindex="0" data-edit="' + i : ''}"><span class="sec f13" style="display:block">${LBL[i]}${sub ? ' · ' + esc(sub) : canEdit ? ' · tap to change' : ''}</span>${esc(text || 'No address')}</span>${text ? `<a class="mini-btn" data-go="${i}" href="${nav(text)}" target="_blank" rel="noopener">Go</a>` : ''}</div>`; };
     const wa = (() => { const d = tel.replace(/\D/g, ''); return d.length === 10 ? '1' + d : d; })();
     shell(`<header class="tp-top"><img class="tp-logo" src="logo.png" alt="YL Chauffeur Service">
         <div class="tp-clockwrap"><svg class="tp-clock" id="t_clk" viewBox="0 0 200 200" role="img" aria-label="Clock"></svg><div class="tp-date" id="t_date"></div></div>
         <div class="tp-who"><b>Trip ${esc(t.code)}</b><span>${esc(t.driver || '')}</span><small id="t_when">${t.started ? 'Started ' + esc(tm(t.started)) : 'Pickup ' + esc(tm(when))}</small>${admin ? '<span class="office-pill">Office view</span>' : ''}</div></header>
       <div class="grp tp tp-client"><span class="av">${esc(initials(t.rider || '?'))}</span><span class="grow"><span style="display:block" class="b">${esc(t.rider || 'Client')}</span><span class="sec f13" style="display:block">${esc(t.rider_phone || 'No phone number saved')}</span></span>
-        ${tel ? `<a class="tp-cbtn" href="tel:${esc(tel)}" id="t_call" aria-label="Call">${I.phone}</a><a class="tp-cbtn wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" id="t_wa" aria-label="WhatsApp">${I.wa}</a><a class="tp-cbtn" href="sms:${esc(tel)}" id="t_sms" aria-label="Text">${I.msg}</a>` : ''}</div>
+        ${tel ? `<a class="tp-cbtn" href="tel:${esc(tel)}" id="t_call" aria-label="Call"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></a><a class="tp-cbtn wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" id="t_wa" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.6 2 1.1 1 2 1.3 2.3 1.4.3.2.5.1.6 0l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.6-.1 1.2z"/></svg></a><a class="tp-cbtn" href="sms:${esc(tel)}" id="t_sms" aria-label="Text"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.4 1.2 4.6 3.1 6.1L4 21.5l4.6-2.2c1.1.3 2.2.5 3.4.5 5.5 0 10-3.8 10-8.5S17.5 3 12 3z"/></svg></a>` : ''}</div>
       <div class="grp tp tp-route" id="t_route">${PTS.map((_, i) => place(i)).join('')}</div>
-      <div class="tp-sp"></div>
 
       <div class="grp tp tp-office">
         <div class="tp-half">
@@ -2376,17 +2390,15 @@ function renderTrip(token) {
         <label class="tp-box tp-notes"><span class="tp-lbl">Notes</span><textarea id="t_rep" maxlength="500" rows="1" placeholder="Anything the office should know"></textarea></label>
       </div>
       ${admin ? `<div class="tp-locline"><span class="grow">Driver's location: ${R && R.driver_loc_at ? 'seen ' + esc(agoText(R.driver_loc_at)) : 'not shared yet'}</span>${R && R.driver_lat != null ? `<a class="mini-btn" href="https://www.google.com/maps/search/?api=1&query=${R.driver_lat},${R.driver_lng}" target="_blank" rel="noopener">Map</a>` : ''}</div>` : '<div class="tp-locline" id="t_loc"><span class="grow" id="t_locsub">Asking for permission…</span><button type="button" class="mini-btn" id="t_locbtn" hidden>Turn On</button></div>'}
-      <div class="tp-bar">${t.pickup && t.dropoff ? `<a class="big-btn nav-btn tp-nav" href="${navAll(t)}" target="_blank" rel="noopener">${I.pin}Navigate${t.miles || t.minutes ? ` <span class="tp-dist">${t.miles ? esc(t.miles) + ' mi' : hm(t.minutes)}</span>` : ''}</a>` : ''}${!t.started && !admin ? '<button class="big-btn tp-main" id="t_start">Start Trip</button>' : ''}<button class="big-btn tp-main" id="t_fin"${!t.started && !admin ? ' hidden' : ''}>Finish Trip</button></div>
+      <div class="tp-bar"><button type="button" class="big-btn tp-main" id="t_main"></button><button type="button" class="big-btn tp-main" id="t_fin" hidden>Finish Trip</button></div>
       ${admin ? `<div class="tp-adm">${R ? '<button type="button" id="t_edit">Edit Ride</button>' : ''}<a href="${esc(location.pathname)}">Open the App</a>${R ? '<button type="button" class="red" id="t_del">Delete</button>' : ''}</div>` : ''}`, true);
-    clock(); window.onresize = () => fitTrip(); 
+    clock(); fitTrip(); setTimeout(fitTrip, 300); window.onresize = () => fitTrip(); 
     if (!admin) shareLocation(token);
     if (!admin && !sessionStorage.getItem(okKey + '-open')) { sessionStorage.setItem(okKey + '-open', '1'); api.tripOpened(token).catch(() => {}); }
     if (admin && R) {
       $('#t_edit').onclick = () => rideForm(R);
       $('#t_del').onclick = () => ask(`Ride ${R.ride_code || code(R.ride_no)} will be deleted. This can't be undone.`, 'Delete Ride', async () => { await api.del('rides', R.ride_no); S.rides = S.rides.filter(x => x.ride_no !== R.ride_no); S.trip = null; closed('Ride deleted', 'The ride and its driver link are gone.'); });
     }
-    /* pressing Go or Navigate also starts the trip (records the start time) */
-    if (!t.started) $('.tpage').addEventListener('click', e => { if (!e.target.closest('a.mini-btn, a.tp-nav') || t.started) return; t.started = new Date().toISOString(); api.tripStart(token).then(() => { const b = $('#t_start'); if (b) b.remove(); const f = $('#t_fin'); if (f) f.hidden = false; const w = $('#t_when'); if (w) w.textContent = 'Started ' + tm(t.started); }).catch(() => {}); });
     /* live status: Go = on the way to that address, Arrived = waiting there; the office sees it right away */
     let saveT = null;
     /* each box has a thin rim: green = the office has it, orange line running around = saving, light orange = not sent yet */
@@ -2474,8 +2486,13 @@ function renderTrip(token) {
       tick(); }
 
     /* nothing scrolls: shrink the clock first, then let only the stop list scroll inside its card */
-    function fitTrip() { const pg = $('.tpage.tp-fix'), rt = $('#t_route'); if (!pg || !rt) return; rt.classList.remove('squeeze'); let cs = 112; const set = () => pg.style.setProperty('--cs', cs + 'px'); set();
-      while (pg.scrollHeight > pg.clientHeight + 1 && cs > 72) { cs -= 4; set(); } if (pg.scrollHeight > pg.clientHeight + 1) rt.classList.add('squeeze'); }
+    function fitTrip() { const pg = $('.tpage.tp-fix'), rt = $('#t_route'); if (!pg || !rt) return; rt.classList.remove('squeeze'); pg.style.setProperty('--nh', '22px');
+      const used = () => [...pg.children].reduce((a, c) => a + c.offsetHeight, 0) + 7 * (pg.children.length - 1), room = () => pg.clientHeight - parseFloat(getComputedStyle(pg).paddingTop) - parseFloat(getComputedStyle(pg).paddingBottom);
+      let cs = 200; const set = () => pg.style.setProperty('--cs', cs + 'px'); set();
+      const over = () => pg.scrollHeight > pg.clientHeight || used() > room() - 2;
+      while (over() && cs > 72) { cs -= 4; set(); }
+      if (over()) { rt.classList.add('squeeze'); return; }
+      const spare = room() - used() - 3; if (spare > 0) { pg.style.setProperty('--nh', Math.round(22 + Math.min(spare * .6, 70)) + 'px'); while (pg.scrollHeight > pg.clientHeight && parseFloat(pg.style.getPropertyValue('--nh')) > 22) pg.style.setProperty('--nh', (parseFloat(pg.style.getPropertyValue('--nh')) - 4) + 'px'); } }
     /* the driver can add, change or remove stops; the office sees the new route right away */
     const navEl = () => $('.tp-nav');
     const saveStops = async (list, legShift, msg) => {
@@ -2507,14 +2524,21 @@ function renderTrip(token) {
       const add = $('#t_addstop'); if (add) add.onclick = () => stopSheet();
       box.querySelectorAll('[data-grip]').forEach(g => g.addEventListener('pointerdown', dragStop)); fitTrip();
       box.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => stopSheet(+x.dataset.edit));
-      box.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', () => {
-        const i = +a.dataset.go;
-        if (ST.phase === 'at' && ST.leg !== i && $('#t_wait')) { const w = since(); if (w > 0) { $('#t_wait').value = Math.round(num($('#t_wait').value) + w); showWait(); dirty.add($('#t_wait').closest('.tp-box')); toast(`Added ${w} min of waiting`); } }
-        Object.assign(ST, {leg: i, phase: 'to', at: new Date().toISOString()}); drawRoute(); saveStatus(true); }));
-      const arr = $('#t_arr'); if (arr) arr.onclick = () => { Object.assign(ST, {phase: 'at', at: new Date().toISOString()}); drawRoute(); saveStatus(true); toast('Arrived. The office can see you are waiting.'); };
       const addWait = () => { if (ST.phase === 'at' && $('#t_wait')) { const w = since(); if (w > 0) { $('#t_wait').value = Math.round(num($('#t_wait').value) + w); showWait(); dirty.add($('#t_wait').closest('.tp-box')); toast(`Added ${w} min of waiting`); } } };
-      const pick = $('#t_pick'); if (pick) pick.onclick = () => { addWait(); const now = new Date().toISOString(); Object.assign(ST, {phase: 'done', at: now, picked: now}); drawRoute(); saveStatus(true); toast('Picked up. The office can see it.'); };
-      const drop = $('#t_drop'); if (drop) drop.onclick = () => { addWait(); const now = new Date().toISOString(); Object.assign(ST, {phase: 'done', at: now, dropped: now}); drawRoute(); saveStatus(true); toast('Dropped off. Tap Finish Trip when you are done.'); }; };
+      /* the main button: always the next step of the trip */
+      const last = PTS.length - 1, nm = i => i === 0 ? 'Pickup' : i === last ? 'Drop-off' : LBL[i];
+      const drive = i => { const w = PTS[i] ? window.open(nav(PTS[i]), '_blank', 'noopener') : null; addWait();
+        if (!t.started) { t.started = new Date().toISOString(); api.tripStart(token).catch(() => {}); const tw = $('#t_when'); if (tw) tw.textContent = 'Started ' + tm(t.started); }
+        Object.assign(ST, {leg: i, phase: 'to', at: new Date().toISOString()}); drawRoute(); saveStatus(true); toast('On the way to the ' + nm(i).toLowerCase() + '. The office can see it.'); };
+      const step = ST.leg < 0 || !ST.phase ? {t: 'Drive to Pickup', go: () => drive(0), car: 1}
+        : ST.phase === 'to' ? (ST.leg === last ? {t: 'Dropped Off', go: () => { const now = new Date().toISOString(); Object.assign(ST, {phase: 'done', at: now, dropped: now}); drawRoute(); saveStatus(true); toast('Dropped off. Tap Finish Trip when you are done.'); }}
+            : {t: 'Arrived at ' + nm(ST.leg), go: () => { Object.assign(ST, {phase: 'at', at: new Date().toISOString()}); drawRoute(); saveStatus(true); toast('Arrived. The office can see you are waiting.'); }})
+        : ST.phase === 'at' && ST.leg === 0 ? {t: 'Picked Up', go: () => { addWait(); const now = new Date().toISOString(); Object.assign(ST, {phase: 'done', at: now, picked: now}); drawRoute(); saveStatus(true); toast('Picked up. The office can see it.'); }}
+        : ST.leg >= last ? null
+        : {t: 'Drive to ' + nm(ST.leg + 1), go: () => drive(ST.leg + 1), car: 1};
+      const mb = $('#t_main'), fb = $('#t_fin');
+      if (mb) { mb.hidden = !step; if (step) { mb.innerHTML = (step.car ? I.pin : '') + '<span>' + esc(step.t) + '</span>'; mb.classList.toggle('drive', !!step.car); mb.onclick = step.go; } }
+      if (fb) fb.hidden = !!step && !admin; fitTrip(); };
     drawRoute();
     if ($('#t_wait')) { $('#t_wait').value = num(ST.wait) ? Math.round(num(ST.wait)) : ''; showWait(); $('#t_paid').value = num(ST.paid) ? ST.paid : ''; $('#t_rep').value = ST.note || ''; }
     function showWait() { const w = $('#t_wait'); if (!w) return; const m = Math.round(num(w.value)); $('#t_wh').value = m >= 60 ? Math.floor(m / 60) : ''; $('#t_wm').value = m ? m % 60 : ''; }
@@ -2525,7 +2549,6 @@ function renderTrip(token) {
     ['t_wait', 't_paid', 't_rep'].forEach(id => { const el = $('#' + id); if (!el) return; el.addEventListener('input', () => { dirty.add(el.closest('.tp-box')); saveStatus(); }); el.addEventListener('change', () => saveStatus(true)); });
     clearInterval(window.__tripT); window.__tripT = setInterval(() => { if (ST.phase === 'at') drawRoute(); }, 30000);
     const keep = () => ['t_wait', 't_paid', 't_rep'].map(id => $('#' + id).value);
-    if ($('#t_start')) $('#t_start').onclick = async () => { const v = keep(); try { await api.tripStart(token); toast('Trip started'); renderTrip(token); setTimeout(() => { ['t_wait', 't_paid', 't_rep'].forEach((id, i) => { if ($('#' + id)) $('#' + id).value = v[i]; }); showWait(); }, 700); } catch (e) { fail(e); } };
     /* Finish: did the driver take money from the client? Then work out who owes whom. */
     $('#t_fin').onclick = () => {
       const paid = Math.max(0, r2(num($('#t_paid').value))), hasPrice = t.price != null;
@@ -2582,7 +2605,7 @@ function renderTrip(token) {
 const LOC = {id: null, token: null, sent: null, at: 0, state: 'asking', err: '', lock: null};
 function locShow() {
   const sub = $('#t_locsub'), btn = $('#t_locbtn'); if (!sub) return;
-  const txt = {asking: 'Asking for permission…', on: 'On · the office can see where you are' + (LOC.at ? ' · sent ' + agoText(LOC.at) : ''), denied: 'Off · tap Turn On, or allow location for this site in your phone settings', none: 'Not available on this phone', fail: 'On, but not reaching the office yet' + (LOC.err ? ' (' + LOC.err + ')' : '')}[LOC.state];
+  const txt = {asking: 'Asking for your location…', on: 'Location shared with the office', denied: 'Location off · tap Turn On', none: 'No location on this phone', fail: 'Location not reaching the office yet' + (LOC.err ? ' (' + LOC.err + ')' : '')}[LOC.state];
   sub.textContent = txt; sub.className = 'f13 ' + (LOC.state === 'on' ? 'loc-on' : LOC.state === 'asking' ? 'sec' : 'loc-off'); sub.style.display = 'block';
   btn.hidden = !(LOC.state === 'denied');
   btn.onclick = () => { stopLocation(); shareLocation(LOC.token || btn.dataset.t, true); };
@@ -2637,7 +2660,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.9';
+const APP_VERSION = '1.9.1';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };

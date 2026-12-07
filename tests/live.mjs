@@ -60,39 +60,36 @@ const tok = 'ab'.repeat(24);
 { const {p} = await mk(true);
   await p.goto('file:///tmp/demo.html?trip=' + tok); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(900);
   const sub = await p.textContent('#t_locsub');
-  check('driver link asks and then shares location', /^On · the office can see where you are/.test(sub), sub);
+  check('driver link asks and then shares location', /^Location shared with the office/.test(sub), sub);
   const sent = await p.evaluate(() => window.__yls.api && 1);
   const fit = await p.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
   check('driver page still fits one screen', fit[0] <= fit[1] + 1, fit.join(' vs '));
   await p.screenshot({path: `/tmp/t/v2/r7-${scheme}-3driver.png`});
-  await p.click('#t_start'); await p.waitForTimeout(900);
-  check('location keeps going after Start Trip', /^On ·/.test(await p.textContent('#t_locsub')), await p.textContent('#t_locsub'));
+  await p.click('#t_main'); await p.waitForTimeout(900);
+  check('location keeps going after Drive to Pickup', /^Location shared/.test(await p.textContent('#t_locsub')), await p.textContent('#t_locsub'));
 }
-// --- driver link: pressing Go starts the trip ---
-{ const {p} = await mk(false);
-  await p.goto('file:///tmp/demo.html?trip=' + 'cd'.repeat(24)); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(900);
-  const [pop] = await Promise.all([p.waitForEvent('popup', {timeout: 3000}).catch(() => null), p.click('.tpage a.mini-btn >> nth=0')]); if (pop) await pop.close();
-  await p.waitForTimeout(500);
-  check('pressing Go starts the trip and shows the start time', !(await p.$('#t_start')) && /Started\s*\d{1,2}:\d\d/.test(await p.textContent('.tpage')), (await p.textContent('.tp-who')).replace(/\s+/g, ' ').slice(0, 90));
-}
-// --- driver link: step through the addresses ---
+// --- driver link: Go only opens the map; the main button steps through the trip ---
 { const {p} = await mk(false);
   await p.goto('file:///tmp/demo.html?trip=' + 'ef'.repeat(24)); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(900);
   const sub = async i => (await p.textContent(`.tp-step[data-leg="${i}"] .sec`)).trim();
+  const lbl = async () => (await p.innerText('#t_main')).trim();
+  const main = async () => { const [x] = await Promise.all([p.waitForEvent('popup', {timeout: 1500}).catch(() => null), p.click('#t_main')]); if (x) await x.close(); await p.waitForTimeout(300); };
   const last = (await p.$$('.tp-step')).length - 1;
-  const [pop1] = await Promise.all([p.waitForEvent('popup', {timeout: 3000}).catch(() => null), p.click('.tp-step[data-leg="0"] [data-go]')]); if (pop1) await pop1.close(); await p.waitForTimeout(300);
-  check('Go on pickup: "On the way" and an Arrived button', /Pickup · On the way/.test(await sub(0)) && !!(await p.$('#t_arr')), await sub(0));
-  await p.click('#t_arr'); await p.waitForTimeout(300);
+  const [pop] = await Promise.all([p.waitForEvent('popup', {timeout: 3000}).catch(() => null), p.click('.tp-step[data-leg="0"] [data-go]')]); if (pop) await pop.close(); await p.waitForTimeout(300);
+  check('Go does not start the trip or change the status', !/On the way/.test(await sub(0)) && await lbl() === 'Drive to Pickup', (await sub(0)) + ' | ' + (await lbl()));
+  await main();
+  check('Drive to Pickup: "On the way", started, button says Arrived at Pickup', /Pickup · On the way/.test(await sub(0)) && /Started\s*\d{1,2}:\d\d/.test(await p.textContent('.tp-who')) && await lbl() === 'Arrived at Pickup', await sub(0));
+  await main();
   check('Arrived: shows arrival time and waiting', /Pickup · Arrived \d{1,2}:\d\d [AP]M, waiting 0 min/.test(await sub(0)), await sub(0));
   await p.fill('#t_wm', '15'); await p.dispatchEvent('#t_wm', 'input');
-  check('waiting at pickup shows a Picked up button', !!(await p.$('#t_pick')), 'button');
-  await p.click('#t_pick'); await p.waitForTimeout(300);
+  check('waiting at pickup: button says Picked Up', await lbl() === 'Picked Up', await lbl());
+  await main();
   check('Picked up: pickup shows the time', /Pickup · Picked up \d{1,2}:\d\d [AP]M/.test(await sub(0)), await sub(0));
-  const [pop2] = await Promise.all([p.waitForEvent('popup', {timeout: 3000}).catch(() => null), p.click(`.tp-step[data-leg="${last}"] [data-go]`)]); if (pop2) await pop2.close(); await p.waitForTimeout(300);
-  check('Go on drop-off: pickup done, on the way to drop-off', /Done|Picked up/.test(await sub(0)) && /Drop-off · On the way/.test(await sub(last)), (await sub(0)) + ' | ' + (await sub(last)));
-  check('last address shows Dropped off instead of Arrived', !!(await p.$('#t_drop')) && !(await p.$('#t_arr')), 'button');
-  await p.click('#t_drop'); await p.waitForTimeout(300);
-  check('Dropped off: shows the time, pickup keeps its time', /Drop-off · Dropped off \d{1,2}:\d\d [AP]M/.test(await sub(last)) && /Picked up/.test(await sub(0)), (await sub(0)) + ' | ' + (await sub(last)));
+  for (let k = 0; k < 8 && !/Drive to Drop-off/.test(await lbl()); k++) await main();
+  await main();
+  check('Drive to Drop-off: on the way to drop-off', /Drop-off · On the way/.test(await sub(last)) && await lbl() === 'Dropped Off', (await sub(last)) + ' | ' + (await lbl()));
+  await main();
+  check('Dropped off: shows the time, pickup keeps its time, Finish shows', /Drop-off · Dropped off \d{1,2}:\d\d [AP]M/.test(await sub(last)) && /Picked up/.test(await sub(0)) && await p.isVisible('#t_fin'), (await sub(0)) + ' | ' + (await sub(last)));
   const fit = await p.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
   check('driver page with status still fits one screen', fit[0] <= fit[1] + 1, fit.join(' vs '));
   await p.screenshot({path: `/tmp/t/v2/r11-${scheme}-driver.png`});
@@ -116,7 +113,7 @@ const tok = 'ab'.repeat(24);
 { const {p} = await mk(false);
   await p.goto('file:///tmp/demo.html?trip=' + tok); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(1500);
   const sub = await p.textContent('#t_locsub');
-  check('denied: says Off and offers Turn On', /^Off/.test(sub) && await p.isVisible('#t_locbtn'), sub);
+  check('denied: says Off and offers Turn On', /^Location off/.test(sub) && await p.isVisible('#t_locbtn'), sub);
   await p.screenshot({path: `/tmp/t/v2/r7-${scheme}-4denied.png`});
 }
 console.log('JS errors:', errs.length ? errs.join(' | ') : 'none');

@@ -20,8 +20,8 @@ const fits = async () => p.evaluate(() => { const pg = document.querySelector('.
 check('nothing scrolls (before start)', await fits());
 await p.mouse.wheel(0, 600); await p.waitForTimeout(200);
 check('page does not move on scroll', await p.evaluate(() => document.querySelector('.tpage').scrollTop === 0 && scrollY === 0));
-await p.click('#t_start'); await p.waitForTimeout(1500);
-check('Finish replaces Start in the bottom bar', await p.locator('.tp-bar #t_fin').isVisible() && await p.locator('#t_start').count() === 0);
+await p.click('#t_main'); await p.waitForTimeout(1500);
+check('Drive to Pickup moves on to Arrived at Pickup', (await p.locator('#t_main').innerText()).trim() === 'Arrived at Pickup', await p.locator('#t_main').innerText());
 /* two stops, then drag the second above the first */
 await p.evaluate(t => window.__yls.api.tripStops(t, ['Stop A, Brooklyn', 'Stop B, Queens']), TOK);
 await p.evaluate(t => window.__yls.renderTrip(t), TOK); await p.waitForTimeout(1000);

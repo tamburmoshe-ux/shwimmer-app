@@ -19,7 +19,7 @@ await p.fill('#ts_addr', 'Penn Station, Manhattan, NY'); await p.click('[data-ok
 let st = await steps();
 check('new stop goes before the drop-off', st.length === s0.length + 1 && st[st.length - 2] === 'Penn Station, Manhattan, NY' && st[st.length - 1] === s0[s0.length - 1], st.join(' → '));
 check('saved for the office', JSON.stringify(await saved()) === JSON.stringify(['Penn Station, Manhattan, NY']), JSON.stringify(await saved()));
-check('Navigate now goes through the stop', /waypoints=Penn%20Station/.test(await p.getAttribute('.tp-nav', 'href')), (await p.getAttribute('.tp-nav', 'href')).slice(0, 60) + '…');
+check('the new stop has its own Go to the map', /destination=Penn%20Station/.test(await p.getAttribute('[data-go="1"]', 'href')), (await p.getAttribute('[data-go="1"]', 'href')).slice(0, 70));
 await p.click('#t_addstop'); await p.waitForTimeout(300); await p.fill('#ts_addr', 'Times Square, NY'); await p.click('[data-ok]'); await p.waitForTimeout(400);
 await p.screenshot({path: `/tmp/t/v2/r21-${scheme}-1stops.png`});
 /* change stop 1 */
@@ -28,10 +28,10 @@ check('tapping a stop opens it to change, with Remove Stop', await p.inputValue(
 await p.fill('#ts_addr', 'Grand Central, NY'); await p.click('[data-ok]'); await p.waitForTimeout(400);
 check('stop changed', JSON.stringify(await saved()) === JSON.stringify(['Grand Central, NY', 'Times Square, NY']), JSON.stringify(await saved()));
 /* go to drop-off after stop 2, then remove stop 1: the current target stays the drop-off */
-await p.click('[data-go="0"]'); await p.waitForTimeout(200);
+await p.click('#t_main'); await p.waitForTimeout(300);
 await p.click('[data-edit="2"]'); await p.waitForTimeout(300); await p.click('#ts_del'); await p.waitForTimeout(400);
 check('stop removed', JSON.stringify(await saved()) === JSON.stringify(['Grand Central, NY']), JSON.stringify(await saved()));
-await p.click('[data-go="2"]'); await p.waitForTimeout(200);
+await p.click('#t_main'); await p.waitForTimeout(300); await p.click('#t_main'); await p.waitForTimeout(300); await p.click('#t_main'); await p.waitForTimeout(300); await p.click('#t_main'); await p.waitForTimeout(300); await p.click('#t_main'); await p.waitForTimeout(300); 
 check('a stop already passed can\'t be changed', !(await p.$('[data-edit="1"]')), 'locked');
 await p.click('#t_addstop'); await p.waitForTimeout(300); await p.fill('#ts_addr', 'JFK Airport, Queens, NY'); await p.click('[data-ok]'); await p.waitForTimeout(400);
 const cur = await p.$eval('#t_route .tp-step.cur .grow', e => e.lastChild.textContent.trim());
