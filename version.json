@@ -1,6 +1,7 @@
 {
-  "version": "1.9.1",
+  "version": "1.9.2",
   "notes": [
+    "Adding a stop with the client in the car asks: Drive there now, or after the current drive. The Drive button follows the new order.",
     "One main button walks the driver through the trip: Drive to Pickup, Arrived, Picked Up, Drive to Stop 1, Drive to Drop-off, Dropped Off, then Finish",
     "Drive buttons open the map; Go on an address only opens the map and changes nothing",
     "Navigate button removed",

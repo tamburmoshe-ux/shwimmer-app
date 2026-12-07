@@ -2500,6 +2500,26 @@ function renderTrip(token) {
       t.stops = list; relabel(); if (legShift && ST.leg >= 0) ST.leg = Math.max(0, ST.leg + legShift); ST.route_at = new Date().toISOString(); saveStatus(true);
       drawRoute(); const n = navEl(); if (n) n.href = navAll(t); toast(msg);
     };
+    /* a new stop: before the pickup it just joins the route; once the client is in the car the driver picks: now, or after the current drive */
+    const addStop = async v => {
+      const st = [...(t.stops || []).filter(Boolean)], last = PTS.length - 1, c = ST.leg, ph = ST.phase;
+      const ins = (k, list) => { list.splice(k - 1, 0, v); return list; };   // k = place in the route (1 = right after pickup)
+      if (c < 0 || !ph || (c === 0 && ph !== 'done')) return saveStops(ins(last, st), 0, 'Stop added');
+      const D = ph === 'to' ? c : null;                                       // where he is driving right now
+      const goNow = async k => { if (v) window.open(nav(v), '_blank', 'noopener');
+        if (ph === 'at') { const w = since(); if (w > 0 && $('#t_wait')) { $('#t_wait').value = Math.round(num($('#t_wait').value) + w); showWait(); dirty.add($('#t_wait').closest('.tp-box')); } }
+        await saveStops(ins(k, st), 0, 'Stop added. Driving there now.');
+        Object.assign(ST, {leg: k, phase: 'to', at: new Date().toISOString()}); drawRoute(); saveStatus(true); };
+      const acts = [];
+      if (D != null) {
+        acts.push({label: 'Drive there now', run: () => goNow(D)});
+        if (D < last) acts.push({label: 'After the current drive', run: () => saveStops(ins(D + 1, st), 0, 'Stop added. The Drive button goes there next.')});
+      } else {
+        acts.push({label: 'Drive there now', run: () => goNow(c + 1)});
+        acts.push({label: 'Next, with the Drive button', run: () => saveStops(ins(c + 1, st), 0, 'Stop added. The Drive button goes there next.')});
+      }
+      afterNav(() => actionSheet(acts.length > 1 ? `Drive to ${v} now, or after the current drive?` : `Drive to ${v} now? It goes before the drop-off.`, acts));
+    };
     const stopSheet = i => {
       const isNewStop = i == null, cur = isNewStop ? '' : PTS[i];
       const L = layer(isNewStop ? 'Add a Stop' : 'Change ' + LBL[i], 'Back', `<div class="grp" style="margin-top:16px"><label class="fr sug"><span>Address</span><input id="ts_addr" class="left" autocomplete="off" value="${esc(cur)}" placeholder="Street, city"><ul hidden></ul></label></div>
@@ -2514,7 +2534,7 @@ function renderTrip(token) {
       L.el.querySelector('[data-ok]').onclick = async () => {
         const v = ai.value.trim(); if (!v) return toast('Enter the address');
         const st = list();
-        if (isNewStop) { st.push(v); L.close(); await saveStops(st, ST.leg === PTS.length - 1 ? 1 : 0, 'Stop added'); }
+        if (isNewStop) { L.close(); await addStop(v); }
         else { st[i - 1] = v; L.close(); await saveStops(st, 0, 'Stop changed'); }
       };
       if (q('ts_del')) q('ts_del').onclick = async () => { const st = list(); st.splice(i - 1, 1); L.close(); await saveStops(st, ST.leg > i ? -1 : 0, 'Stop removed'); };
@@ -2660,7 +2680,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '1.9.2';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
