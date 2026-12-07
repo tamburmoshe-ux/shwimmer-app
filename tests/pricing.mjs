@@ -7,7 +7,7 @@ const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push
 let pass = 0, fail = 0; const check = (name, ok, got) => { ok ? pass++ : fail++; console.log(ok ? 'ok  ' : 'FAIL', name, '|', got); };
 const shot = async n => { await p.waitForTimeout(300); await p.screenshot({path: `/tmp/t/v2/r5-${scheme}-${n}.png`}); };
 await p.goto('file:///tmp/demo.html');
-check('login says YL, not YLS', /\bYL\b/.test(await p.textContent('body')) && !/YLS/.test(await p.content()), await p.textContent('.brand b'));
+check('login shows the YL logo, not YLS', /^YL\b/.test(await p.getAttribute('img.logo', 'alt')) && !/YLS/.test(await p.content()), await p.getAttribute('img.logo', 'alt'));
 await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(600);
 
 // Settings > Prices: only per mile, per hour, driver %
@@ -52,7 +52,7 @@ const tok = new URL(await p.evaluate(() => (document.querySelector('.linktxt') |
   await d.goto('file:///tmp/demo.html?trip=' + tok); await d.waitForTimeout(600); await d.click('#t_yes'); await d.waitForTimeout(600);
   const xs = await d.evaluate(() => ['.tp-head h1', '.grp.tp', '.tp-nav'].map(s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().left) : null; }));
   check('driver page: header, cards and Navigate line up', xs[0] === xs[1] && xs[1] === xs[2], JSON.stringify(xs));
-  check('driver page says YL', (await d.textContent('.brand b')) === 'YL', await d.textContent('.brand b'));
+  check('driver page shows the YL logo', /^YL\b/.test(await d.getAttribute('img.logo', 'alt')), await d.getAttribute('img.logo', 'alt'));
   await d.screenshot({path: `/tmp/t/v2/r5-${scheme}-3driver.png`});
 }
 console.log('JS errors:', errs.length ? errs.join(' | ') : 'none');
