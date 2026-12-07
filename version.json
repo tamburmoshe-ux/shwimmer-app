@@ -1,6 +1,10 @@
 {
-  "version": "1.8",
+  "version": "1.9",
   "notes": [
-    "New temporary YL logo on the sign-in screen, the client trip page, invoices and the home-screen icon"
+    "New driver screen: logo, a clock with the date and Hebrew date, trip number and driver on the right",
+    "The driver screen stays still; nothing scrolls",
+    "Drivers can hold and drag stops to change their order",
+    "Waiting time in hours and minutes",
+    "WhatsApp button in black and white like Call and Text"
   ]
 }

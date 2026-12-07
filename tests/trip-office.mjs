@@ -1,6 +1,7 @@
 // Driver link: office opens it with no "Is this you?" and can edit/finish/delete; Finish asks about money.
 // Demo build, no network.  Run: node trip-office.mjs [light|dark]
 import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const fin = async p => { if (await p.$('#t_start')) { await p.click('#t_start'); await p.waitForTimeout(1500); } await p.click('#t_fin'); };
 const scheme = process.argv[2] || 'light';
 const b = await chromium.launch(); const errs = [];
 let pass = 0, fail = 0; const check = (name, ok, got) => { ok ? pass++ : fail++; console.log(ok ? 'ok  ' : 'FAIL', name, '|', got); };
@@ -16,10 +17,11 @@ await p.goto(URL + '?trip=' + 'ab'.repeat(24)); await p.waitForTimeout(600);
 check('driver still gets "Is this …?"', !!(await p.$('#t_yes')), 'asked');
 await p.click('#t_yes'); await p.waitForTimeout(700);
 await p.reload(); await p.waitForTimeout(800);
-check('after a refresh the driver is not asked again', !(await p.$('#t_yes')) && !!(await p.$('#t_fin')), 'not asked');
+check('after a refresh the driver is not asked again', !(await p.$('#t_yes')) && !!(await p.$('#t_fin, #t_start')), 'not asked');
 check('driver page has no office tools', !(await p.$('#t_edit')) && !(await p.$('.office-pill')), 'none');
+if (await p.$('#t_start')) { await p.click('#t_start'); await p.waitForTimeout(1500); }
 const t0 = await p.evaluate(async () => (await window.__yls.api.trip('ab'.repeat(24))));
-await p.click('#t_fin'); await p.waitForTimeout(300);
+await fin(p); await p.waitForTimeout(300);
 check('Finish asks "Did you get any money from the client?"', /Did you get any money from the client\?/.test(await txt(p, '.money-q')), (await txt(p, '.money-q h2')));
 check('shows what the client pays', (await txt(p, '.money-q')).includes('The client pays $' + t0.price), (await txt(p, '.money-q > p')));
 await p.click('[data-m=part]'); await p.fill('#m_amt', '50'); await p.dispatchEvent('#m_amt', 'input'); await p.waitForTimeout(150);
@@ -38,7 +40,7 @@ await p.context().close();
 
 /* 2) driver, nothing */
 p = await page(); await p.goto(URL + '?trip=' + 'cd'.repeat(24)); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(700);
-await p.click('#t_fin'); await p.waitForTimeout(300); await p.click('[data-m=none]'); await p.waitForTimeout(150);
+await fin(p); await p.waitForTimeout(300); await p.click('[data-m=none]'); await p.waitForTimeout(150);
 check('none: the office owes the driver their full pay', /The office owes you \$/.test(await txt(p, '#m_res')), await txt(p, '#m_res'));
 await p.click('#m_ok'); await p.waitForTimeout(400); r = await rideOf(p);
 check('none: saved as not paid, nothing collected', r && !r.driver_collected && r.rider_paid === false, r && JSON.stringify({c: r.driver_collected, paid: r.rider_paid}));
@@ -50,7 +52,7 @@ const tok = await p.evaluate(async () => { const y = window.__yls; const r = y.S
 const tripTok = 'ef'.repeat(24);
 await p.goto(URL + '?trip=' + tripTok); await p.waitForTimeout(1000);
 check('office: no "Is this …?" question', !(await p.$('#t_yes')) && !!(await p.$('#t_fin')), 'straight in');
-check('office: shows who the driver is, with an Office view tag', /Driver: .+ Office view/.test(await txt(p, '.tp-sub')), await txt(p, '.tp-sub'));
+check('office: shows who the driver is, with an Office view tag', /Office view/.test(await txt(p, '.tp-who')) && (await txt(p, '.tp-who span')).length > 1, await txt(p, '.tp-who'));
 check('office: does not share its own location', !(await p.$('#t_locbtn')) && /Driver's location/.test(await txt(p, '.tpage')), 'no Turn On');
 check('office: Edit Ride, Open the App, Delete Ride', !!(await p.$('#t_edit')) && !!(await p.$('#t_del')) && /Open the App/.test(await txt(p, '.tpage')), 'tools');
 await p.screenshot({path: `/tmp/t/v2/r18-${scheme}-2office.png`, fullPage: true});
@@ -61,7 +63,7 @@ await p.click('#sv'); await p.waitForTimeout(400); await p.click('[data-ok]'); a
 check('after saving, the trip page shows the new drop-off', /Newark Airport, NJ/.test(await txt(p, '#t_route')) && !(await p.$('#sheet')), await txt(p, '#t_route'));
 check('no "send the link" popup after the edit', !/Send this trip to/.test(await p.innerText('body')), 'none');
 const t1 = await p.evaluate(async t => (await window.__yls.api.trip(t)), tripTok);
-await p.click('#t_fin'); await p.waitForTimeout(300);
+await fin(p); await p.waitForTimeout(300);
 check('office wording: "Did the driver get any money…"', /Did the driver get any money from the client\?/.test(await txt(p, '.money-q h2')), await txt(p, '.money-q h2'));
 await p.click('[data-m=all]'); await p.waitForTimeout(150);
 const pay1 = Math.round((t1.driver_share + t1.driver_expenses) * 100) / 100, owes = Math.round((t1.price - pay1) * 100) / 100;

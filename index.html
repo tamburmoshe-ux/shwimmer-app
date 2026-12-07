@@ -542,7 +542,7 @@ main{padding-bottom:24px}
 .tp-val input::-webkit-inner-spin-button,.tp-val input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .tp-unit{font-size:17px;color:var(--sec);font-weight:500}
 .tp-notes{margin:10px 16px 0}.tp-notes textarea{border:0;background:none;outline:none;resize:none;font:inherit;font-size:17px;color:var(--label);padding:0;min-height:66px}
-.tp-val input{flex:0 1 auto}#t_wait{width:2.6ch}#t_paid{width:5.2ch}.tp-box.tp-notes{border-radius:12px!important}
+.tp-val input{flex:0 1 auto}#t_wh{width:1.4ch}#t_wm{width:2.4ch;margin-left:6px}#t_paid{width:5.2ch}.tp-box.tp-notes{border-radius:12px!important}
 .tp-office{padding-top:4px}
 .tp-box{position:relative;overflow:hidden;isolation:isolate;--tpb:light-dark(#efeff4,#2c2c2e);background:var(--tpb);box-shadow:inset 0 0 0 1.5px light-dark(#34c75980,#30d15880);transition:box-shadow .9s ease}
 .tp-box>*{position:relative;z-index:1}
@@ -550,6 +550,56 @@ main{padding-bottom:24px}
 .tp-box.busy{box-shadow:inset 0 0 0 1.5px #ff9f0a40}
 .tp-box>.tp-rim{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:visible;opacity:1}
 .tp-rim rect{fill:none;stroke-width:1.75;stroke-linecap:round}
+
+/* ---- driver link v1.9: one steady screen ---- */
+html.tp-lock,html.tp-lock body{overflow:hidden;overscroll-behavior:none;height:100%}
+.tpage.tp-fix{overflow:hidden;display:flex;flex-direction:column;gap:7px;padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));touch-action:manipulation}
+.tp-fix>*{flex:none;margin:0!important}
+.tp-fix .grp{margin:0;border-radius:14px}
+.tp-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:6px}
+.tp-logo{width:58px;height:58px;border-radius:50%;display:block;box-shadow:0 2px 8px #0003}
+.tp-who{text-align:right;padding-top:2px;min-width:0}
+.tp-who b{display:block;font-size:19px;font-weight:700;letter-spacing:-.3px;white-space:nowrap}
+.tp-who span{display:block;font-size:14px;font-weight:600;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-who small{display:block;font-size:12px;color:var(--sec);margin-top:2px}
+.tp-who .office-pill{margin-top:4px;display:inline-block}
+.tp-clockwrap{display:flex;flex-direction:column;align-items:center}
+.tp-clock{width:var(--cs,112px);height:var(--cs,112px);display:block;filter:drop-shadow(0 3px 8px #0004)}
+.tp-date{margin-top:5px;text-align:center;font-size:13px;line-height:1.3;color:var(--sec);white-space:nowrap}
+.tp-date b{color:var(--label);font-weight:600}.tp-date .he{display:block;direction:rtl}
+.tp-client{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.tp-client .av{flex:none}.tp-client .grow{min-width:0}.tp-client .grow>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-cbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--label);flex:none;text-decoration:none}
+.tp-cbtn svg{width:21px;height:21px}
+.tp-fix .tp-route{overflow:auto;overscroll-behavior:contain}
+.tp-fix .tp-route.squeeze{flex:1 1 auto;min-height:0}
+.tp-fix .grp.tp .cell{min-height:40px;padding:5px 12px}
+.tp-fix .tp-route .tp-step .grow{min-width:0}
+.tp-grip{display:flex;flex-direction:column;gap:3px;padding:8px 6px;margin:-4px -4px -4px -6px;touch-action:none;cursor:grab;flex:none}
+.tp-grip i{display:block;width:14px;height:2px;border-radius:1px;background:var(--sec)}
+.tp-step.drag{z-index:5;background:var(--cell);box-shadow:0 6px 18px #0004;border-radius:10px;transition:none}
+.tp-step.shift{transition:transform .18s ease}
+.tp-sp{flex:1 1 0!important;min-height:0}
+.tp-onote{font-size:14px;color:var(--sec);padding:0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.tp-onote.open{-webkit-line-clamp:unset;display:block}.tp-onote b{color:var(--label);font-weight:500}
+.tp-fix .tp-office{background:none;padding:0;display:flex;flex-direction:column;gap:7px}
+.tp-fix .tp-half{margin:0}.tp-fix .tp-box{padding:7px 12px}
+.tp-fix .tp-val input{font-size:22px}
+.tp-fix #t_rep{min-height:22px;height:22px;resize:none;font-size:16px}
+.tp-locline{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sec);padding:0 4px;min-height:20px}
+.tp-locline .grow{min-width:0}
+#t_loc #t_locsub{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-locline .mini-btn{height:26px;font-size:13px}
+.tp-bar{display:flex;gap:8px}
+.tp-fix .tp-bar .big-btn{margin:0;width:auto;height:50px;border-radius:14px}
+.tp-fix .tp-bar .tp-nav{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;white-space:nowrap}
+.tp-fix .tp-bar .tp-main{flex:1.35 1 0;background:#c9a45c;color:#111}
+.tp-adm{display:flex;gap:8px}
+.tp-adm>*{flex:1;height:34px;border-radius:10px;border:0;background:var(--fill);color:var(--label);font-size:14px;font-weight:600;display:grid;place-items:center;text-decoration:none}
+.tp-adm .red{color:var(--red,#ff3b30)}
+.tp-fix .tp-half{padding:0}.tp-fix .tp-notes{margin:0}.tp-fix .tp-notes textarea{min-height:22px}
+.tp-client .av,.tp-cbtn{border-radius:50%!important}
+.tp-fix .tp-bar .tp-nav{font-size:16px}.tp-fix .tp-bar .tp-dist{font-size:14px;margin-left:2px}
 </style>
 </head>
 <body>
@@ -890,7 +940,7 @@ function statusLine(r) {
   const base = s.phase === 'at' ? `At ${legName(r, s.leg)}, waiting ${waitMins(s)} min` : `On the way to ${legName(r, s.leg)}`;
   return s.picked && s.leg > 0 ? `Picked up ${tm(s.picked)} · ${base}` : base;
 }
-const statusExtras = r => { const s = r.driver_status || {}; return [num(s.wait) > 0 ? `wait ${Math.round(num(s.wait))} min` : '', num(s.paid) > 0 ? `paid ${money(s.paid)}` : '', s.note ? `note: “${String(s.note).length > 40 ? String(s.note).slice(0, 40) + '…' : s.note}”` : ''].filter(Boolean).join(' · '); };
+const statusExtras = r => { const s = r.driver_status || {}; return [num(s.wait) > 0 ? `wait ${hm(s.wait)}` : '', num(s.paid) > 0 ? `paid ${money(s.paid)}` : '', s.note ? `note: “${String(s.note).length > 40 ? String(s.note).slice(0, 40) + '…' : s.note}”` : ''].filter(Boolean).join(' · '); };
 /* Suggested price: by mile or by hour, nothing else. Hours are rounded up to the next quarter hour. */
 function hourRate(s) { return s.per_hour != null ? num(s.per_hour) : Math.round(num(s.per_minute) * 60 * 100) / 100; }
 function quote(s, mode, miles, minutes) {   /* by hour: charged to the minute (1 h 10 min = 1 hour + 10/60 of the hour rate) */
@@ -1333,7 +1383,7 @@ function liveView(no) {
       <div class="grp tp">${tripPts(r).map((a, i) => { const s = r.driver_status || {}, cur = s.leg === i, done = s.leg > i;
         return `<div class="cell rv-pt lv-step${cur ? ' cur' : ''}${done ? ' done' : ''}"><i class="dot ${i === 0 ? 'a' : i === tripPts(r).length - 1 ? 'b' : 's'}"></i><span class="grow f15"><span class="sec f13" style="display:block">${esc(legName(r, i).replace(/^./, c => c.toUpperCase()))}${stepText(s, i, tripPts(r).length) ? ' · ' + esc(stepText(s, i, tripPts(r).length)) : ''}</span>${esc(short(a) || 'No address')}</span></div>`; }).join('')}</div>
       ${(r.driver_status || {}).route_at ? `<div class="grp tp"><div class="cell"><span class="route-mark">Route changed by driver ${esc(tm(r.driver_status.route_at))}</span></div></div>` : ''}
-      <div class="grp tp">${[[ 'Ride', esc((r.ride_code || code(r.ride_no)) + ' · ' + riderName(r.rider_id))], ['Started', r.driver_started_at ? esc(tm(r.driver_started_at)) : 'Not yet'], ['Wait / layover', num((r.driver_status || {}).wait) > 0 ? Math.round(num(r.driver_status.wait)) + ' min' : '0 min'], ['Driver paid for client', money(num((r.driver_status || {}).paid))]].map(([k, v]) => `<div class="cell"><span class="grow">${k}</span><span class="sec">${v}</span></div>`).join('')}${(r.driver_status || {}).note ? `<div class="cell"><span class="grow"><span class="sec f13" style="display:block">Note from the driver</span><span style="white-space:pre-wrap">${esc(r.driver_status.note)}</span></span></div>` : ''}</div>
+      <div class="grp tp">${[[ 'Ride', esc((r.ride_code || code(r.ride_no)) + ' · ' + riderName(r.rider_id))], ['Started', r.driver_started_at ? esc(tm(r.driver_started_at)) : 'Not yet'], ['Wait / layover', hm((r.driver_status || {}).wait)], ['Driver paid for client', money(num((r.driver_status || {}).paid))]].map(([k, v]) => `<div class="cell"><span class="grow">${k}</span><span class="sec">${v}</span></div>`).join('')}${(r.driver_status || {}).note ? `<div class="cell"><span class="grow"><span class="sec f13" style="display:block">Note from the driver</span><span style="white-space:pre-wrap">${esc(r.driver_status.note)}</span></span></div>` : ''}</div>
       ${has ? `<a class="big-btn nav-btn tp-nav" href="https://www.google.com/maps/search/?api=1&query=${enc(lat + ',' + lng)}" target="_blank" rel="noopener">${I.pin}Open in Google Maps</a>` : ''}
       <button class="big-btn light" id="lv_ride" style="margin-top:0">Open Ride</button>
       <p class="ft">Updates every 5 seconds while this screen is open.</p>`;
@@ -2276,7 +2326,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && NAV.stack.
 /* ---------------- DRIVER TRIP PAGE (no login, one ride only) ---------------- */
 function renderTrip(token) {
   const root = $('#root');
-  const shell = inner => { root.innerHTML = `<div class="tpage"><div class="trip-top"><img class="logo sm" src="logo.png" alt="YL Chauffeur Service"></div>${inner}</div>`; };
+  const shell = (inner, fix) => { document.documentElement.classList.toggle('tp-lock', !!fix); root.innerHTML = fix ? `<div class="tpage tp-fix">${inner}</div>` : `<div class="tpage"><div class="trip-top"><img class="logo sm" src="logo.png" alt="YL Chauffeur Service"></div>${inner}</div>`; };
   const closed = (title, msg) => shell(`<div class="trip-end"><div class="ic lg">${check}</div><h1 class="lh" style="margin:14px 0 6px;padding:0">${title}</h1><p class="ls" style="margin:0">${msg}</p></div>`);
   const enc = encodeURIComponent;
   const nav = q => `https://www.google.com/maps/dir/?api=1&destination=${enc(q)}&travelmode=driving&dir_action=navigate`;
@@ -2307,33 +2357,28 @@ function renderTrip(token) {
       const sub = stepText(ST, i, PTS.length), last = i === PTS.length - 1;
       const act = !cur || ST.phase === 'done' ? '' : i === 0 ? (ST.phase === 'to' ? '<button type="button" class="mini-btn arr" id="t_arr">Arrived</button>' : '<button type="button" class="mini-btn arr" id="t_pick">Picked up</button>')
         : last ? '<button type="button" class="mini-btn arr" id="t_drop">Dropped off</button>' : ST.phase === 'to' ? '<button type="button" class="mini-btn arr" id="t_arr">Arrived</button>' : '';
-      const canEdit = i > 0 && !last && i > ST.leg;
-      return `<div class="cell rv-pt tp-step${cur ? ' cur' : ''}${done ? ' done' : ''}" data-leg="${i}"><i class="dot ${dot}"></i><span class="grow f15${canEdit ? ' tp-ed" role="button" tabindex="0" data-edit="' + i : ''}"><span class="sec f13" style="display:block">${LBL[i]}${sub ? ' · ' + esc(sub) : canEdit ? ' · tap to change' : ''}</span>${esc(text || 'No address')}</span>${act || (text && !(cur && ST.phase === 'done' && last) ? `<a class="mini-btn" data-go="${i}" href="${nav(text)}" target="_blank" rel="noopener">Go</a>` : '')}</div>`; };
+      const canEdit = i > 0 && !last && i > ST.leg, canMove = canEdit && PTS.length - 2 - Math.max(0, ST.leg) >= 2;
+      return `<div class="cell rv-pt tp-step${cur ? ' cur' : ''}${done ? ' done' : ''}" data-leg="${i}">${canMove ? `<span class="tp-grip" data-grip="${i}" aria-label="Hold and drag to move"><i></i><i></i><i></i></span>` : ''}<i class="dot ${dot}"></i><span class="grow f15${canEdit ? ' tp-ed" role="button" tabindex="0" data-edit="' + i : ''}"><span class="sec f13" style="display:block">${LBL[i]}${sub ? ' · ' + esc(sub) : canEdit ? ' · tap to change' : ''}</span>${esc(text || 'No address')}</span>${act || (text && !(cur && ST.phase === 'done' && last) ? `<a class="mini-btn" data-go="${i}" href="${nav(text)}" target="_blank" rel="noopener">Go</a>` : '')}</div>`; };
     const wa = (() => { const d = tel.replace(/\D/g, ''); return d.length === 10 ? '1' + d : d; })();
-    shell(`<div class="tp-head"><h1>Trip ${esc(t.code)}</h1><span>${esc(when.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}))} · <b>${esc(tm(when))}</b></span></div>
-      <p class="tp-sub">Driver: <b>${esc(t.driver || '')}</b>${admin ? ' <span class="office-pill">Office view</span>' : ''}</p>
-      <div class="grp tp"><div class="cell av-row"><span class="av">${esc(initials(t.rider || '?'))}</span><span class="grow"><span style="display:block" class="b">${esc(t.rider || 'Client')}</span><span class="sec f13">${esc(t.rider_phone || '')}</span></span>
-      </div>
-        ${tel ? `<div class="tp-contact"><a href="tel:${esc(tel)}" id="t_call">${I.phone}<span>Call</span></a><a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" id="t_wa" class="wa">${I.wa}<span>WhatsApp</span></a><a href="sms:${esc(tel)}" id="t_sms">${I.msg}<span>Text</span></a></div>` : '<div class="cell sec f13">No phone number saved for this client. Ask the office.</div>'}</div>
-      <div class="grp tp" id="t_route">${PTS.map((_, i) => place(i)).join('')}</div>
-      ${t.pickup && t.dropoff ? `<a class="big-btn nav-btn tp-nav" href="${navAll(t)}" target="_blank" rel="noopener">${I.pin}Navigate${t.miles || t.minutes ? ` <span class="tp-dist">${t.miles ? esc(t.miles) + ' mi' : ''}${t.miles && t.minutes ? ' · ' : ''}${t.minutes ? hm(t.minutes) : ''}</span>` : ''}</a>` : ''}
-      ${t.note ? `<div class="grp tp"><div class="cell"><span class="grow f15" style="white-space:pre-wrap"><span class="sec f13" style="display:block">Note from the office</span>${esc(t.note)}</span></div></div>` : ''}
-      <div class="grp tp">
-        ${admin ? `<div class="cell"><span class="grow">Driver's location<span class="sec f13" style="display:block">${R && R.driver_loc_at ? 'Seen ' + esc(agoText(R.driver_loc_at)) : 'Not shared yet'}</span></span>${R && R.driver_lat != null ? `<a class="mini-btn" href="https://www.google.com/maps/search/?api=1&query=${R.driver_lat},${R.driver_lng}" target="_blank" rel="noopener">Map</a>` : ''}</div>` : '<div class="cell" id="t_loc"><span class="grow">Live location<span class="sec f13" style="display:block" id="t_locsub">Asking for permission…</span></span><button type="button" class="mini-btn" id="t_locbtn" hidden>Turn On</button></div>'}
-        ${t.started ? `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(tm(t.started))}</span></div>` : '<button class="cell center blue b" id="t_start">Start Trip</button>'}
-      </div>
+    shell(`<header class="tp-top"><img class="tp-logo" src="logo.png" alt="YL Chauffeur Service">
+        <div class="tp-clockwrap"><svg class="tp-clock" id="t_clk" viewBox="0 0 200 200" role="img" aria-label="Clock"></svg><div class="tp-date" id="t_date"></div></div>
+        <div class="tp-who"><b>Trip ${esc(t.code)}</b><span>${esc(t.driver || '')}</span><small id="t_when">${t.started ? 'Started ' + esc(tm(t.started)) : 'Pickup ' + esc(tm(when))}</small>${admin ? '<span class="office-pill">Office view</span>' : ''}</div></header>
+      <div class="grp tp tp-client"><span class="av">${esc(initials(t.rider || '?'))}</span><span class="grow"><span style="display:block" class="b">${esc(t.rider || 'Client')}</span><span class="sec f13" style="display:block">${esc(t.rider_phone || 'No phone number saved')}</span></span>
+        ${tel ? `<a class="tp-cbtn" href="tel:${esc(tel)}" id="t_call" aria-label="Call">${I.phone}</a><a class="tp-cbtn wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" id="t_wa" aria-label="WhatsApp">${I.wa}</a><a class="tp-cbtn" href="sms:${esc(tel)}" id="t_sms" aria-label="Text">${I.msg}</a>` : ''}</div>
+      <div class="grp tp tp-route" id="t_route">${PTS.map((_, i) => place(i)).join('')}</div>
+      <div class="tp-sp"></div>
+
       <div class="grp tp tp-office">
         <div class="tp-half">
-          <label class="tp-box"><span class="tp-lbl">Waiting time</span><span class="tp-val"><input id="t_wait" type="number" inputmode="numeric" min="0" placeholder="0"><span class="tp-unit">min</span></span></label>
+          <label class="tp-box"><span class="tp-lbl">Waiting time</span><span class="tp-val"><input id="t_wait" type="hidden"><input id="t_wh" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="Hours"><span class="tp-unit">hr</span><input id="t_wm" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="Minutes"><span class="tp-unit">min</span></span></label>
           <label class="tp-box"><span class="tp-lbl">Paid for client</span><span class="tp-val"><span class="tp-unit">$</span><input id="t_paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></span></label>
         </div>
-        <label class="tp-box tp-notes"><span class="tp-lbl">Notes</span><textarea id="t_rep" maxlength="500" rows="3" placeholder="Anything the office should know"></textarea></label>
+        <label class="tp-box tp-notes"><span class="tp-lbl">Notes</span><textarea id="t_rep" maxlength="500" rows="1" placeholder="Anything the office should know"></textarea></label>
       </div>
-      <button class="big-btn" id="t_fin">Finish Trip</button>
-      ${admin ? `<div class="hd">Office</div><div class="grp tp">
-        ${R ? `<button class="cell ico-row" id="t_edit"><span class="ic">${I.doc}</span><span class="grow">Edit Ride<span class="sec f13" style="display:block">Route, stops, time, price, driver, client</span></span>${chev}</button>` : ''}
-        <a class="cell ico-row" href="${esc(location.pathname)}"><span class="ic">${I.home()}</span><span class="grow">Open the App</span>${chev}</a>
-        ${R ? '<button class="cell center red" id="t_del">Delete Ride</button>' : ''}</div>` : ''}`);
+      ${admin ? `<div class="tp-locline"><span class="grow">Driver's location: ${R && R.driver_loc_at ? 'seen ' + esc(agoText(R.driver_loc_at)) : 'not shared yet'}</span>${R && R.driver_lat != null ? `<a class="mini-btn" href="https://www.google.com/maps/search/?api=1&query=${R.driver_lat},${R.driver_lng}" target="_blank" rel="noopener">Map</a>` : ''}</div>` : '<div class="tp-locline" id="t_loc"><span class="grow" id="t_locsub">Asking for permission…</span><button type="button" class="mini-btn" id="t_locbtn" hidden>Turn On</button></div>'}
+      <div class="tp-bar">${t.pickup && t.dropoff ? `<a class="big-btn nav-btn tp-nav" href="${navAll(t)}" target="_blank" rel="noopener">${I.pin}Navigate${t.miles || t.minutes ? ` <span class="tp-dist">${t.miles ? esc(t.miles) + ' mi' : hm(t.minutes)}</span>` : ''}</a>` : ''}${!t.started && !admin ? '<button class="big-btn tp-main" id="t_start">Start Trip</button>' : ''}<button class="big-btn tp-main" id="t_fin"${!t.started && !admin ? ' hidden' : ''}>Finish Trip</button></div>
+      ${admin ? `<div class="tp-adm">${R ? '<button type="button" id="t_edit">Edit Ride</button>' : ''}<a href="${esc(location.pathname)}">Open the App</a>${R ? '<button type="button" class="red" id="t_del">Delete</button>' : ''}</div>` : ''}`, true);
+    clock(); window.onresize = () => fitTrip(); 
     if (!admin) shareLocation(token);
     if (!admin && !sessionStorage.getItem(okKey + '-open')) { sessionStorage.setItem(okKey + '-open', '1'); api.tripOpened(token).catch(() => {}); }
     if (admin && R) {
@@ -2341,7 +2386,7 @@ function renderTrip(token) {
       $('#t_del').onclick = () => ask(`Ride ${R.ride_code || code(R.ride_no)} will be deleted. This can't be undone.`, 'Delete Ride', async () => { await api.del('rides', R.ride_no); S.rides = S.rides.filter(x => x.ride_no !== R.ride_no); S.trip = null; closed('Ride deleted', 'The ride and its driver link are gone.'); });
     }
     /* pressing Go or Navigate also starts the trip (records the start time) */
-    if (!t.started) $('.tpage').addEventListener('click', e => { if (!e.target.closest('a.mini-btn, a.tp-nav') || t.started) return; t.started = new Date().toISOString(); api.tripStart(token).then(() => { const b = $('#t_start'); if (b) b.outerHTML = `<div class="cell"><span class="grow">Started</span><span class="sec">${esc(tm(t.started))}</span></div>`; }).catch(() => {}); });
+    if (!t.started) $('.tpage').addEventListener('click', e => { if (!e.target.closest('a.mini-btn, a.tp-nav') || t.started) return; t.started = new Date().toISOString(); api.tripStart(token).then(() => { const b = $('#t_start'); if (b) b.remove(); const f = $('#t_fin'); if (f) f.hidden = false; const w = $('#t_when'); if (w) w.textContent = 'Started ' + tm(t.started); }).catch(() => {}); });
     /* live status: Go = on the way to that address, Arrived = waiting there; the office sees it right away */
     let saveT = null;
     /* each box has a thin rim: green = the office has it, orange line running around = saving, light orange = not sent yet */
@@ -2387,6 +2432,50 @@ function renderTrip(token) {
       try { await api.tripStatus(token, {leg: ST.leg, phase: ST.phase, at: ST.at, picked: ST.picked || null, dropped: ST.dropped || null, wait: num(ST.wait) || 0, paid: num(ST.paid) || 0, note: ST.note || '', route_at: ST.route_at || null}); if (n === saveN && !pend) sync('ok'); }
       catch (e) { if (n === saveN) { sync('err'); saveT = setTimeout(go, 5000); } } };
       if (now) go(); else { pend = true; sync('busy'); saveT = setTimeout(go, 700); } };
+
+    /* hold a stop by its handle and drag it up or down; the office gets the new order and the route-changed mark */
+    const dragStop = e => {
+      e.preventDefault(); const g = e.currentTarget, row = g.closest('.tp-step'), box = $('#t_route');
+      const rows = [...box.querySelectorAll('.tp-step')].filter(r => r.querySelector('[data-grip]'));
+      const from = rows.indexOf(row), mids = rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }), h = row.offsetHeight, y0 = e.clientY;
+      let to = from; row.classList.add('drag'); rows.forEach(r => r !== row && r.classList.add('shift')); try { g.setPointerCapture(e.pointerId); } catch (x) {}
+      if (navigator.vibrate) navigator.vibrate(10);
+      const move = ev => { const dy = ev.clientY - y0; row.style.transform = `translateY(${dy}px)`; const y = mids[from] + dy;
+        to = from; mids.forEach((m, k) => { if (k < from && y < m) to = Math.min(to, k); if (k > from && y > m) to = Math.max(to, k); });
+        rows.forEach((r, k) => { if (r === row) return; r.style.transform = k >= to && k < from ? `translateY(${h}px)` : k <= to && k > from ? `translateY(${-h}px)` : ''; }); };
+      const up = () => { g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+        rows.forEach(r => { r.style.transform = ''; r.classList.remove('drag', 'shift'); });
+        if (to === from) return;
+        const idx = rows.map(r => +r.dataset.leg - 1), st = [...(t.stops || []).filter(Boolean)], moved = idx.map(k => st[k]);
+        const [m] = moved.splice(from, 1); moved.splice(to, 0, m); idx.forEach((k, n) => { st[k] = moved[n]; });
+        saveStops(st, 0, 'Route changed'); };
+      g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+    };
+    /* clock (sweeping second hand), today's date and the Hebrew date */
+    function clock() { const C = $('#t_clk'); if (!C) return; const NS = 'http://www.w3.org/2000/svg';
+      const el = (tg, a) => { const x = document.createElementNS(NS, tg); for (const k in a) x.setAttribute(k, a[k]); C.appendChild(x); return x; };
+      el('circle', {cx: 100, cy: 100, r: 98, fill: '#c9a45c'}); el('circle', {cx: 100, cy: 100, r: 93, fill: '#0d0d0f'});
+      el('image', {href: 'logo.png', x: 22, y: 22, width: 156, height: 156, opacity: .16});
+      for (let k = 0; k < 60; k++) { const a = k * Math.PI / 30, big = k % 5 === 0, r1 = big ? 80 : 84; el('line', {x1: 100 + r1 * Math.sin(a), y1: 100 - r1 * Math.cos(a), x2: 100 + 88 * Math.sin(a), y2: 100 - 88 * Math.cos(a), stroke: '#c9a45c', 'stroke-width': big ? 2.4 : 1, opacity: big ? 1 : .55, 'stroke-linecap': 'round'}); }
+      for (let k = 1; k <= 12; k++) { const a = k * Math.PI / 6; el('text', {x: 100 + 66 * Math.sin(a), y: 100 - 66 * Math.cos(a) + 6.5, 'text-anchor': 'middle', fill: '#e6c98a', 'font-size': 18, 'font-weight': 600, 'font-family': 'Georgia, serif'}).textContent = k; }
+      const hand = (w, l, tail, col) => el('line', {x1: 100, y1: 100 + tail, x2: 100, y2: 100 - l, stroke: col, 'stroke-width': w, 'stroke-linecap': 'round'});
+      const H = hand(5.5, 44, 8, '#fff'), M = hand(3.6, 64, 10, '#fff'), Sx = hand(1.6, 72, 16, '#c9a45c');
+      el('circle', {cx: 100, cy: 100, r: 5, fill: '#c9a45c'}); el('circle', {cx: 100, cy: 100, r: 2, fill: '#0d0d0f'});
+      const gem = n => { const L = [[400, 'ת'], [300, 'ש'], [200, 'ר'], [100, 'ק'], [90, 'צ'], [80, 'פ'], [70, 'ע'], [60, 'ס'], [50, 'נ'], [40, 'מ'], [30, 'ל'], [20, 'כ'], [10, 'י'], [9, 'ט'], [8, 'ח'], [7, 'ז'], [6, 'ו'], [5, 'ה'], [4, 'ד'], [3, 'ג'], [2, 'ב'], [1, 'א']]; let o = '';
+        if (n % 100 === 15 || n % 100 === 16) { for (const [v, c] of L) while (v >= 100 && n >= v) { o += c; n -= v; } o += n === 15 ? 'טו' : 'טז'; n = 0; }
+        for (const [v, c] of L) while (n >= v) { o += c; n -= v; } return o.length > 1 ? o.slice(0, -1) + '״' + o.slice(-1) : o + '׳'; };
+      let day = '';
+      const tick = () => { if (!document.body.contains(C)) return; const d = new Date(), sec = d.getSeconds() + d.getMilliseconds() / 1000, mi = d.getMinutes() + sec / 60, hr = d.getHours() % 12 + mi / 60;
+        Sx.setAttribute('transform', `rotate(${sec * 6} 100 100)`); M.setAttribute('transform', `rotate(${mi * 6} 100 100)`); H.setAttribute('transform', `rotate(${hr * 30} 100 100)`);
+        const key = d.toDateString(); if (key !== day) { day = key; const en = d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'}); let he = '';
+          try { const pr = new Intl.DateTimeFormat('he-u-ca-hebrew', {day: 'numeric', month: 'long', year: 'numeric'}).formatToParts(d), g = k => (pr.find(x => x.type === k) || {}).value; he = gem(+g('day')) + ' ' + g('month') + ' ' + gem(+g('year') % 1000); } catch (x) {}
+          const dt = $('#t_date'); if (dt) dt.innerHTML = `<b>${esc(en)}</b><span class="he">${esc(he)}</span>`; }
+        requestAnimationFrame(tick); };
+      tick(); }
+
+    /* nothing scrolls: shrink the clock first, then let only the stop list scroll inside its card */
+    function fitTrip() { const pg = $('.tpage.tp-fix'), rt = $('#t_route'); if (!pg || !rt) return; rt.classList.remove('squeeze'); let cs = 112; const set = () => pg.style.setProperty('--cs', cs + 'px'); set();
+      while (pg.scrollHeight > pg.clientHeight + 1 && cs > 72) { cs -= 4; set(); } if (pg.scrollHeight > pg.clientHeight + 1) rt.classList.add('squeeze'); }
     /* the driver can add, change or remove stops; the office sees the new route right away */
     const navEl = () => $('.tp-nav');
     const saveStops = async (list, legShift, msg) => {
@@ -2416,21 +2505,27 @@ function renderTrip(token) {
     };
     const drawRoute = () => { const box = $('#t_route'); if (!box) return; box.innerHTML = PTS.map((_, i) => place(i)).join('') + (ST.leg === PTS.length - 1 && ST.phase === 'done' ? '' : `<button type="button" class="cell blue tp-addstop" id="t_addstop"><span class="ic sm">${I.plus}</span><span class="grow">Add a Stop</span></button>`);
       const add = $('#t_addstop'); if (add) add.onclick = () => stopSheet();
+      box.querySelectorAll('[data-grip]').forEach(g => g.addEventListener('pointerdown', dragStop)); fitTrip();
       box.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => stopSheet(+x.dataset.edit));
       box.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', () => {
         const i = +a.dataset.go;
-        if (ST.phase === 'at' && ST.leg !== i && $('#t_wait')) { const w = since(); if (w > 0) { $('#t_wait').value = Math.round(num($('#t_wait').value) + w); toast(`Added ${w} min of waiting`); } }
+        if (ST.phase === 'at' && ST.leg !== i && $('#t_wait')) { const w = since(); if (w > 0) { $('#t_wait').value = Math.round(num($('#t_wait').value) + w); showWait(); dirty.add($('#t_wait').closest('.tp-box')); toast(`Added ${w} min of waiting`); } }
         Object.assign(ST, {leg: i, phase: 'to', at: new Date().toISOString()}); drawRoute(); saveStatus(true); }));
       const arr = $('#t_arr'); if (arr) arr.onclick = () => { Object.assign(ST, {phase: 'at', at: new Date().toISOString()}); drawRoute(); saveStatus(true); toast('Arrived. The office can see you are waiting.'); };
-      const addWait = () => { if (ST.phase === 'at' && $('#t_wait')) { const w = since(); if (w > 0) { $('#t_wait').value = Math.round(num($('#t_wait').value) + w); toast(`Added ${w} min of waiting`); } } };
+      const addWait = () => { if (ST.phase === 'at' && $('#t_wait')) { const w = since(); if (w > 0) { $('#t_wait').value = Math.round(num($('#t_wait').value) + w); showWait(); dirty.add($('#t_wait').closest('.tp-box')); toast(`Added ${w} min of waiting`); } } };
       const pick = $('#t_pick'); if (pick) pick.onclick = () => { addWait(); const now = new Date().toISOString(); Object.assign(ST, {phase: 'done', at: now, picked: now}); drawRoute(); saveStatus(true); toast('Picked up. The office can see it.'); };
       const drop = $('#t_drop'); if (drop) drop.onclick = () => { addWait(); const now = new Date().toISOString(); Object.assign(ST, {phase: 'done', at: now, dropped: now}); drawRoute(); saveStatus(true); toast('Dropped off. Tap Finish Trip when you are done.'); }; };
     drawRoute();
-    if ($('#t_wait')) { $('#t_wait').value = num(ST.wait) ? Math.round(num(ST.wait)) : ''; $('#t_paid').value = num(ST.paid) ? ST.paid : ''; $('#t_rep').value = ST.note || ''; }
+    if ($('#t_wait')) { $('#t_wait').value = num(ST.wait) ? Math.round(num(ST.wait)) : ''; showWait(); $('#t_paid').value = num(ST.paid) ? ST.paid : ''; $('#t_rep').value = ST.note || ''; }
+    function showWait() { const w = $('#t_wait'); if (!w) return; const m = Math.round(num(w.value)); $('#t_wh').value = m >= 60 ? Math.floor(m / 60) : ''; $('#t_wm').value = m ? m % 60 : ''; }
+    ['t_wh', 't_wm'].forEach(id => { const el = $('#' + id); if (!el) return;
+      const total = () => { $('#t_wait').value = Math.max(0, Math.round(num($('#t_wh').value) * 60 + num($('#t_wm').value))) || ''; };
+      el.addEventListener('input', () => { total(); dirty.add(el.closest('.tp-box')); saveStatus(); });
+      el.addEventListener('change', () => { total(); showWait(); saveStatus(true); }); });
     ['t_wait', 't_paid', 't_rep'].forEach(id => { const el = $('#' + id); if (!el) return; el.addEventListener('input', () => { dirty.add(el.closest('.tp-box')); saveStatus(); }); el.addEventListener('change', () => saveStatus(true)); });
     clearInterval(window.__tripT); window.__tripT = setInterval(() => { if (ST.phase === 'at') drawRoute(); }, 30000);
     const keep = () => ['t_wait', 't_paid', 't_rep'].map(id => $('#' + id).value);
-    if ($('#t_start')) $('#t_start').onclick = async () => { const v = keep(); try { await api.tripStart(token); toast('Trip started'); renderTrip(token); setTimeout(() => ['t_wait', 't_paid', 't_rep'].forEach((id, i) => { if ($('#' + id)) $('#' + id).value = v[i]; }), 700); } catch (e) { fail(e); } };
+    if ($('#t_start')) $('#t_start').onclick = async () => { const v = keep(); try { await api.tripStart(token); toast('Trip started'); renderTrip(token); setTimeout(() => { ['t_wait', 't_paid', 't_rep'].forEach((id, i) => { if ($('#' + id)) $('#' + id).value = v[i]; }); showWait(); }, 700); } catch (e) { fail(e); } };
     /* Finish: did the driver take money from the client? Then work out who owes whom. */
     $('#t_fin').onclick = () => {
       const paid = Math.max(0, r2(num($('#t_paid').value))), hasPrice = t.price != null;
@@ -2470,7 +2565,7 @@ function renderTrip(token) {
       const done = async () => {
         const x = {wait: Math.max(0, Math.round(num($('#t_wait').value))) || null, tolls: null, paid: paid || null, collected: pick.got, full: pick.full};
         const note = $('#t_rep').value.trim();
-        const report = [x.wait ? `Wait / layover: ${x.wait} min` : '', x.paid ? `Driver paid for the client: ${money(x.paid)}` : '', `Took from the client: ${pick.got ? money(pick.got) + (pick.full ? ' (all of it)' : ' (part)') : 'nothing'}`, admin ? 'Finished by the office' : '', note].filter(Boolean).join('\n');
+        const report = [x.wait ? `Wait / layover: ${hm(x.wait)}` : '', x.paid ? `Driver paid for the client: ${money(x.paid)}` : '', `Took from the client: ${pick.got ? money(pick.got) + (pick.full ? ' (all of it)' : ' (part)') : 'nothing'}`, admin ? 'Finished by the office' : '', note].filter(Boolean).join('\n');
         q('m_ok').disabled = true;
         try {
           await api.tripFinish(token, report, x); if (!admin) stopLocation(); localStorage.removeItem(okKey); L.close(); S.trip = null;
@@ -2542,7 +2637,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.8';
+const APP_VERSION = '1.9';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };

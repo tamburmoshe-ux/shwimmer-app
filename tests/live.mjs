@@ -73,7 +73,7 @@ const tok = 'ab'.repeat(24);
   await p.goto('file:///tmp/demo.html?trip=' + 'cd'.repeat(24)); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(900);
   const [pop] = await Promise.all([p.waitForEvent('popup', {timeout: 3000}).catch(() => null), p.click('.tpage a.mini-btn >> nth=0')]); if (pop) await pop.close();
   await p.waitForTimeout(500);
-  check('pressing Go starts the trip and shows the start time', !(await p.$('#t_start')) && /Started\s*\d{1,2}:\d\d/.test(await p.textContent('.tpage')), (await p.textContent('.grp.tp:has(#t_loc)')).replace(/\s+/g, ' ').slice(0, 90));
+  check('pressing Go starts the trip and shows the start time', !(await p.$('#t_start')) && /Started\s*\d{1,2}:\d\d/.test(await p.textContent('.tpage')), (await p.textContent('.tp-who')).replace(/\s+/g, ' ').slice(0, 90));
 }
 // --- driver link: step through the addresses ---
 { const {p} = await mk(false);
@@ -84,7 +84,7 @@ const tok = 'ab'.repeat(24);
   check('Go on pickup: "On the way" and an Arrived button', /Pickup · On the way/.test(await sub(0)) && !!(await p.$('#t_arr')), await sub(0));
   await p.click('#t_arr'); await p.waitForTimeout(300);
   check('Arrived: shows arrival time and waiting', /Pickup · Arrived \d{1,2}:\d\d [AP]M, waiting 0 min/.test(await sub(0)), await sub(0));
-  await p.fill('#t_wait', '15'); await p.dispatchEvent('#t_wait', 'input');
+  await p.fill('#t_wm', '15'); await p.dispatchEvent('#t_wm', 'input');
   check('waiting at pickup shows a Picked up button', !!(await p.$('#t_pick')), 'button');
   await p.click('#t_pick'); await p.waitForTimeout(300);
   check('Picked up: pickup shows the time', /Pickup · Picked up \d{1,2}:\d\d [AP]M/.test(await sub(0)), await sub(0));

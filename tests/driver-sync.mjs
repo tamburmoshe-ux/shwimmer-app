@@ -12,7 +12,7 @@ const status = () => p.evaluate(async t => { const all = await window.__yls.api.
 await p.goto('file:///tmp/demo.html?trip=' + TOK); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(700);
 const cls = () => p.$$eval('.tp-box', e => e.map(x => x.className.replace('tp-box', '').trim() || 'ok'));
 check('3 boxes only, no header or Updated pill; all green when the link opens', (await cls()).join() === 'ok,ok,tp-notes' && !(await p.$('#t_sync')) && !/For the office/.test(await T('.tpage')), (await cls()).join());
-await p.fill('#t_wait', '15'); await p.waitForTimeout(150);
+await p.fill('#t_wm', '15'); await p.waitForTimeout(150);
 check('while typing: only the waiting box gets the running orange rim', (await cls()).join() === 'busy,ok,tp-notes', (await cls()).join());
 await p.waitForTimeout(80); await p.locator('.tp-office').screenshot({path: `/tmp/t/v2/r25-${scheme}-busy.png`});
 await p.waitForTimeout(1000);

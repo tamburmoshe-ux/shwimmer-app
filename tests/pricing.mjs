@@ -50,9 +50,9 @@ const tok = new URL(await p.evaluate(() => (document.querySelector('.linktxt') |
 {
   const d = await ctx.newPage(); d.on('pageerror', e => errs.push('driver: ' + e.message));
   await d.goto('file:///tmp/demo.html?trip=' + tok); await d.waitForTimeout(600); await d.click('#t_yes'); await d.waitForTimeout(600);
-  const xs = await d.evaluate(() => ['.tp-head h1', '.grp.tp', '.tp-nav'].map(s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().left) : null; }));
+  const xs = await d.evaluate(() => ['.tp-logo', '.grp.tp', '.tp-bar'].map(s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().left) : null; }));
   check('driver page: header, cards and Navigate line up', xs[0] === xs[1] && xs[1] === xs[2], JSON.stringify(xs));
-  check('driver page shows the YL logo', /^YL\b/.test(await d.getAttribute('img.logo', 'alt')), await d.getAttribute('img.logo', 'alt'));
+  check('driver page shows the YL logo', /^YL\b/.test(await d.getAttribute('img.tp-logo', 'alt')), await d.getAttribute('img.tp-logo', 'alt'));
   await d.screenshot({path: `/tmp/t/v2/r5-${scheme}-3driver.png`});
 }
 console.log('JS errors:', errs.length ? errs.join(' | ') : 'none');
