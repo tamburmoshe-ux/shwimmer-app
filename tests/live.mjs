@@ -84,7 +84,7 @@ const tok = 'ab'.repeat(24);
   check('Go on pickup: "On the way" and an Arrived button', /Pickup · On the way/.test(await sub(0)) && !!(await p.$('#t_arr')), await sub(0));
   await p.click('#t_arr'); await p.waitForTimeout(300);
   check('Arrived: shows arrival time and waiting', /Pickup · Arrived \d{1,2}:\d\d [AP]M, waiting 0 min/.test(await sub(0)), await sub(0));
-  await p.fill('#t_wait', '15'); await p.dispatchEvent('#t_wait', 'input');
+  await p.fill('#t_wm', '15'); await p.dispatchEvent('#t_wm', 'input');
   check('waiting at pickup shows a Picked up button', !!(await p.$('#t_pick')), 'button');
   await p.click('#t_pick'); await p.waitForTimeout(300);
   check('Picked up: pickup shows the time', /Pickup · Picked up \d{1,2}:\d\d [AP]M/.test(await sub(0)), await sub(0));

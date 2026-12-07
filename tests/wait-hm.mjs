@@ -1,0 +1,25 @@
+// Waiting time box takes hours + minutes; total saved in minutes; office shows "1 h 15 min".
+import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const dark = process.argv[2] === 'dark';
+const b = await chromium.launch();
+const ctx = await b.newContext({...devices['iPhone 14'], colorScheme: dark ? 'dark' : 'light'});
+const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+let pass = 0, n = 0; const check = (name, ok, info = '') => { n++; if (ok) pass++; console.log((ok ? 'ok   ' : 'FAIL ') + name + (info ? ' | ' + info : '')); };
+const tok = 'cd'.repeat(24);
+await p.goto('file:///tmp/demo.html?trip=' + tok); await p.waitForTimeout(600); await p.click('#t_yes'); await p.waitForTimeout(700);
+check('hours and minutes boxes are there', await p.locator('#t_wh').isVisible() && await p.locator('#t_wm').isVisible());
+await p.fill('#t_wh', '1'); await p.fill('#t_wm', '15'); await p.waitForTimeout(1600);
+check('total kept as 75 minutes', await p.inputValue('#t_wait') === '75', await p.inputValue('#t_wait'));
+await p.fill('#t_wh', ''); await p.fill('#t_wm', '90'); await p.locator('#t_wm').blur(); await p.waitForTimeout(300);
+check('90 min turns into 1 hr 30 min', await p.inputValue('#t_wh') === '1' && await p.inputValue('#t_wm') === '30' && await p.inputValue('#t_wait') === '90', [await p.inputValue('#t_wh'), await p.inputValue('#t_wm')].join(','));
+await p.waitForTimeout(1500);
+const bb = await p.locator('.tp-half').boundingBox();
+await p.evaluate(() => document.querySelector('.tp-half').scrollIntoView({block: 'center'})); await p.waitForTimeout(200);
+await p.locator('.tp-half').screenshot({path: `/tmp/t/wait-hm-${dark ? 'dark' : 'light'}.png`});
+const row = await p.evaluate(() => { const v = document.querySelector('#t_wm').closest('.tp-val'); return v.scrollWidth <= v.clientWidth + 1; });
+check('fits in the half box', row);
+await p.evaluate(t => window.__yls.renderTrip(t), tok); await p.waitForTimeout(900);
+check('reopened link shows 1 hr 30 min', await p.inputValue('#t_wh') === '1' && await p.inputValue('#t_wm') === '30');
+console.log('JS errors: ' + (errs.join(' / ') || 'none'));
+console.log(`\n${pass} of ${n} wait-hm checks passed (${dark ? 'dark' : 'light'})`);
+await b.close();
