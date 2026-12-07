@@ -541,13 +541,12 @@ main{padding-bottom:24px}
 .tp-notes{margin:10px 16px 0}.tp-notes textarea{border:0;background:none;outline:none;resize:none;font:inherit;font-size:17px;color:var(--label);padding:0;min-height:66px}
 .tp-val input{flex:0 1 auto}#t_wait{width:2.6ch}#t_paid{width:5.2ch}.tp-box.tp-notes{border-radius:12px!important}
 .tp-office{padding-top:4px}
-.tp-box{position:relative;overflow:hidden;isolation:isolate;--tpb:light-dark(#efeff4,#2c2c2e);background:var(--tpb);box-shadow:inset 0 0 0 1.5px light-dark(#34c75980,#30d15880);transition:box-shadow .3s}
+.tp-box{position:relative;overflow:hidden;isolation:isolate;--tpb:light-dark(#efeff4,#2c2c2e);background:var(--tpb);box-shadow:inset 0 0 0 1.5px light-dark(#34c75980,#30d15880);transition:box-shadow .9s ease}
 .tp-box>*{position:relative;z-index:1}
 .tp-box.err{box-shadow:inset 0 0 0 1.5px light-dark(#ff9f0aa0,#ff9f0ab0)}
 .tp-box.busy{box-shadow:inset 0 0 0 1.5px #ff9f0a40}
-.tp-box.busy::before{content:'';position:absolute;left:50%;top:50%;width:300%;aspect-ratio:1;z-index:-2;background:conic-gradient(transparent 0 62%,#ff9f0a55 75%,#ff9f0a 100%);animation:rimspin 2.6s linear infinite}
-.tp-box.busy::after{content:'';position:absolute;inset:1.5px;border-radius:10.5px;background:var(--tpb);z-index:-1}
-@keyframes rimspin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.tp-box>.tp-rim{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:visible;opacity:1}
+.tp-rim rect{fill:none;stroke-width:1.75;stroke-linecap:round}
 </style>
 </head>
 <body>
@@ -2344,7 +2343,40 @@ function renderTrip(token) {
     let saveT = null;
     /* each box has a thin rim: green = the office has it, orange line running around = saving, light orange = not sent yet */
     const dirty = new Set();
-    const sync = state => { dirty.forEach(b => { b.classList.toggle('busy', state === 'busy'); b.classList.toggle('err', state === 'err'); }); if (state === 'ok') dirty.clear(); };
+    // Saving ribbon: an SVG line that runs around the box at one even speed (same speed on every side),
+    // eases to a stop when the save lands and fades from orange to green.
+    const NS = 'http://www.w3.org/2000/svg', ORG = [255, 159, 10], GRN = [52, 199, 89], LAP = 3000, SEG = 5;
+    const mix = (a, b, t) => 'rgb(' + a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(',') + ')';
+    const rimFor = b => b._rim || (b._rim = (() => {
+      const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'tp-rim'); svg.setAttribute('aria-hidden', 'true'); svg.style.display = 'none';
+      const segs = [1, .65, .4, .22, .1].map(o => { const r = document.createElementNS(NS, 'rect'); r.setAttribute('pathLength', '100'); r.setAttribute('rx', '11.25'); r.setAttribute('stroke-dasharray', (SEG + .4) + ' ' + (100 - SEG - .4)); r._o = o; svg.appendChild(r); return r; });
+      b.prepend(svg);
+      let pos = 0, sp = 0, mode = 'off', from = 0, t0 = 0, last = 0, raf = 0, toCol = GRN;
+      const size = () => { const w = b.clientWidth, h = b.clientHeight; segs.forEach(r => { r.setAttribute('x', '.875'); r.setAttribute('y', '.875'); r.setAttribute('width', Math.max(0, w - 1.75)); r.setAttribute('height', Math.max(0, h - 1.75)); }); };
+      if (window.ResizeObserver) new ResizeObserver(() => mode !== 'off' && size()).observe(b);
+      const frame = now => {
+        const dt = last ? Math.min(now - last, 50) : 16; last = now;
+        let col = ORG, alpha = 1;
+        if (mode === 'spin') { sp = Math.min(1, sp + dt / 350); alpha = Math.min(1, sp * 1.5); }
+        else {
+          const t = Math.min(1, (now - t0) / 1300), e = 1 - t;
+          sp = from * e * e;                                    // glide to a stop
+          col = mix(ORG, toCol, Math.min(1, t * 1.6)).match(/\d+/g).map(Number);
+          alpha = t < .5 ? 1 : 1 - (t - .5) / .5;               // then fade away into the green rim
+          if (t >= 1) { mode = 'off'; svg.style.display = 'none'; raf = 0; last = 0; return; }
+        }
+        pos = (pos + dt / LAP * 100 * sp) % 100;
+        const c = 'rgb(' + col.join(',') + ')';
+        segs.forEach((r, i) => { r.setAttribute('stroke-dashoffset', String(-(pos - (i + 1) * SEG))); r.setAttribute('stroke', c); r.setAttribute('stroke-opacity', String(r._o * alpha)); });
+        raf = requestAnimationFrame(frame);
+      };
+      const run = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
+      return {
+        spin() { if (mode === 'spin') return; if (mode === 'off') { size(); svg.style.display = ''; } mode = 'spin'; run(); },
+        stop(ok) { if (mode !== 'spin') return; mode = 'settle'; from = sp; t0 = performance.now(); toCol = ok ? GRN : ORG; run(); }
+      };
+    })());
+    const sync = state => { dirty.forEach(b => { const r = rimFor(b); state === 'busy' ? r.spin() : r.stop(state === 'ok'); b.classList.toggle('busy', state === 'busy'); b.classList.toggle('err', state === 'err'); }); if (state === 'ok') dirty.clear(); };
     let saveN = 0, pend = false;
     const saveStatus = now => { clearTimeout(saveT); const go = async () => {
       ST.wait = $('#t_wait') ? $('#t_wait').value : ST.wait; ST.paid = $('#t_paid') ? $('#t_paid').value : ST.paid; ST.note = $('#t_rep') ? $('#t_rep').value.trim().slice(0, 500) : ST.note;
