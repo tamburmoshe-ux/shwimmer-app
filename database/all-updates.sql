@@ -529,4 +529,8 @@ where not is_draft
 group by 1
 order by 1 desc;
 
+-- ====== UPDATE v11 (app 1.10): client and driver email, filled in when importing from phone contacts ======
+alter table public.riders add column if not exists email text;
+alter table public.drivers add column if not exists email text;
+
 -- Done. You should see "Success. No rows returned".
