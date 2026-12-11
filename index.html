@@ -706,7 +706,7 @@ function supaApi() {
       let res = await go(r);
       if (res.error && t === 'riders' && /active/.test(res.error.message || '')) { delete r.active; res = await go(r); }
       /* columns that only exist after the database update: retry without them, and say what was skipped */
-      const later = {rides: ['driver_instructions', 'stops', 'driver_expenses', 'tolls_paid_by', 'driver_percent', 'invoice_id'], riders: ['addresses', 'email'], drivers: ['pay_type', 'pay_value']}[t] || [];
+      const later = {rides: ['driver_instructions', 'stops', 'driver_expenses', 'tolls_paid_by', 'driver_percent', 'invoice_id'], riders: ['addresses', 'email'], drivers: ['pay_type', 'pay_value', 'email']}[t] || [];
       const skipped = [];
       for (let i = 0; res.error && i < later.length; i++) {
         const col = later.find(c => c in r && new RegExp(c).test(res.error.message || ''));
@@ -1568,7 +1568,7 @@ function peopleSearch(el, o) {
       .sort((x, y) => ql ? (x.why === 'name' ? 0 : 1) - (y.why === 'name' ? 0 : 1) || x.p.name.localeCompare(y.p.name) : lastUse(y.p) - lastUse(x.p) || x.p.name.localeCompare(y.p.name)).slice(0, 8);
     const isPhone = qd.length >= 3 && qd.length >= q.replace(/[\s()+.-]/g, '').length;
     if (adding) {
-      res.innerHTML = `<div class="cell"><span class="grow b">New ${o.noun}</span>${isC ? `<button type="button" class="mini-btn blue" data-imp="1" style="margin-right:8px">From Contacts</button>` : ''}<button type="button" class="mini-btn" data-cancel="1">Cancel</button></div>
+      res.innerHTML = `<div class="cell"><span class="grow b">New ${o.noun}</span><button type="button" class="mini-btn blue" data-imp="1" style="margin-right:8px">From Contacts</button><button type="button" class="mini-btn" data-cancel="1">Cancel</button></div>
         <label class="fr"><span>Name</span><input id="pk_nm" autocomplete="off" placeholder="Full name" value="${esc(isPhone ? '' : q)}" class="left"></label>
         <label class="fr"><span>Phone</span><input id="pk_ph" type="tel" autocomplete="off" placeholder="Optional" value="${esc(isPhone ? q : '')}" class="left"></label>
         <button type="button" class="cell center blue b" data-save="1">Add ${isC ? 'Client' : 'Driver'}</button>`;
@@ -1586,7 +1586,7 @@ function peopleSearch(el, o) {
   res.addEventListener('click', async e => {
     if (e.target.closest('[data-add]')) { adding = true; extra = null; draw(); return; }
     if (e.target.closest('[data-imp]')) { Contacts.start(c => { const nm = res.querySelector('#pk_nm'), ph = res.querySelector('#pk_ph'); if (!nm) return;
-      if (c.name) nm.value = c.name; extra = {email: c.emails[0] || '', addresses: c.addrs.map(a => ({label: a.label, address: a.address}))};
+      if (c.name) nm.value = c.name; extra = {email: c.emails[0] || ''}; if (isC) extra.addresses = c.addrs.map(a => ({label: a.label, address: a.address}));
       Contacts.phoneOf(c, num => { if (num) ph.value = num; toast('Filled in from contacts'); }); }); return; }
     if (e.target.closest('[data-cancel]')) { adding = false; draw(); inp.focus(); return; }
     const sv = e.target.closest('[data-save]');
@@ -1938,7 +1938,7 @@ function rideForm(r, pre) {
     const chosen = p || st.meChosen;
     if (!search && chosen) { el.innerHTML = `<button type="button" class="cell av-row pick">${p ? person(p, 'Driver') : `<span class="av me">${I.drivers()}</span><span class="grow">Me</span><span class="sec f15">I drove it</span>${chev}`}</button>`; el.firstElementChild.onclick = () => drawDriver(true).focus(); return; }
     return peopleSearch(el, {list: driverList, noun: 'driver', me: true, selId: () => (p || st.meChosen) ? st.driver : false,
-      onAdd: async (name, phone) => { const nd = await api.save('drivers', {name, phone: phone || ''}); S.drivers.push(nd); return nd.id; },
+      onAdd: async (name, phone, x) => { const nd = await api.save('drivers', {name, phone: phone || '', ...(x || {})}); S.drivers.push(nd); return nd.id; },
       onClose: chosen ? () => drawDriver() : null,
       onPick: id => { st.driver = id; st.meChosen = !id; applyPay(); drawDriver(); update(); }});
   };
@@ -2140,17 +2140,17 @@ function personForm(t, p) {
     if (type === 'none') return {pay_type: 'amount', pay_value: null};
     if (type === 'amount' && v === '') return {pay_type: 'percent', pay_value: null};   /* fixed with no amount = the default % */
     return {pay_type: type, pay_value: v === '' ? null : type === 'percent' ? Math.min(100, num(v)) : num(v)}; };
-  const fields = () => `${isNew && isC ? `<div class="grp" style="margin-top:16px"><button type="button" class="cell blue ico-row" id="p_import"><span class="ic sm">${I.book}</span><span class="grow">Import from Phone Contacts<span class="sec f13" style="display:block">Fills in the name, phone, email and address</span></span></button></div>` : ''}<div class="hd">${isNew ? 'Details' : 'Contact details'}</div><div class="grp">
+  const fields = () => `${isNew ? `<div class="grp" style="margin-top:16px"><button type="button" class="cell blue ico-row" id="p_import"><span class="ic sm">${I.book}</span><span class="grow">Import from Phone Contacts<span class="sec f13" style="display:block">Fills in the name, phone${isC ? ', email and address' : ' and email'}</span></span></button></div>` : ''}<div class="hd">${isNew ? 'Details' : 'Contact details'}</div><div class="grp">
       <label class="fr"><span>Name</span><input id="p_name" value="${esc(p.name)}" placeholder="Required"></label>
       <label class="fr"><span>Phone</span><input id="p_phone" inputmode="tel" value="${esc(p.phone || '')}" placeholder="Optional"></label>
-      ${isC ? `<label class="fr"><span>Email</span><input id="p_email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" value="${esc(p.email || '')}" placeholder="Optional"></label>` : ''}
+      ${`<label class="fr"><span>Email</span><input id="p_email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" value="${esc(p.email || '')}" placeholder="Optional"></label>`}
       ${tg('p_active', 'Active', p.active !== false)}</div>
     <p class="ft">Inactive ${isC ? 'clients' : 'drivers'} are hidden when you add a ride. Their old rides stay.</p>
     ${isC ? '' : payFields()}
     <div class="hd">Notes</div><div class="grp"><label class="fr"><textarea id="p_notes" placeholder="${isC ? 'Preferences, anything' : 'Car, preferences, anything'}">${esc(p.notes || '')}</textarea></label></div>`;
   const bg = sheet(isNew ? `New ${word}` : p.name, isNew ? `${fields()}
     ${isC ? `<div class="hd">Saved addresses</div><div class="grp" id="p_addr"></div><p class="ft">Saved with the client when you tap Add.</p>` : ''}` : `
-    <div class="ph-head"><span class="av lg">${esc(initials(p.name))}</span><div class="ph-name">${esc(p.name)}</div>${tel ? `<div class="sec f15">${esc(p.phone)}</div>` : ''}${isC && p.email ? `<div class="f15"><a class="blue" href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>` : ''}${p.active === false ? `<div class="chips" style="justify-content:center">${chip('Inactive', 'warn')}</div>` : ''}</div>
+    <div class="ph-head"><span class="av lg">${esc(initials(p.name))}</span><div class="ph-name">${esc(p.name)}</div>${tel ? `<div class="sec f15">${esc(p.phone)}</div>` : ''}${p.email ? `<div class="f15"><a class="blue" href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>` : ''}${p.active === false ? `<div class="chips" style="justify-content:center">${chip('Inactive', 'warn')}</div>` : ''}</div>
       ${tel ? `<div class="call"><a href="tel:${esc(tel)}">${I.phone}Call</a><a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener">${I.wa}WhatsApp</a><a href="sms:${esc(tel)}">${I.msg}Text</a></div>` : ''}
       <div class="hd">${isC ? 'Billing' : 'Payment and billing'}</div><div class="grp">
         ${isC ? '' : navRow('p_pay', I.dollar, 'Pay Rate', esc(payText(p, S.settings)))}
@@ -2199,7 +2199,7 @@ function personForm(t, p) {
     if (!g('p_name')) return;
     if (c.name) g('p_name').value = c.name;
     if (c.emails[0]) g('p_email').value = c.emails[0];
-    c.addrs.forEach(a => { if (!addrs.some(x => x.address.toLowerCase() === a.address.toLowerCase())) addrs.push({label: a.label, address: a.address}); });
+    if (isC) c.addrs.forEach(a => { if (!addrs.some(x => x.address.toLowerCase() === a.address.toLowerCase())) addrs.push({label: a.label, address: a.address}); });
     if (g('p_addr')) addrList(g('p_addr'));
     Contacts.phoneOf(c, num => { if (num && g('p_phone')) g('p_phone').value = num; toast('Filled in from contacts'); });
   });
@@ -2259,10 +2259,11 @@ function personForm(t, p) {
     const q = id => root.querySelector('#' + id);
     const name = q('p_name').value.trim(); if (!name) return toast('Enter a name');
     const row = {name, phone: q('p_phone').value.trim(), notes: q('p_notes').value.trim(), active: q('p_active').checked};
-    if (isC) { row.addresses = addrs; row.email = q('p_email').value.trim(); }
+    row.email = q('p_email').value.trim();
+    if (isC) row.addresses = addrs;
     else Object.assign(row, readPay(root));
     if (!isNew) row.id = p.id;
-    try { const sv = await api.save(t, row); S[t] = await api.list(t); if (done) done(); toast(sv && sv._skipped ? (isC ? 'Saved. Not kept until the database update: ' + sv._skipped.join(', ') + '.' : 'Saved. The pay rate needs the database update (update-v3.sql) to be kept.') : isNew ? `${word} added` : 'Saved'); } catch (e) { fail(e); }
+    try { const sv = await api.save(t, row); S[t] = await api.list(t); if (done) done(); toast(sv && sv._skipped ? 'Saved. Not kept until the database update: ' + sv._skipped.join(', ').replace(/_/g, ' ') + '.' : isNew ? `${word} added` : 'Saved'); } catch (e) { fail(e); }
   };
   const del = () => ask(`${p.name} will be deleted. Their old rides stay in the list.`, `Delete ${word}`, async () => { await api.del(t, p.id); S[t] = await api.list(t); S.rides = await api.list('rides'); closeSheet(); render(true); toast('Deleted'); });
   const editContact = () => {

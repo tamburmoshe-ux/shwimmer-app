@@ -6,11 +6,11 @@ import fs from 'fs';
 const scheme = process.argv[2] || 'light', dir = '/tmp/t/r28'; fs.mkdirSync(dir, {recursive: true});
 const b = await chromium.launch();
 let pass = 0, n = 0; const check = (name, ok, info = '') => { n++; if (ok) pass++; console.log((ok ? 'ok   ' : 'FAIL ') + name + (info ? ' | ' + info : '')); };
-const open = async (dev, mock) => {
+const open = async (dev, mock, tab = 'riders') => {
   const ctx = await b.newContext({...devices[dev], colorScheme: scheme}); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   if (mock) await p.addInitScript(c => { navigator.contacts = {getProperties: async () => ['name', 'email', 'tel', 'address'], select: async () => { window.__asked = (window.__asked || 0) + 1; return [c]; }}; }, mock);
   await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(600);
-  await p.click('.tabs [data-k=riders]'); await p.waitForTimeout(300); await p.click('.nbr button:not(.prof-btn)'); await p.waitForTimeout(500);
+  await p.click(`.tabs [data-k=${tab}]`); await p.waitForTimeout(300); await p.click('.nbr button:not(.prof-btn)'); await p.waitForTimeout(500);
   return {ctx, p, errs};
 };
 const shot = (p, name) => p.screenshot({path: `${dir}/${scheme}-${name}.png`});
@@ -46,6 +46,20 @@ const shot = (p, name) => p.screenshot({path: `${dir}/${scheme}-${name}.png`});
   const s2 = await p.evaluate(() => window.__yls.S.riders.find(r => r.name === 'Rivka Stern 2'));
   check('quick add keeps the email and address too', s2 && s2.email === 'rivka@example.com' && s2.addresses.length === 1, JSON.stringify(s2 && s2.addresses));
   check('no JS errors (Android)', !errs.length, errs.join(' | ')); await ctx.close(); }
+
+/* ---- New Driver: same import (name, phone, email; no addresses) ---- */
+{ const {ctx, p, errs} = await open('Pixel 7', {name: ['Yossi Driver'], tel: ['347-555-0101', '646-555-0102'], email: ['yossi@example.com'], address: []}, 'drivers');
+  check('new driver form shows Import from Phone Contacts', !!(await p.$('#p_import')), (await p.innerText('#p_import')).replace(/\n/g, ' '));
+  await p.click('#p_import'); await p.waitForTimeout(400); await p.click('.as [data-i="1"]'); await p.waitForTimeout(400);
+  check('driver name, chosen phone and email filled', await p.inputValue('#p_name') === 'Yossi Driver' && await p.inputValue('#p_phone') === '(646) 555-0102' && await p.inputValue('#p_email') === 'yossi@example.com');
+  await shot(p, '8driver');
+  await p.click('#sv'); await p.waitForTimeout(600);
+  const d = await p.evaluate(() => window.__yls.S.drivers.find(r => r.name === 'Yossi Driver'));
+  check('Add saves the driver with phone and email', d && d.phone === '(646) 555-0102' && d.email === 'yossi@example.com', JSON.stringify(d && {phone: d.phone, email: d.email}));
+  await p.click('.tabs [data-k=rides]'); await p.waitForTimeout(300); await p.click('#fab'); await p.waitForTimeout(600);
+  await p.fill('#f_dq', 'Zed'); await p.waitForTimeout(300); await p.click('#f_dq ~ * [data-add], .pres:not([hidden]) [data-add]'); await p.waitForTimeout(300);
+  check('New Ride quick New driver has From Contacts', !!(await p.$('.pres:not([hidden]) [data-imp]')));
+  check('no JS errors (driver)', !errs.length, errs.join(' | ')); await ctx.close(); }
 
 /* ---- iPhone without the picker: help page, then a contact card file ---- */
 { const {ctx, p, errs} = await open('iPhone 14');

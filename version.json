@@ -1,10 +1,10 @@
 {
   "version": "1.10",
   "notes": [
-    "New Client: Import from Phone Contacts fills in the name, phone, email and address",
+    "New Client and New Driver: Import from Phone Contacts fills in the name, phone and email (and the address, for clients)",
     "If the contact has 2 or more numbers, the app asks which one to use",
     "Works right away on Android. On iPhone, turn on one Safari setting once (the app shows how), or pick a contact card file",
-    "Clients now have an Email box (needs database update v11)",
-    "New Ride: the quick New client box has From Contacts too"
+    "Clients and drivers now have an Email box (needs database update v11)",
+    "New Ride: the quick New client and New driver boxes have From Contacts too"
   ]
 }
