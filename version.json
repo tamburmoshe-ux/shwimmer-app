@@ -1,12 +1,10 @@
 {
-  "version": "1.9.2",
+  "version": "1.10",
   "notes": [
-    "Adding a stop with the client in the car asks: Drive there now, or after the current drive. The Drive button follows the new order.",
-    "One main button walks the driver through the trip: Drive to Pickup, Arrived, Picked Up, Drive to Stop 1, Drive to Drop-off, Dropped Off, then Finish",
-    "Drive buttons open the map; Go on an address only opens the map and changes nothing",
-    "Navigate button removed",
-    "No empty gap: the driver screen fills evenly on any phone",
-    "Location shows as a small dot with plain words",
-    "Bigger, solid Call, WhatsApp and Text buttons"
+    "New Client: Import from Phone Contacts fills in the name, phone, email and address",
+    "If the contact has 2 or more numbers, the app asks which one to use",
+    "Works right away on Android. On iPhone, turn on one Safari setting once (the app shows how), or pick a contact card file",
+    "Clients now have an Email box (needs database update v11)",
+    "New Ride: the quick New client box has From Contacts too"
   ]
 }
