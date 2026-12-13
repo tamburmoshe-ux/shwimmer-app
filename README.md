@@ -6,6 +6,7 @@ Phone app for the car service: rides, drivers, riders, prices and reports.
 - `database/setup.sql` is the first database setup (already run).
 - `database/all-updates.sql` holds every later database change (already run). Safe to run again.
 - `database/update-v12-activity.sql`: Activity & Locations for the head admin only (who is signed in, where, IP, and a log of who did what).
+- `database/update-v13-car-type.sql`: a car type on each driver (app 1.12), so drivers can be filtered and searched by car.
 - Face ID / Windows Hello sign-in: one-time Supabase switch, see `docs/FACE-ID-SETUP.md`.
 
 ## Releasing a new version

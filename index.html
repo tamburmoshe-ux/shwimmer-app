@@ -69,6 +69,9 @@ button.cell:active,.cell.tap:active{background:var(--fill)}
 .seg button.on{background:var(--cell2);font-weight:600;box-shadow:0 3px 8px #0000001f,0 3px 1px #0000000a}
 .sf{display:flex;align-items:center;gap:6px;background:var(--fill);border-radius:10px;height:36px;margin:10px 16px 0;padding:0 8px;color:var(--sec)}
 .sf svg{width:16px;height:16px;flex:none}
+.cars{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.cars::-webkit-scrollbar{display:none}
+.cars button{flex:none;height:32px;padding:0 14px;border:0;border-radius:16px;background:var(--fill);color:var(--label);font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}
+.cars button .n{color:var(--sec);font-size:13px;margin-left:2px}.cars button.on{background:var(--label);color:var(--bg);font-weight:600}.cars button.on .n{color:inherit;opacity:.7}
 .sf input{flex:1;border:0;background:none;height:36px;font-size:17px;outline:none;color:var(--label)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px}
 .stats div{padding:10px 14px}.stats div+div{border-left:.5px solid var(--sep)}
@@ -706,7 +709,7 @@ function supaApi() {
       let res = await go(r);
       if (res.error && t === 'riders' && /active/.test(res.error.message || '')) { delete r.active; res = await go(r); }
       /* columns that only exist after the database update: retry without them, and say what was skipped */
-      const later = {rides: ['driver_instructions', 'stops', 'driver_expenses', 'tolls_paid_by', 'driver_percent', 'invoice_id'], riders: ['addresses', 'email'], drivers: ['pay_type', 'pay_value', 'email']}[t] || [];
+      const later = {rides: ['driver_instructions', 'stops', 'driver_expenses', 'tolls_paid_by', 'driver_percent', 'invoice_id'], riders: ['addresses', 'email'], drivers: ['pay_type', 'pay_value', 'email', 'car_type']}[t] || [];
       const skipped = [];
       for (let i = 0; res.error && i < later.length; i++) {
         const col = later.find(c => c in r && new RegExp(c).test(res.error.message || ''));
@@ -790,7 +793,7 @@ function demoApi() {
       {id: 'me', full_name: 'Moshe', email: 'you@example.com', is_owner: true, is_admin: true, can_add_logins: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: true},
       {id: 'p2', full_name: 'Dispatcher Dana', email: 'dana@example.com', is_admin: false, can_add_logins: true, see_rides: true, see_drivers: true, see_riders: true, see_reports: false}
     ],
-    drivers: [['David Cohen', '(347) 555-0141'], ['Yossi Levi', '(718) 555-0199', 'percent', 75], ['Marcus Reed', '(917) 555-0123', 'amount', 60], ['Ahmed Khan', '(646) 555-0177']].map(([name, phone, pay_type, pay_value]) => ({id: uid(), name, phone, notes: '', active: true, pay_type: pay_type || 'percent', pay_value: pay_value ?? null})),
+    drivers: [['David Cohen', '(347) 555-0141'], ['Yossi Levi', '(718) 555-0199', 'percent', 75], ['Marcus Reed', '(917) 555-0123', 'amount', 60], ['Ahmed Khan', '(646) 555-0177']].map(([name, phone, pay_type, pay_value], i) => ({id: uid(), name, phone, notes: '', active: true, car_type: ['Large SUV', 'Minivan', 'SUV', 'Car'][i], pay_type: pay_type || 'percent', pay_value: pay_value ?? null})),
     riders: [['Sarah Goldberg', '(212) 555-0110'], ['Mr. Weiss', '(845) 555-0162'], ['Rachel Adler', '(917) 555-0188'], ['Brian Murphy', '(201) 555-0134'], ['Lisa Chen', '(718) 555-0156'], ['Avi Friedman', '(347) 555-0191']].map(([name, phone]) => ({id: uid(), name, phone, notes: '', active: true, addresses: []})),
     rides: [], invoices: []
   };
@@ -1038,7 +1041,7 @@ function applyLook() {
 applyLook();
 /* ---------------- STATE ---------------- */
 const MANUAL = !C.GOOGLE_KEY && !DEMO;
-const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], drafts: [], profiles: [], settings: null, filter: 'month', q: '', repMonth: monthKey(new Date()), rideMonth: monthKey(new Date())};
+const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], drafts: [], profiles: [], settings: null, filter: 'month', q: '', car: '', repMonth: monthKey(new Date()), rideMonth: monthKey(new Date())};
 const can = sec => S.me && (S.me.is_admin || S.me['see_' + sec]);
 const canLogins = () => !!S.me && (S.me.is_admin || S.me.can_add_logins);
 const roleOf = p => p.is_admin || p.is_owner ? 'Admin' : '';
@@ -1321,6 +1324,9 @@ function viewRides(m) {
 }
 
 /* ---------------- BOOKS ---------------- */
+/* driver car types, smallest to biggest (database update v13: drivers.car_type) */
+const CAR_TYPES = ['Car', 'Midsize SUV', 'SUV', 'Large SUV', 'Minivan', 'Van'];
+const carOf = p => (p && p.car_type) || '';
 function owed(t, id) {
   const col = t === 'drivers' ? 'driver_id' : 'rider_id';
   const rs = S.rides.filter(r => r[col] === id);
@@ -1328,19 +1334,26 @@ function owed(t, id) {
   return {rs, owe};
 }
 function viewBook(t) {
-  const m = $('#main'); const q = S.q.toLowerCase();
-  const list = S[t].filter(p => !q || (p.name + ' ' + (p.phone || '')).toLowerCase().includes(q));
+  const m = $('#main'); const q = S.q.toLowerCase(), isD = t === 'drivers';
+  /* drivers: tap a car type to see only those drivers (types nobody has yet are left out) */
+  const types = isD ? [...CAR_TYPES, ...new Set(S.drivers.map(carOf).filter(c => c && !CAR_TYPES.includes(c)))].filter(c => S.drivers.some(d => carOf(d) === c)) : [];
+  if (isD && S.car && !types.includes(S.car)) S.car = '';
+  const car = isD ? S.car : '';
+  const list = S[t].filter(p => (!car || carOf(p) === car) && (!q || (p.name + ' ' + (p.phone || '') + ' ' + carOf(p)).toLowerCase().includes(q)));
+  const carBar = types.length ? `<div class="cars" role="tablist" aria-label="Car type">${['', ...types].map(c => `<button type="button" class="${car === c ? 'on' : ''}" data-car="${esc(c)}">${c ? esc(c) + ` <span class="n">${S.drivers.filter(d => carOf(d) === c).length}</span>` : 'All cars'}</button>`).join('')}</div>` : '';
   const groups = {}; list.forEach(p => { const L = (p.name || '#')[0].toUpperCase(); (groups[/[A-Z]/.test(L) ? L : '#'] = groups[/[A-Z]/.test(L) ? L : '#'] || []).push(p); });
-  const [sb, bind] = searchBox('Search', () => viewBook(t));
+  const [sb, bind] = searchBox(isD ? 'Search name, phone or car' : 'Search', () => viewBook(t));
   const keys = list.length > 20 ? Object.keys(groups).sort() : ['']; if (list.length <= 20) groups[''] = [...list].sort((a, b) => a.name.localeCompare(b.name));
-  m.innerHTML = `${sb}${list.length ? keys.map(L => `${L ? `<div class="idx">${L}</div>` : '<div style="height:14px"></div>'}<div class="grp">${groups[L].map(p => {
+  m.innerHTML = `${sb}${carBar}${list.length ? keys.map(L => `${L ? `<div class="idx">${L}</div>` : '<div style="height:14px"></div>'}<div class="grp">${groups[L].map(p => {
     const {rs, owe} = owed(t, p.id);
     return `<button class="cell av-row" data-act="person" data-t="${t}" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span>
-      <span class="grow"><span style="display:block">${esc(p.name)}${p.active === false ? ' <span class="sec f13">· Inactive</span>' : ''}</span><span class="sec f15">${rs.length} ride${rs.length === 1 ? '' : 's'}${p.phone ? ' · ' + esc(p.phone) : ''}</span></span>
+      <span class="grow"><span style="display:block">${esc(p.name)}${p.active === false ? ' <span class="sec f13">· Inactive</span>' : ''}</span><span class="sec f15">${rs.length} ride${rs.length === 1 ? '' : 's'}${carOf(p) ? ' · ' + esc(carOf(p)) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}</span></span>
       ${owe ? `<span class="owe-r"><span class="money orange f15">${money(Math.abs(owe))}</span><span class="sec f13">${t === 'riders' ? 'owed to you' : owe < 0 ? 'owes you' : 'you owe'}</span></span>` : ''}${chev}</button>`; }).join('')}</div>`).join('')
-    : `<div class="empty"><b>No ${t === 'drivers' ? 'Drivers' : 'Clients'}</b>Tap + at the top to add one.</div>`}
+    : car && !q ? `<div class="empty"><b>No ${esc(car)} drivers</b>Tap All cars to see everyone.</div>` : q || car ? `<div class="empty"><b>No matches</b>Nobody matches “${esc(S.q)}”${car ? ' with a ' + esc(car) : ''}.</div>` : `<div class="empty"><b>No ${t === 'drivers' ? 'Drivers' : 'Clients'}</b>Tap + at the top to add one.</div>`}
     ${list.length ? `<p class="ft" style="padding-top:12px">${t === 'drivers' ? 'Orange amounts are what you still owe the driver, including money they paid for clients.' : 'Orange amounts are what the client still owes you.'}</p>` : ''}`;
   bind();
+  const cb = m.querySelector('.cars'); if (cb) { if (S.carX) cb.scrollLeft = S.carX; cb.onscroll = () => S.carX = cb.scrollLeft; }
+  m.querySelectorAll('[data-car]').forEach(b => b.onclick = () => { S.car = b.dataset.car; viewBook(t); });
 }
 
 /* ---------------- REPORTS ---------------- */
@@ -1572,7 +1585,7 @@ const actMap = (lat, lng) => `https://www.openstreetmap.org/export/embed.html?bb
 const actGmaps = (lat, lng) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat + ',' + lng)}`;
 const actLoc = a => a.lat != null ? `Location ±${Math.max(1, Math.round(num(a.loc_acc)))} m` : a.loc_status === 'denied' ? 'Location refused' : a.loc_status === 'unavailable' ? 'Location not available' : 'No location yet';
 const ACT_WHAT = {rides: 'ride', drivers: 'driver', riders: 'client', profiles: 'login', settings: 'prices', invoices: 'invoice', invites: 'invite', ride_no_free: 'ride number'};
-const ACT_FIELD = {ride_at: 'Date & time', rider_id: 'Client', driver_id: 'Driver', driver_share: 'Driver\'s share', rider_paid: 'Client paid', driver_settled: 'Driver paid', tolls_paid_by: 'Tolls paid by', driver_expenses: 'Paid for client', driver_percent: 'Driver %', driver_status: 'Trip progress', driver_report: 'Driver\'s note', driver_finished_at: 'Trip finished', driver_started_at: 'Trip started', driver_opened_at: 'Link opened', driver_collected: 'Cash from client', driver_instructions: 'Note to driver', full_name: 'Name', is_admin: 'Admin', can_add_logins: 'Can add logins', see_rides: 'Sees rides', see_drivers: 'Sees drivers', see_riders: 'Sees clients', see_reports: 'Sees reports', per_mile: 'Per mile', per_hour: 'Per hour', invoice_id: 'Invoice', ride_nos: 'Rides', driver_link: 'Driver link'};
+const ACT_FIELD = {ride_at: 'Date & time', rider_id: 'Client', driver_id: 'Driver', driver_share: 'Driver\'s share', rider_paid: 'Client paid', driver_settled: 'Driver paid', tolls_paid_by: 'Tolls paid by', driver_expenses: 'Paid for client', driver_percent: 'Driver %', driver_status: 'Trip progress', driver_report: 'Driver\'s note', driver_finished_at: 'Trip finished', driver_started_at: 'Trip started', driver_opened_at: 'Link opened', driver_collected: 'Cash from client', driver_instructions: 'Note to driver', full_name: 'Name', is_admin: 'Admin', can_add_logins: 'Can add logins', see_rides: 'Sees rides', see_drivers: 'Sees drivers', see_riders: 'Sees clients', see_reports: 'Sees reports', per_mile: 'Per mile', per_hour: 'Per hour', invoice_id: 'Invoice', ride_nos: 'Rides', driver_link: 'Driver link', car_type: 'Car type'};
 const actField = k => ACT_FIELD[k] || k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 function actVal(k, v) {
   if (v == null || v === '') return '—';
@@ -1763,6 +1776,7 @@ function peopleSearch(el, o) {
     if ((p.name || '').toLowerCase().includes(ql)) return {p, why: 'name'};
     if (qd.length >= 3 && digits(p.phone).includes(qd)) return {p, why: 'phone'};
     if ((p.phone || '').toLowerCase().includes(ql)) return {p, why: 'phone'};
+    if (!isC && carOf(p).toLowerCase().includes(ql)) return {p, why: 'car'};
     const a = places(p).find(x => x.text.toLowerCase().includes(ql) || x.tag.toLowerCase().includes(ql));
     return a ? {p, why: 'addr', addr: a} : null;
   };
@@ -1783,7 +1797,7 @@ function peopleSearch(el, o) {
       const nm = res.querySelector('#pk_nm'); (nm.value ? res.querySelector('#pk_ph') : nm).focus(); return;
     }
     res.innerHTML = `${o.me && !ql ? `<button type="button" class="cell av-row" data-id=""><span class="av me">${I.drivers(1)}</span><span class="grow"><span style="display:block">Me</span><span class="sec f15">I drove this ride</span></span>${o.selId() == null ? check : ''}</button>` : ''}
-      ${items.map(({p, why, addr}) => `<button type="button" class="cell av-row" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span><span class="grow"><span style="display:block">${why === 'name' ? mark(p.name, ql) : esc(p.name)}</span><span class="sec f15">${why === 'addr' ? `${I.pin}${mark(addr.text, ql)} <em class="tagx">${esc(addr.tag)}</em>` : why === 'phone' ? '<mark>' + esc(p.phone) + '</mark>' : esc(p.phone || 'No phone')}</span></span>${p.id === o.selId() ? check : ''}</button>`).join('')}
+      ${items.map(({p, why, addr}) => `<button type="button" class="cell av-row" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span><span class="grow"><span style="display:block">${why === 'name' ? mark(p.name, ql) : esc(p.name)}</span><span class="sec f15">${why === 'addr' ? `${I.pin}${mark(addr.text, ql)} <em class="tagx">${esc(addr.tag)}</em>` : why === 'phone' ? '<mark>' + esc(p.phone) + '</mark>' : why === 'car' ? mark(carOf(p), ql) + (p.phone ? ' · ' + esc(p.phone) : '') : esc((isC || !carOf(p) ? '' : carOf(p) + ' · ') + (p.phone || 'No phone'))}</span></span>${p.id === o.selId() ? check : ''}</button>`).join('')}
       ${q && !items.length ? `<div class="cell sec f15">No ${o.noun} matches “${esc(q)}”</div>` : ''}
       <button type="button" class="cell" data-add="1"><span class="av me">${I.plus}</span><span class="grow">${q && !items.length ? `Add “${esc(q)}”` : `New ${o.noun}`}<span class="sec f15" style="display:block">${q && !items.length ? 'as a new ' + o.noun : 'Create one here'}</span></span></button>`;
   };
@@ -2352,13 +2366,14 @@ function personForm(t, p) {
       <label class="fr"><span>Name</span><input id="p_name" value="${esc(p.name)}" placeholder="Required"></label>
       <label class="fr"><span>Phone</span><input id="p_phone" inputmode="tel" value="${esc(p.phone || '')}" placeholder="Optional"></label>
       ${`<label class="fr"><span>Email</span><input id="p_email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" value="${esc(p.email || '')}" placeholder="Optional"></label>`}
+      ${isC ? '' : `<label class="fr"><span>Car type</span><select id="p_car">${['', ...CAR_TYPES, ...(carOf(p) && !CAR_TYPES.includes(carOf(p)) ? [carOf(p)] : [])].map(c => `<option value="${esc(c)}"${carOf(p) === c ? ' selected' : ''}>${c ? esc(c) : 'Not set'}</option>`).join('')}</select></label>`}
       ${tg('p_active', 'Active', p.active !== false)}</div>
     <p class="ft">Inactive ${isC ? 'clients' : 'drivers'} are hidden when you add a ride. Their old rides stay.</p>
     ${isC ? '' : payFields()}
-    <div class="hd">Notes</div><div class="grp"><label class="fr"><textarea id="p_notes" placeholder="${isC ? 'Preferences, anything' : 'Car, preferences, anything'}">${esc(p.notes || '')}</textarea></label></div>`;
+    <div class="hd">Notes</div><div class="grp"><label class="fr"><textarea id="p_notes" placeholder="Preferences, anything">${esc(p.notes || '')}</textarea></label></div>`;
   const bg = sheet(isNew ? `New ${word}` : p.name, isNew ? `${fields()}
     ${isC ? `<div class="hd">Saved addresses</div><div class="grp" id="p_addr"></div><p class="ft">Saved with the client when you tap Add.</p>` : ''}` : `
-    <div class="ph-head"><span class="av lg">${esc(initials(p.name))}</span><div class="ph-name">${esc(p.name)}</div>${tel ? `<div class="sec f15">${esc(p.phone)}</div>` : ''}${p.email ? `<div class="f15"><a class="blue" href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>` : ''}${p.active === false ? `<div class="chips" style="justify-content:center">${chip('Inactive', 'warn')}</div>` : ''}</div>
+    <div class="ph-head"><span class="av lg">${esc(initials(p.name))}</span><div class="ph-name">${esc(p.name)}</div>${tel ? `<div class="sec f15">${esc(p.phone)}</div>` : ''}${p.email ? `<div class="f15"><a class="blue" href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>` : ''}${p.active === false || carOf(p) ? `<div class="chips" style="justify-content:center">${carOf(p) ? chip(esc(carOf(p))) : ''}${p.active === false ? chip('Inactive', 'warn') : ''}</div>` : ''}</div>
       ${tel ? `<div class="call"><a href="tel:${esc(tel)}">${I.phone}Call</a><a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener">${I.wa}WhatsApp</a><a href="sms:${esc(tel)}">${I.msg}Text</a></div>` : ''}
       <div class="hd">${isC ? 'Billing' : 'Payment and billing'}</div><div class="grp">
         ${isC ? '' : navRow('p_pay', I.dollar, 'Pay Rate', esc(payText(p, S.settings)))}
@@ -2469,7 +2484,7 @@ function personForm(t, p) {
     const row = {name, phone: q('p_phone').value.trim(), notes: q('p_notes').value.trim(), active: q('p_active').checked};
     row.email = q('p_email').value.trim();
     if (isC) row.addresses = addrs;
-    else Object.assign(row, readPay(root));
+    else { Object.assign(row, readPay(root)); row.car_type = q('p_car').value || null; }
     if (!isNew) row.id = p.id;
     try { const sv = await api.save(t, row); S[t] = await api.list(t); if (done) done(); toast(sv && sv._skipped ? 'Saved. Not kept until the database update: ' + sv._skipped.join(', ').replace(/_/g, ' ') + '.' : isNew ? `${word} added` : 'Saved'); } catch (e) { fail(e); }
   };
@@ -2602,7 +2617,7 @@ function loginForm(p, mode) {
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
-  if (a === 'tab') { if (S.tab === el.dataset.k && !S.sub && S.tab === 'home') return refresh(); clearNav(); S.tab = el.dataset.k; S.sub = null; S.q = ''; render(); top0(); }
+  if (a === 'tab') { if (S.tab === el.dataset.k && !S.sub && S.tab === 'home') return refresh(); clearNav(); S.tab = el.dataset.k; S.sub = null; S.q = ''; S.car = ''; render(); top0(); }
   else if (a === 'checkupdate') checkUpdate(true);
   else if (a === 'getupdate') { if (UPD.found) showUpdate(UPD.found, true); }
   else if (a === 'sub') { S.sub = el.dataset.k; S.q = ''; render(); top0(); pushNav(() => { S.sub = null; S.q = ''; render(); top0(); }); }
@@ -2992,7 +3007,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.11';
+const APP_VERSION = '1.12';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
