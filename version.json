@@ -1,7 +1,8 @@
 {
-  "version": "1.11",
+  "version": "1.12",
   "notes": [
-    "Faster system approval",
-    "Behind-the-scenes reliability and speed improvements"
+    "Every driver has a car type (Car, Midsize SUV, SUV, Large SUV, Minivan, Van)",
+    "Drivers list: tap a car type to see only those drivers, or type it in the search",
+    "New Ride: type a car type like \"minivan\" in the driver search"
   ]
 }
