@@ -750,6 +750,19 @@ function supaApi() {
     async tripStops(token, stops) { ok(await sb.rpc('driver_stops', {p_token: token, p_stops: stops})); },
     async tripOpened(token) { const r = await sb.rpc('driver_opened', {p_token: token}); if (r.error && !/driver_opened|function/i.test(r.error.message || '')) throw r.error; },
     async tripLocation(token, p) { ok(await sb.rpc('driver_location', {p_token: token, p_lat: p.lat, p_lng: p.lng, p_acc: p.acc})); },
+    /* activity & locations (database update v12). The database adds the IP address itself. */
+    async ping(x) {
+      const r = await sb.rpc('activity_ping', {p_device_id: x.device_id, p_device: x.device, p_event: x.event, p_lat: x.lat, p_lng: x.lng, p_acc: x.acc, p_loc_status: x.status});
+      if (r.error && !/activity_ping|function|schema cache/i.test(r.error.message || '')) throw r.error;
+    },
+    /* only the head admin gets rows back: the database refuses everyone else */
+    async activity(before) {
+      const s = await sb.from('activity_sessions').select('*').gte('last_seen', new Date(Date.now() - 30 * 864e5).toISOString()).order('last_seen', {ascending: false});
+      if (s.error) { if (/activity_sessions|relation|schema cache|does not exist/i.test(s.error.message || '')) return {missing: true, sessions: [], log: []}; throw s.error; }
+      let q = sb.from('activity_log').select('*').order('id', {ascending: false}).limit(200);
+      if (before) q = q.lt('id', before);
+      return {sessions: s.data, log: ok(await q)};
+    },
     /* rides whose driver link is open right now (small list, polled by the dashboard) */
     async liveRides() { return ok(await sb.from('rides').select('*').is('driver_finished_at', null).not('driver_token', 'is', null)); },
     async tripFinish(token, report, x) {
@@ -801,6 +814,29 @@ function demoApi() {
   D.riders[0].addresses = [{label: 'Home', address: '350 5th Ave, Manhattan, NY'}, {label: 'Office', address: '55 Water St, Manhattan, NY'}];
   D.riders[1].addresses = [{label: 'Home', address: '1 Main St, Monsey, NY'}];
   const fill = r => ({...r, ride_code: code(r.ride_no), owner_share: r2(num(r.price) - num(r.driver_share))});
+  /* sample activity: who is signed in, where, from which IP, and a log of what they did */
+  { const ago = m => new Date(now - m * 60000).toISOString(); let id = 0;
+    D.act = {sessions: [
+      {user_id: 'me', device_id: 'demo-me', user_name: 'Moshe', device: 'iPhone · Home Screen app', ip: '203.0.113.24', lat: 40.6782, lng: -73.9442, loc_acc: 9, loc_at: ago(0.5), loc_status: 'on', signed_in_at: ago(40), last_seen: ago(0.3)},
+      {user_id: 'p2', device_id: 'demo-p2a', user_name: 'Dispatcher Dana', device: 'Android · Chrome', ip: '198.51.100.73', lat: 41.1134, lng: -74.0438, loc_acc: 14, loc_at: ago(1), loc_status: 'on', signed_in_at: ago(95), last_seen: ago(0.8)},
+      {user_id: 'p2', device_id: 'demo-p2b', user_name: 'Dispatcher Dana', device: 'Windows · Edge', ip: '198.51.100.12', loc_status: 'denied', signed_in_at: ago(60 * 26), last_seen: ago(60 * 3), signed_out_at: ago(60 * 3)}],
+    log: []};
+    D.alog = (action, target, label, details, device, who) => { const w = who || {id: 'me', name: 'Moshe', ip: '203.0.113.24', lat: 40.6782, lng: -73.9442, acc: 9};
+      D.act.log.unshift({id: ++id, at: new Date().toISOString(), user_id: w.id, user_name: w.name, ip: w.ip, device: device || 'iPhone · Home Screen app', lat: w.lat, lng: w.lng, loc_acc: w.acc, action, target, target_id: null, label, details}); };
+    const dana = {id: 'p2', name: 'Dispatcher Dana', ip: '198.51.100.73', lat: 41.1134, lng: -74.0438, acc: 14}, danaPc = {id: 'p2', name: 'Dispatcher Dana', ip: '198.51.100.12'};
+    const old = [
+      [60 * 26, 'sign_in', null, null, {location: 'denied'}, 'Windows · Edge', danaPc], [60 * 26 - 1, 'location_off', null, null, {location: 'denied'}, 'Windows · Edge', danaPc],
+      [60 * 25, 'added', 'riders', 'Lisa Chen', {name: 'Lisa Chen', phone: '(718) 555-0156'}, 'Windows · Edge', danaPc],
+      [60 * 24, 'changed', 'rides', code(12), {price: {old: 95, new: 110}, notes: {old: '', new: 'Two suitcases'}}, 'Windows · Edge', danaPc],
+      [60 * 3, 'sign_out', null, null, {location: 'denied'}, 'Windows · Edge', danaPc],
+      [95, 'sign_in', null, null, {location: 'on'}, 'Android · Chrome', dana],
+      [80, 'added', 'rides', code(n), {pickup: 'JFK Airport, Queens, NY', dropoff: 'Lakewood, NJ', price: 185, driver_share: 130}, 'Android · Chrome', dana],
+      [62, 'changed', 'drivers', 'Yossi Levi', {phone: {old: '(718) 555-0100', new: '(718) 555-0199'}}, 'Android · Chrome', dana],
+      [40, 'sign_in', null, null, {location: 'on'}, null, null],
+      [22, 'changed', 'rides', code(n), {driver_status: {old: {leg: 0}, new: {leg: 1, phase: 'to'}}}, 'Android', {id: null, name: 'Driver link · Yossi Levi', ip: '172.58.14.201'}],
+      [12, 'changed', 'settings', 'Prices', {per_mile: {old: 2.75, new: 3}}, null, null],
+      [5, 'deleted', 'riders', 'Test Client', {name: 'Test Client', phone: '(212) 555-0000'}, 'Android · Chrome', dana]];
+    old.forEach(([m, ...a]) => { D.alog(...a); D.act.log[0].at = ago(m); }); }
   const keyOf = t => t === 'rides' ? 'ride_no' : 'id';
   const wait = v => new Promise(res => setTimeout(() => res(structuredClone(v)), 60));
   const ss = typeof sessionStorage !== 'undefined' ? sessionStorage : {getItem: () => null, setItem() {}, removeItem() {}};
@@ -815,12 +851,16 @@ function demoApi() {
       const k = keyOf(t); const r = {...row}; delete r.ride_code; delete r.owner_share;
       if (t === 'rides' && num(r.price) < 0) throw new Error('Price can\'t be negative');
       if (t === 'rides') { const cur = r.ride_no != null ? D.rides.find(x => x.ride_no === r.ride_no) || {} : {}; if (shareTooHigh({...cur, ...r})) throw new Error(SHARE_MSG); }
-      if (r[k] != null) { const i = D[t].findIndex(x => x[k] === r[k]); D[t][i] = {...D[t][i], ...r}; return wait(D[t][i]); }
-      r[k] = t === 'rides' ? ++n : uid(); D[t].push(r); return wait(t === 'rides' ? fill(r) : r);
+      const lbl = x => t === 'rides' ? code(x.ride_no) : x.name || x.full_name || '';
+      if (r[k] != null) { const i = D[t].findIndex(x => x[k] === r[k]), was = D[t][i]; D[t][i] = {...was, ...r};
+        const diff = Object.fromEntries(Object.keys(r).filter(f => JSON.stringify(was[f] ?? null) !== JSON.stringify(r[f] ?? null) && !/updated_at|owner_share|is_draft/.test(f)).map(f => [f, {old: was[f] ?? null, new: r[f] ?? null}]));
+        if (was.is_draft && !r.is_draft && r.is_draft !== undefined) D.alog('added', t, lbl(D[t][i]), r); else if (Object.keys(diff).length) D.alog('changed', t, lbl(D[t][i]), diff);
+        return wait(D[t][i]); }
+      r[k] = t === 'rides' ? ++n : uid(); D[t].push(r); D.alog('added', t, lbl(r), r); return wait(t === 'rides' ? fill(r) : r);
     },
     async newDraft() { const no = D.freeNos && D.freeNos.length ? D.freeNos.sort((a, b) => a - b).shift() : ++n; const r = {ride_no: no, is_draft: true, ride_at: new Date().toISOString(), price: 0, driver_share: 0, stops: [], rider_paid: false, driver_settled: false}; D.rides.push(r); return wait(fill(r)); },
     async delDraft(no) { const had = D.rides.some(x => x.ride_no === no && x.is_draft); D.rides = D.rides.filter(x => !(x.ride_no === no && x.is_draft)); if (had) (D.freeNos = D.freeNos || []).push(no); return wait(1); },
-    async del(t, id) { const k = keyOf(t); D[t] = D[t].filter(x => x[k] !== id); if (t === 'drivers') D.rides.forEach(r => { if (r.driver_id === id) r.driver_id = null; }); if (t === 'riders') D.rides.forEach(r => { if (r.rider_id === id) r.rider_id = null; }); return wait(1); },
+    async del(t, id) { const k = keyOf(t); const gone = D[t].find(x => x[k] === id); if (gone && !gone.is_draft) D.alog('deleted', t, t === 'rides' ? code(gone.ride_no) : gone.name || gone.full_name, gone); D[t] = D[t].filter(x => x[k] !== id); if (t === 'drivers') D.rides.forEach(r => { if (r.driver_id === id) r.driver_id = null; }); if (t === 'riders') D.rides.forEach(r => { if (r.rider_id === id) r.rider_id = null; }); return wait(1); },
     async markAll(col, id, field) { D.rides.forEach(r => { if (r[col] === id) r[field] = true; }); return wait(1); },
     async markRides(nos, patch) { D.rides.forEach(r => { if (nos.includes(r.ride_no)) Object.assign(r, patch); }); return wait(D.rides.filter(r => nos.includes(r.ride_no)).map(fill)); },
     async createInvoice(riderId, nos, total) {
@@ -866,6 +906,15 @@ function demoApi() {
     async tripOpened(token) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (r) r.driver_opened_at = r.driver_opened_at || new Date().toISOString(); return wait(1); },
     async tripLocation(token, p) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (r) Object.assign(r, {driver_lat: p.lat, driver_lng: p.lng, driver_loc_acc: p.acc, driver_loc_at: new Date().toISOString()}); D.lastLoc = p; return wait(1); },
     async liveRides() { return wait(D.rides.filter(r => !r.driver_finished_at && r.driver_token).map(fill)); },
+    async ping(x) {
+      const now = new Date().toISOString(), cur = D.act.sessions.find(a => a.user_id === 'me');
+      const loc = x.lat != null ? {lat: x.lat, lng: x.lng, loc_acc: x.acc, loc_at: now} : {};
+      if (cur) Object.assign(cur, loc, {last_seen: now, loc_status: x.status || cur.loc_status, device: x.device, signed_out_at: x.event === 'sign_out' ? now : x.event === 'beat' ? cur.signed_out_at : null});
+      else D.act.sessions.unshift({user_id: 'me', device_id: x.device_id, user_name: 'Moshe', device: x.device, ip: '203.0.113.24', loc_status: x.status, signed_in_at: now, last_seen: now, ...loc});
+      if (['sign_in', 'sign_out', 'app_open'].includes(x.event) || (x.event === 'location' && /denied|unavailable/.test(x.status))) D.alog(x.event === 'location' ? 'location_off' : x.event, null, null, {location: x.status}, x.device);
+      return wait(1);
+    },
+    async activity(before) { return wait({sessions: D.act.sessions, log: D.act.log.filter(e => !before || e.id < before).slice(0, 200)}); },
     async tripFinish(token, report, x) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); Object.assign(r, {driver_finished_at: new Date().toISOString(), driver_report: (report || '').trim() || null, driver_token: null, driver_lat: null, driver_lng: null, driver_loc_acc: null, driver_wait_minutes: x.wait, driver_tolls: x.tolls, driver_paid_out: x.paid}); if (num(x.paid) > 0) { r.price = r2(num(r.price) + Math.max(0, r2(num(x.paid)) - num(r.driver_expenses))); r.driver_expenses = Math.max(num(r.driver_expenses), r2(num(x.paid))); } if (x.collected != null) { r.driver_collected = r2(Math.max(0, num(x.collected))) || null; r.rider_paid = !!x.full; } D.done = true; return wait(1); },
     places
   };
@@ -1056,7 +1105,7 @@ const chev = '<svg class="chev" viewBox="0 0 8 14" aria-hidden="true"><path d="m
 const TABS = [['rides', 'Rides'], ['drivers', 'Drivers'], ['home', 'Home'], ['reports', 'Reports'], ['riders', 'Clients']];
 const TITLES = {settings: 'Settings', ...Object.fromEntries(TABS)};
 const visibleTabs = () => TABS.filter(([k]) => k === 'home' || can(k));
-const SUBS = {look: 'Appearance', prices: 'Prices', logins: 'Logins & Access', about: 'About', maps: 'Maps & Traffic'};
+const SUBS = {activity: 'Activity & Locations', look: 'Appearance', prices: 'Prices', logins: 'Logins & Access', about: 'About', maps: 'Maps & Traffic'};
 
 const backBtn = (label, attr) => `<button class="nb l back" ${attr} aria-label="Back to ${esc(label)}"><span class="bk">${I.chevL}</span></button>`;
 const screenTitle = () => S.sub ? SUBS[S.sub] : TITLES[S.tab] || 'Home';
@@ -1082,7 +1131,7 @@ function renderLogin(err) {
     e.preventDefault();
     if (!$('#le').value.trim() || !$('#lp').value) return renderLoginErr('Enter your email and password.');
     $('#lb').disabled = true; $('#lb').innerHTML = '<span class="spin"></span>';
-    try { await api.signIn($('#le').value.trim(), $('#lp').value); await start(); pkOffer(); }
+    try { await api.signIn($('#le').value.trim(), $('#lp').value); ACT.next = 'sign_in'; await start(); pkOffer(); }
     catch (x) { const em = $('#le') && $('#le').value; renderLogin(/invalid/i.test(x.message) ? 'That email and password don\'t match.' : x.message); if (em) $('#le').value = em; }
   };
   function renderLoginErr(m) { const em = $('#le').value; renderLogin(m); $('#le').value = em; }
@@ -1128,7 +1177,7 @@ function pkSignIn(auto) {
   const p = pkFresh(PK.pre) ? PK.pre : null; PK.pre = null;
   const ask = o => navigator.credentials.get({publicKey: pkGetOpts(o.options)}).then(c => api.pk.signIn(o.challenge_id, pkJSON(c)));
   const run = p && p.data ? ask(p.data) : (p ? p.prom : api.pk.signInOptions()).then(ask);
-  run.then(() => { PK.busy = false; return start(); }, e => {
+  run.then(() => { PK.busy = false; ACT.next = 'sign_in'; return start(); }, e => {
     PK.busy = false;
     if (!$('#pkb')) return;
     $('#pkb').disabled = false;
@@ -1202,7 +1251,7 @@ function render(keepScroll) {
     ${!S.sub && (S.tab === 'home' || S.tab === 'rides') && can('rides') ? `<button class="fab" id="fab" data-act="newride">${I.plus}<span>New Ride</span></button>` : ''}
     <nav class="tabs"><div>${tabs.map(([k, l]) => k === 'home' ? `<button data-act="home" class="mid ${S.tab === 'home' && !S.sub ? 'on' : ''}" aria-label="Home and refresh"><span class="mid-c" id="midc">${I.home()}</span></button>` : `<button data-act="tab" data-k="${k}" class="${k === S.tab ? 'on' : ''}">${I[k](k === S.tab)}${l}</button>`).join('')}</div></nav>`;
   const m = $('#main');
-  if (S.sub) ({prices: viewPrices, logins: viewLogins, about: viewAbout, maps: viewMaps, look: viewLook})[S.sub](m);
+  if (S.sub) ({activity: viewActivity, prices: viewPrices, logins: viewLogins, about: viewAbout, maps: viewMaps, look: viewLook})[S.sub](m);
   else ({home: viewHome, rides: viewRides, drivers: () => viewBook('drivers'), riders: () => viewBook('riders'), reports: viewReports, settings: viewSettings})[S.tab](m);
   if (keepScroll) $('#sc').scrollTop = y;
   $('#sc').addEventListener('scroll', onScroll, {passive: true});
@@ -1418,7 +1467,7 @@ const srow = (act, k, color, icon, label, value) => `<button class="cell ico-row
 function viewSettings(m) {
   const me = S.me;
   m.innerHTML = `<div class="grp"><div class="cell prof"><span class="av">${esc(initials(me.full_name))}</span><span class="grow"><span style="display:block;font-size:20px">${esc(me.full_name || '')}</span><span class="sec f15">${esc(me.email || '')}${roleOf(me) ? ' · ' + roleOf(me) : ''}</span></span></div></div>
-    ${canLogins() ? `<div class="grp">${me.is_admin ? srow('sub', 'prices', '#34c759', I.dollar, 'Prices', money(S.settings.per_mile) + '/mi · ' + money(hourRate(S.settings)) + '/hr') : ''}${srow('sub', 'logins', '#007aff', I.people, 'Logins & Access', loginList().length)}</div>` : ''}
+    ${canLogins() ? `<div class="grp">${me.is_admin ? srow('sub', 'prices', '#34c759', I.dollar, 'Prices', money(S.settings.per_mile) + '/mi · ' + money(hourRate(S.settings)) + '/hr') : ''}${srow('sub', 'logins', '#007aff', I.people, 'Logins & Access', loginList().length)}${me.is_owner ? srow('sub', 'activity', '', I.pin, 'Activity & Locations', S.act && S.act.sessions && S.act.sessions.length ? S.act.sessions.filter(actLive).length + ' active' : '') : ''}</div>` : ''}
     <div class="grp">${srow('sub', 'look', '', I.look, 'Appearance', LOOKS[getLook()])}${pkCan() ? srow('faceid', '', '', I.faceid, pkName() + ' Sign-in', pkSaved() && pkSaved().email === me.email ? 'On' : 'Off') : ''}</div>
     <div class="grp">${srow('sub', 'maps', '#ff3b30', I.pin, 'Maps & Traffic', C.GOOGLE_KEY ? 'On' : 'Off')}${srow('sub', 'about', '#8e8e93', I.info, 'About', '')}</div>
     <div class="grp danger-zone"><button class="cell center red" data-act="out">Sign Out</button></div>
@@ -1466,6 +1515,165 @@ function viewAbout(m) {
   m.innerHTML = `<div class="grp">${nu ? `<button class="cell vrow" data-act="getupdate"><span class="grow b">Download version ${esc(nu.version)}<span class="badge">New</span></span>${chev}</button>` : `<button class="cell vrow" data-act="checkupdate"><span class="grow">Check for Updates</span><span class="sec" id="upd_st">Version ${APP_VERSION}</span></button>`}</div>
     <div class="grp">${row('App', 'YL Chauffeur Service')}${row('Version', APP_VERSION)}${row('Rides', S.rides.length)}${row('Drivers', S.drivers.length)}${row('Clients', S.riders.length)}${row('Database', DEMO ? 'Sample' : 'Supabase')}</div>
     <p class="ft">Tip: in Safari tap Share, then Add to Home Screen, to open this like an app.</p>`;
+}
+
+/* ---------------- ACTIVITY & LOCATIONS (head admin only, database update v12) ----------------
+   While someone is signed in, their phone tells the database every minute that the app is open, and where it is
+   (the phone asks once for location; they can say no). The database adds the IP address itself and keeps a log of
+   every add, change and delete. Only the head admin's login can read any of it: the database refuses everyone else. */
+const ACT = {on: false, id: null, beat: null, loc: null, sent: null, sentAt: 0, st: 'asking', next: 'app_open'};
+function actDev() {
+  try { let d = localStorage.getItem('yl_dev'); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('yl_dev', d); } return d; }
+  catch (e) { return 'no-storage'; }
+}
+function actDevName() {
+  const u = navigator.userAgent;
+  const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /Linux|CrOS/.test(u) ? 'Computer' : 'Device';
+  const br = /EdgA?\/|EdgiOS/.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'Browser';
+  const app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  return os + ' · ' + (app ? 'Home Screen app' : br);
+}
+async function actPing(event) {
+  if (!api.ping || !S.me) return;
+  const c = ACT.loc;
+  try { await api.ping({device_id: actDev(), device: actDevName(), event, lat: c ? c.lat : null, lng: c ? c.lng : null, acc: c ? c.acc : null, status: ACT.st}); ACT.sentAt = Date.now(); if (c) ACT.sent = c; }
+  catch (e) { /* offline: the next minute tries again */ }
+}
+function actStart() {
+  if (ACT.on || !S.me) return; ACT.on = true;
+  const ev = ACT.next; ACT.next = 'app_open';
+  actPing(ev);
+  if (!navigator.geolocation) { ACT.st = 'unavailable'; actPing('location'); }
+  else ACT.id = navigator.geolocation.watchPosition(p => {
+    ACT.loc = {lat: Math.round(p.coords.latitude * 1e6) / 1e6, lng: Math.round(p.coords.longitude * 1e6) / 1e6, acc: Math.round(p.coords.accuracy || 0)};
+    const was = ACT.st; ACT.st = 'on';
+    const moved = ACT.sent ? Math.hypot((ACT.loc.lat - ACT.sent.lat) * 111000, (ACT.loc.lng - ACT.sent.lng) * 85000) : Infinity;
+    if (was !== 'on' || moved > 40 || Date.now() - ACT.sentAt > 60000) actPing('location');
+  }, e => {
+    const st = e.code === 1 ? 'denied' : 'unavailable';
+    if (ACT.st === 'on' && e.code !== 1) return;  /* no new fix for a while: keep the last one */
+    if (ACT.st !== st) { ACT.st = st; ACT.loc = null; actPing('location'); }
+  }, {enableHighAccuracy: true, maximumAge: 15000, timeout: 30000});
+  ACT.beat = setInterval(() => { if (document.visibilityState === 'visible') actPing('beat'); }, 60000);
+}
+async function actStop() {
+  if (!ACT.on) return;
+  await Promise.race([actPing('sign_out'), new Promise(r => setTimeout(r, 1500))]);
+  clearInterval(ACT.beat); if (ACT.id != null && navigator.geolocation) navigator.geolocation.clearWatch(ACT.id);
+  Object.assign(ACT, {on: false, id: null, loc: null, sent: null, st: 'asking'});
+}
+document.addEventListener('visibilitychange', () => { if (ACT.on && document.visibilityState === 'visible' && Date.now() - ACT.sentAt > 30000) actPing('beat'); });
+
+const ACT_LIVE = 150000;  /* seen in the last 2.5 minutes = active now */
+const actLive = a => !a.signed_out_at && Date.now() - new Date(a.last_seen) < ACT_LIVE;
+const actWhen = d => new Date(d).toLocaleString('en-US', {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit'});
+const actAgo = d => { const s = (Date.now() - new Date(d)) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : fmtDate(d); };
+const actMap = (lat, lng) => `https://www.openstreetmap.org/export/embed.html?bbox=${(lng - .006).toFixed(5)},${(lat - .004).toFixed(5)},${(lng + .006).toFixed(5)},${(lat + .004).toFixed(5)}&layer=mapnik&marker=${lat},${lng}`;
+const actGmaps = (lat, lng) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat + ',' + lng)}`;
+const actLoc = a => a.lat != null ? `Location ±${Math.max(1, Math.round(num(a.loc_acc)))} m` : a.loc_status === 'denied' ? 'Location refused' : a.loc_status === 'unavailable' ? 'Location not available' : 'No location yet';
+const ACT_WHAT = {rides: 'ride', drivers: 'driver', riders: 'client', profiles: 'login', settings: 'prices', invoices: 'invoice', invites: 'invite', ride_no_free: 'ride number'};
+const ACT_FIELD = {ride_at: 'Date & time', rider_id: 'Client', driver_id: 'Driver', driver_share: 'Driver\'s share', rider_paid: 'Client paid', driver_settled: 'Driver paid', tolls_paid_by: 'Tolls paid by', driver_expenses: 'Paid for client', driver_percent: 'Driver %', driver_status: 'Trip progress', driver_report: 'Driver\'s note', driver_finished_at: 'Trip finished', driver_started_at: 'Trip started', driver_opened_at: 'Link opened', driver_collected: 'Cash from client', driver_instructions: 'Note to driver', full_name: 'Name', is_admin: 'Admin', can_add_logins: 'Can add logins', see_rides: 'Sees rides', see_drivers: 'Sees drivers', see_riders: 'Sees clients', see_reports: 'Sees reports', per_mile: 'Per mile', per_hour: 'Per hour', invoice_id: 'Invoice', ride_nos: 'Rides', driver_link: 'Driver link'};
+const actField = k => ACT_FIELD[k] || k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+function actVal(k, v) {
+  if (v == null || v === '') return '—';
+  if (k === 'rider_id') return riderName(v);
+  if (k === 'driver_id') return driverName(v);
+  if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+  if (/price|share|tolls$|expenses|collected|per_mile|per_hour|total/.test(k) && !isNaN(v)) return money(v);
+  if (/_at$/.test(k) && !isNaN(Date.parse(v))) return fmtDate(v);
+  if (k === 'stops' && Array.isArray(v)) return v.length ? v.join(' → ') : 'none';
+  if (typeof v === 'object') return JSON.stringify(v).replace(/[{}"]/g, '').replace(/,/g, ', ').replace(/:/g, ': ');
+  return String(v);
+}
+function actText(e) {
+  const w = ACT_WHAT[e.target] || e.target || '', l = e.label ? ' ' + e.label : '';
+  const keys = e.details && typeof e.details === 'object' ? Object.keys(e.details) : [];
+  switch (e.action) {
+    case 'sign_in': return 'Signed in';
+    case 'sign_out': return 'Signed out';
+    case 'app_open': return 'Opened the app';
+    case 'location_off': return (e.details || {}).location === 'denied' ? 'Said no to sharing location' : 'Location not available';
+    case 'password': return 'Changed the password of ' + (e.label || 'a login');
+    case 'added': return e.target === 'settings' ? 'Set the prices' : 'Added ' + w + l;
+    case 'deleted': return 'Deleted ' + w + l;
+    case 'changed':
+      if (e.target === 'settings') return 'Changed the prices: ' + keys.map(actField).join(', ').toLowerCase();
+      return 'Changed ' + w + l + (keys.length ? ': ' + keys.slice(0, 4).map(actField).join(', ').toLowerCase() + (keys.length > 4 ? '…' : '') : '');
+    default: return e.action;
+  }
+}
+async function actLoad(more) {
+  try {
+    const before = more && S.act && S.act.log.length ? S.act.log[S.act.log.length - 1].id : null;
+    const d = await api.activity(before);
+    S.act = more && S.act ? {...S.act, log: [...S.act.log, ...d.log], end: d.log.length < 200} : {...d, end: d.log.length < 200, at: Date.now()};
+  } catch (e) { S.act = {err: e.message || String(e), sessions: [], log: []}; }
+  if (S.sub === 'activity') viewActivity($('#main'), true);
+}
+let actTimer = null;
+function viewActivity(m, loaded) {
+  if (!m || !S.me || !S.me.is_owner) return;
+  if (!loaded && (!S.act || Date.now() - (S.act.at || 0) > 10000)) actLoad();
+  clearInterval(actTimer);
+  actTimer = setInterval(() => { if (S.sub !== 'activity') return clearInterval(actTimer); if (!document.hidden) actLoad(); }, 15000);
+  const A = S.act, tab = S.actTab || 'now', who = S.actUser || null;
+  const seg = `<div class="seg" role="tablist" style="margin-bottom:6px">${[['now', 'Signed in'], ['log', 'Log']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-at="${k}">${l}</button>`).join('')}</div>`;
+  let body = '';
+  if (!A) body = '<div class="empty">Loading…</div>';
+  else if (A.missing) body = '<div class="empty"><b>One database step needed</b>Run database update v12 (update-v12-activity.sql) in Supabase, then come back here.</div>';
+  else if (A.err) body = `<div class="empty"><b>Couldn't load</b>${esc(A.err)}</div>`;
+  else if (tab === 'now') {
+    const live = A.sessions.filter(actLive), rest = A.sessions.filter(a => !actLive(a));
+    const row = a => { const i = A.sessions.indexOf(a), on = actLive(a);
+      return `<button class="cell av-row" data-sess="${i}"><span class="av">${esc(initials(a.user_name))}</span><span class="grow"><span style="display:block">${esc(a.user_name || 'Unknown')}${a.user_id === S.me.id ? ' <span class="sec">(you)</span>' : ''}</span>
+        <span class="sec f13" style="display:block"><i class="live-dot${on ? ' on' : ''}"></i>${on ? 'Active now' : a.signed_out_at ? 'Signed out ' + esc(actAgo(a.signed_out_at)) : 'Last seen ' + esc(actAgo(a.last_seen))} · ${esc(a.device || 'Unknown device')}</span>
+        <span class="sec f13" style="display:block">IP ${esc(a.ip || 'unknown')} · <span class="${a.lat != null ? 'loc-on' : 'loc-off'}">${esc(actLoc(a))}</span></span></span>${chev}</button>`; };
+    body = `<div class="hd">Active now · ${live.length}</div>${live.length ? `<div class="grp">${live.map(row).join('')}</div>` : '<p class="ft">Nobody has the app open right now.</p>'}
+      ${rest.length ? `<div class="hd">Earlier (last 30 days)</div><div class="grp">${rest.map(row).join('')}</div>` : ''}
+      <p class="ft">Updates every 15 seconds. A phone counts as active while the app is open on it. Location shows when the person allowed it on that phone.</p>`;
+  } else {
+    const list = A.log.filter(e => !who || e.user_id === who.id);
+    let day = '';
+    const rows = list.map(e => { const d = new Date(e.at).toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'}), head = d !== day ? (day ? '</div>' : '') + `<div class="hd">${esc(d)}</div><div class="grp">` : ''; day = d;
+      return head + `<button class="cell" data-log="${A.log.indexOf(e)}"><span class="grow"><span style="display:block">${esc(actText(e))}</span><span class="sec f13">${esc(tm(e.at))} · ${esc(e.user_name || 'Unknown')} · IP ${esc(e.ip || '—')}${e.lat != null ? ' · ' + I.pin.replace('<svg', '<svg style="width:12px;height:12px;vertical-align:-1px"') : ''}</span></span>${chev}</button>`; }).join('') + (day ? '</div>' : '');
+    body = `${who ? `<div class="grp"><button class="cell" data-act-clear="1"><span class="grow">Showing only <b>${esc(who.name)}</b></span><span class="blue">Show everyone</span></button></div>` : ''}
+      ${list.length ? rows : '<div class="empty"><b>Nothing yet</b>Sign-ins and every add, change and delete show up here.</div>'}
+      ${!A.end ? '<div class="grp" style="margin-top:16px"><button class="cell center blue" data-act-more="1">Show older</button></div>' : ''}
+      <p class="ft">Every add, change and delete is recorded by the database, with the exact time and IP address. Nobody can change or delete this log.</p>`;
+  }
+  m.innerHTML = seg + body + '<p class="ft" style="padding-bottom:24px"><b>Only you can see this screen.</b> Other admins don\'t have it, and the database refuses to show them this information.</p>';
+  m.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { S.actTab = b.dataset.at; viewActivity(m, true); top0(); });
+  m.querySelectorAll('[data-sess]').forEach(b => b.onclick = () => actSession(A.sessions[+b.dataset.sess]));
+  m.querySelectorAll('[data-log]').forEach(b => b.onclick = () => actEntry(A.log[+b.dataset.log]));
+  const cl = m.querySelector('[data-act-clear]'); if (cl) cl.onclick = () => { S.actUser = null; viewActivity(m, true); };
+  const mo = m.querySelector('[data-act-more]'); if (mo) mo.onclick = () => { mo.textContent = 'Loading…'; actLoad(true); };
+}
+const actRow = (k, v, raw) => `<div class="cell"><span class="grow sec" style="flex:0 0 auto;margin-right:12px">${k}</span><span style="text-align:right;word-break:break-word;margin-left:auto">${raw ? v : esc(v)}</span></div>`;
+const actMapBox = (a, title) => a.lat != null ? `<div class="live-map"><iframe title="${esc(title)}" src="${esc(actMap(num(a.lat), num(a.lng)))}"></iframe></div>` : `<div class="live-map"><div class="live-nomap sec f15">${I.pin}<span>${esc(actLoc(a))}</span></div></div>`;
+function actSession(a) {
+  const on = actLive(a);
+  const L = layer(a.user_name || 'Signed in', 'Back', `${actMapBox(a, 'Location of ' + (a.user_name || ''))}
+    <div class="grp">${actRow('Status', `<i class="live-dot${on ? ' on' : ''}"></i>${on ? 'Active now' : a.signed_out_at ? 'Signed out' : 'Away'}`, 1)}${actRow('Device', a.device || '—')}${actRow('IP address', a.ip || '—')}
+      ${a.lat != null ? actRow('Location', `<a class="blue" href="${esc(actGmaps(a.lat, a.lng))}" target="_blank" rel="noopener">${esc(num(a.lat).toFixed(6) + ', ' + num(a.lng).toFixed(6))}</a>`, 1) + actRow('Accurate to', '±' + Math.max(1, Math.round(num(a.loc_acc))) + ' m') + actRow('Location from', actWhen(a.loc_at)) : actRow('Location', actLoc(a))}
+      ${actRow('Signed in', a.signed_in_at ? actWhen(a.signed_in_at) : '—')}${actRow('Last seen', actWhen(a.last_seen))}${a.signed_out_at ? actRow('Signed out', actWhen(a.signed_out_at)) : ''}</div>
+    ${a.user_agent ? `<p class="ft" style="word-break:break-word">Browser: ${esc(a.user_agent)}</p>` : ''}
+    ${a.lat != null ? `<a class="big-btn nav-btn tp-nav" href="${esc(actGmaps(a.lat, a.lng))}" target="_blank" rel="noopener">${I.pin}Open in Google Maps</a>` : ''}
+    <button class="big-btn light" id="as_log" style="margin-top:0">See what ${esc(String(a.user_name || 'they').split(' ')[0])} did</button>`);
+  L.el.querySelector('#as_log').onclick = () => { L.close(); S.actTab = 'log'; S.actUser = {id: a.user_id, name: a.user_name}; viewActivity($('#main'), true); top0(); };
+}
+function actEntry(e) {
+  const d = e.details && typeof e.details === 'object' ? e.details : null;
+  const isDiff = e.action === 'changed' && d && Object.values(d).every(v => v && typeof v === 'object' && 'new' in v);
+  const hide = /^(id|created_at|ride_no|ride_code|device_id|location)$/;
+  const changes = !d ? '' : isDiff
+    ? `<div class="hd">What changed</div><div class="grp">${Object.entries(d).map(([k, v]) => `<div class="cell"><span class="grow"><span class="sec f13" style="display:block">${esc(actField(k))}</span><s class="sec">${esc(actVal(k, v.old))}</s> → <b>${esc(actVal(k, v.new))}</b></span></div>`).join('')}</div>`
+    : (rows => rows ? `<div class="hd">${e.action === 'deleted' ? 'What was deleted' : 'Details'}</div><div class="grp">${rows}</div>` : '')(Object.entries(d).filter(([k, v]) => !hide.test(k) && v != null && v !== '' && !(Array.isArray(v) && !v.length)).map(([k, v]) => actRow(esc(actField(k)), actVal(k, v))).join(''));
+  layer('Activity', 'Back', `<div class="grp"><div class="cell"><span class="grow b" style="font-size:17px">${esc(actText(e))}</span></div>
+      ${actRow('Who', e.user_name || 'Unknown')}${actRow('When', actWhen(e.at))}${actRow('IP address', e.ip || '—')}${actRow('Device', e.device || '—')}
+      ${e.lat != null ? actRow('Location', `<a class="blue" href="${esc(actGmaps(e.lat, e.lng))}" target="_blank" rel="noopener">${esc(num(e.lat).toFixed(6) + ', ' + num(e.lng).toFixed(6))}</a> <span class="sec">±${Math.max(1, Math.round(num(e.loc_acc)))} m</span>`, 1) : actRow('Location', 'Not shared')}</div>
+    ${changes}
+    ${e.lat != null ? actMapBox(e, 'Where it happened') : ''}
+    ${e.user_agent ? `<p class="ft" style="word-break:break-word;padding-bottom:24px">Browser: ${esc(e.user_agent)}</p>` : ''}`);
 }
 
 /* ---------------- SHEETS ---------------- */
@@ -2429,7 +2637,7 @@ document.addEventListener('click', async e => {
   else if (a === 'login') loginForm(S.profiles.find(p => p.id === el.dataset.id));
   else if (a === 'close') goBack();
   else if (a === 'faceid') pkSettings();
-  else if (a === 'out') actionSheet(`Signed in as ${S.me.email || S.me.full_name}`, [{label: 'Sign Out', danger: true, run: async () => { clearNav(); await api.signOut(); S.me = null; S.tab = 'home'; S.sub = null; renderLogin(); }}]);
+  else if (a === 'out') actionSheet(`Signed in as ${S.me.email || S.me.full_name}`, [{label: 'Sign Out', danger: true, run: async () => { clearNav(); await actStop(); S.act = null; await api.signOut(); S.me = null; S.tab = 'home'; S.sub = null; renderLogin(); }}]);
   else if (a === 'savesettings') {
     const s = {per_mile: num($('#s_mile').value), per_hour: num($('#s_hour').value), driver_percent: Math.min(100, num($('#s_pct').value))};
     try { await api.saveSettings(s); S.settings = {...S.settings, ...s}; toast('Prices saved'); }
@@ -2776,7 +2984,7 @@ function renderSetPassword(err) {
     if (a.length < 6) return renderSetPassword('Use at least 6 characters.');
     if (a !== b) return renderSetPassword('The two passwords don\'t match.');
     $('#pb').disabled = true; $('#pb').innerHTML = '<span class="spin"></span>';
-    try { await api.setMyPassword(a); S.me.needs_password = false; await loadAll(); render(); toast('Password saved'); }
+    try { await api.setMyPassword(a); S.me.needs_password = false; await loadAll(); render(); toast('Password saved'); ACT.next = 'sign_in'; actStart(); }
     catch (x) { renderSetPassword(x.message || String(x)); }
   };
 }
@@ -2784,7 +2992,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.10';
+const APP_VERSION = '1.11';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
@@ -2860,7 +3068,7 @@ function startUpdateChecks() {
 async function start() {
   if (!history.state || history.state.n == null) { history.replaceState({n: 0}, ''); history.pushState({n: 0}, ''); }
   $('#root').innerHTML = '<div class="empty" style="padding-top:40vh">Loading…</div>';
-  try { S.me = await api.me(); if (S.me.needs_password) return renderSetPassword(); await loadAll(); render(); startUpdateChecks(); }
+  try { S.me = await api.me(); if (S.me.needs_password) return renderSetPassword(); await loadAll(); render(); startUpdateChecks(); actStart(); }
   catch (e) { fail(e); renderLogin('Could not load your account: ' + (e.message || e)); }
 }
 /* test hook, sample mode only (lets the automated tests read the numbers) */
