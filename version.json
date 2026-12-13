@@ -1,10 +1,7 @@
 {
   "version": "1.11",
   "notes": [
-    "Head admin only: new Settings screen Activity & Locations (needs database update v12)",
-    "Signed in: who has the app open right now, on which device, their IP address and their location on a map",
-    "Log: who added, changed or deleted what (rides, drivers, clients, logins, prices, invoices), plus sign in and sign out, with the exact time and IP address",
-    "When the app opens, the phone asks once to share location. People can say no; the head admin sees that they did",
-    "Nobody else can see this screen or this information, including other admins: the database itself refuses"
+    "Faster system approval",
+    "Behind-the-scenes reliability and speed improvements"
   ]
 }
