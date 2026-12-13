@@ -1,0 +1,51 @@
+// Activity & Locations (v1.11, database update v12): head admin sees who is signed in, where, which IP,
+// and a log of who did what. Others don't get the screen. Demo build, no network.  Run: node activity.mjs [light|dark]
+import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
+const scheme = process.argv[2] || 'light';
+const b = await chromium.launch();
+const ctx = await b.newContext({...devices['iPhone 14'], deviceScaleFactor: 2, colorScheme: scheme, permissions: ['geolocation'], geolocation: {latitude: 40.678178, longitude: -73.944158, accuracy: 8}});
+await ctx.route(/openstreetmap/, r => r.fulfill({contentType: 'text/html', body: '<body style="margin:0;background:#dfe8d8;display:flex;align-items:center;justify-content:center;font:14px sans-serif;color:#555;height:100vh">Map (OpenStreetMap)</body>'}));
+const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+let pass = 0, fail = 0; const check = (n, ok, got) => { ok ? pass++ : fail++; console.log(ok ? 'ok  ' : 'FAIL', n, '|', got); };
+const T = s => p.textContent(s).then(t => (t || '').replace(/\s+/g, ' ').trim());
+const shot = n => p.screenshot({path: `/tmp/t/shots/act-${scheme}-${n}.png`});
+await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(1200);
+await p.click('[data-act=profile]'); await p.waitForTimeout(300);
+check('head admin sees Activity & Locations in Settings', await p.locator('[data-k=activity]').count() === 1, 'row');
+await p.click('[data-k=activity]'); await p.waitForTimeout(600);
+const now = await T('#main');
+check('own phone is active now with its location', /Active now · 2/.test(now) && /iPhone · Safari/.test(now) && /Moshe \(you\)/.test(now) && /Location ±8 m/.test(now), now.slice(0, 160));
+check('IP shows for each person', /IP 198\.51\.100\.73/.test(now) && /IP 203\.0\.113\.24/.test(now), 'ips');
+check('a refused location is shown', /Location refused/.test(now), 'refused');
+await shot('1signedin');
+await p.click('[data-sess]:has-text("Dispatcher Dana")'); await p.waitForTimeout(500);
+const det = await T('.sheet-bg:last-child');
+check('detail shows IP, exact coordinates and accuracy', /IP address ?198\.51\.100\.73/.test(det) && /41\.113400, -74\.043800/.test(det) && /±14 m/.test(det), det.slice(0, 200));
+await shot('2person');
+await p.click('#as_log'); await p.waitForTimeout(400);
+const only = await T('#main');
+check('"See what they did" filters the log to that person', /Showing only Dispatcher Dana/.test(only) && !/Driver link/.test(only), only.slice(0, 120));
+await p.click('[data-act-clear]'); await p.waitForTimeout(300);
+const log = await T('#main');
+check('log has my sign-in from this session', /Signed in/.test(log) && /Moshe/.test(log), 'sign in');
+check('log shows a change with its fields', /Changed ride #\d{4}: price, notes/.test(log), 'change');
+check('driver link actions are logged', /Driver link · Yossi Levi/.test(log), 'driver');
+await shot('3log');
+await p.click('.cell:has-text("price, notes")'); await p.waitForTimeout(400);
+const ch = await T('.sheet-bg:last-child');
+check('log entry shows old → new, time with seconds, IP', /\$95 → \$110/.test(ch) && /IP address ?198\.51\.100\.12/.test(ch) && /:\d\d (AM|PM)/.test(ch), ch.slice(0, 220));
+await shot('4entry');
+await p.goBack(); await p.waitForTimeout(300); await p.goBack(); await p.waitForTimeout(300); await p.goBack(); await p.waitForTimeout(300);
+// a real change made in the app shows up in the log
+const dn = await p.evaluate(async () => { const y = window.__yls; const d = y.S.drivers[0]; await y.api.save('drivers', {...d, phone: '(347) 555-9999'}); return d.name; });
+await p.evaluate(() => { const y = window.__yls; y.S.tab = 'settings'; y.S.sub = 'activity'; y.S.actTab = 'log'; y.S.act = null; y.render(); });
+await p.waitForTimeout(600);
+check('a save from the app is logged', (await T('#main')).includes(`Changed driver ${dn}: phone`), dn);
+// someone who is not the head admin
+await p.evaluate(() => { const y = window.__yls; y.S.me = {...y.S.me, is_owner: false}; y.S.sub = null; y.S.tab = 'settings'; y.render(); });
+await p.waitForTimeout(300);
+check('other admins have no Activity row', await p.locator('[data-k=activity]').count() === 0, 'hidden');
+await p.evaluate(() => { const y = window.__yls; y.S.sub = 'activity'; y.render(); });
+check('and the screen stays empty for them even if opened', (await T('#main')) === '', 'empty');
+console.log(`${pass} passed, ${fail} failed`, errs.length ? errs : 'no JS errors'); await b.close();
+process.exit(fail || errs.length ? 1 : 0);

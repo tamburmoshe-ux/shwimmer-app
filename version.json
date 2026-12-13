@@ -1,10 +1,10 @@
 {
-  "version": "1.10",
+  "version": "1.11",
   "notes": [
-    "New Client and New Driver: Import from Phone Contacts fills in the name, phone and email (and the address, for clients)",
-    "If the contact has 2 or more numbers, the app asks which one to use",
-    "Works right away on Android. On iPhone, turn on one Safari setting once (the app shows how), or pick a contact card file",
-    "Clients and drivers now have an Email box (needs database update v11)",
-    "New Ride: the quick New client and New driver boxes have From Contacts too"
+    "Head admin only: new Settings screen Activity & Locations (needs database update v12)",
+    "Signed in: who has the app open right now, on which device, their IP address and their location on a map",
+    "Log: who added, changed or deleted what (rides, drivers, clients, logins, prices, invoices), plus sign in and sign out, with the exact time and IP address",
+    "When the app opens, the phone asks once to share location. People can say no; the head admin sees that they did",
+    "Nobody else can see this screen or this information, including other admins: the database itself refuses"
   ]
 }
