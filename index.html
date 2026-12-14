@@ -551,8 +551,14 @@ main{padding-bottom:24px}
 .tp-box>*{position:relative;z-index:1}
 .tp-box.err{box-shadow:inset 0 0 0 1.5px light-dark(#ff9f0aa0,#ff9f0ab0)}
 .tp-box.busy{box-shadow:inset 0 0 0 1.5px #ff9f0a40}
-.tp-box>.tp-rim{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:visible;opacity:1}
-.tp-rim rect{fill:none;stroke-width:2;stroke-linecap:butt}
+.tp-box>.tp-rim{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:visible}
+.tp-rim{opacity:0;transition:opacity .35s ease}
+.tp-rim.run{opacity:1}.tp-rim.settle{opacity:0;transition:opacity .7s ease .55s}
+.tp-rim rect{fill:none;stroke-width:2;stroke-linecap:butt;stroke:#ff9f0a;stroke-opacity:.26;transition:stroke .9s ease}
+.tp-rim.run rect{animation:rimRun 3s linear infinite}
+.tp-rim.settle.ok rect{stroke:#34c759}
+@keyframes rimRun{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
+@media (prefers-reduced-motion:reduce){.tp-rim.run rect{animation-duration:9s}}
 
 /* ---- flights (1.13): flight card (design B) with reload button and the running line while it loads ---- */
 .flt{position:relative;overflow:hidden;isolation:isolate;background:var(--cell);border-radius:14px;box-shadow:inset 0 0 0 1.5px light-dark(#34c75980,#30d15880);transition:box-shadow .9s ease}
@@ -781,39 +787,25 @@ function flightCardHTML(f, no, state, why) {
     <div class="flt-ends"><span><b>${esc(a.id || '')}</b> ${esc(a.time_label || '')}</span><span class="flt-mid">${esc(s.mid)}</span><span><b>${esc(b.id || '')}</b> ${esc(b.time_label || '')}</span></div>
     <div class="flt-chips">${chips.map(c => `<span>${c}</span>`).join('')}${ago}</div>`;
 }
-/* a thin line that runs around a box while it loads or saves, then settles green (orange if it failed) */
+/* a thin line that runs around a box while it loads or saves, then settles green (orange if it failed).
+   The browser's own animation engine moves it (CSS), so it stays smooth on phones. One streak made of
+   layers that all end at the head and get longer toward the tail: a soft fade with no seams. */
 function makeRim(b) {
   if (b._rim) return b._rim;
-  const NS = 'http://www.w3.org/2000/svg', ORG = [255, 159, 10], GRN = [52, 199, 89], LAP = 3000, LEN = 24, N = 16;
-  const mix = (a, c, t) => a.map((x, i) => Math.round(x + (c[i] - x) * t));
+  const NS = 'http://www.w3.org/2000/svg', LEN = 24, N = 10;
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'tp-rim'); svg.setAttribute('aria-hidden', 'true'); svg.style.display = 'none';
-  /* one smooth streak: N layers that all end at the head and get longer toward the tail, so they stack up into a soft fade with no gaps or seams */
-  const segs = Array.from({length: N}, (_, i) => { const r = document.createElementNS(NS, 'rect'), len = LEN * (i + 1) / N; r.setAttribute('pathLength', '100'); r.setAttribute('stroke-dasharray', len + ' ' + (100 - len)); r._len = len; svg.appendChild(r); return r; });
+  const segs = Array.from({length: N}, (_, i) => { const r = document.createElementNS(NS, 'rect'), len = LEN * (i + 1) / N;
+    r.setAttribute('pathLength', '100'); r.setAttribute('stroke-dasharray', `0 ${100 - len} ${len} 0`); svg.appendChild(r); return r; });
   b.prepend(svg);
-  let pos = 0, sp = 0, mode = 'off', from = 0, t0 = 0, last = 0, raf = 0, toCol = GRN;
-  const size = () => { const w = b.clientWidth, h = b.clientHeight, rx = Math.max(0, (parseFloat(getComputedStyle(b).borderTopLeftRadius) || 12) - .75);
-    segs.forEach(r => { r.setAttribute('x', '.875'); r.setAttribute('y', '.875'); r.setAttribute('rx', rx); r.setAttribute('width', Math.max(0, w - 1.75)); r.setAttribute('height', Math.max(0, h - 1.75)); }); };
+  let mode = 'off', t = 0;
+  const size = () => { const w = b.clientWidth, h = b.clientHeight, rx = Math.max(0, (parseFloat(getComputedStyle(b).borderTopLeftRadius) || 12) - 1);
+    segs.forEach(r => { r.setAttribute('x', '1'); r.setAttribute('y', '1'); r.setAttribute('rx', rx); r.setAttribute('width', Math.max(0, w - 2)); r.setAttribute('height', Math.max(0, h - 2)); }); };
   if (window.ResizeObserver) new ResizeObserver(() => mode !== 'off' && size()).observe(b);
-  const frame = now => {
-    const dt = last ? Math.min(now - last, 50) : 16; last = now;
-    let col = ORG, alpha = 1;
-    if (mode === 'spin') { sp = Math.min(1, sp + dt / 350); alpha = Math.min(1, sp * 1.5); }
-    else {
-      const t = Math.min(1, (now - t0) / 1300), e = 1 - t;
-      sp = from * e * e;                                    // glide to a stop
-      col = mix(ORG, toCol, Math.min(1, t * 1.6));
-      alpha = t < .5 ? 1 : 1 - (t - .5) / .5;               // then fade away into the green rim
-      if (t >= 1) { mode = 'off'; svg.style.display = 'none'; raf = 0; last = 0; return; }
-    }
-    pos = (pos + dt / LAP * 100 * sp) % 100;
-    const c = 'rgb(' + col.join(',') + ')';
-    segs.forEach(r => { r.setAttribute('stroke-dashoffset', String(-(pos - r._len))); r.setAttribute('stroke', c); r.setAttribute('stroke-opacity', String(.2 * alpha)); });
-    raf = requestAnimationFrame(frame);
-  };
-  const run = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
   return b._rim = {
-    spin() { if (mode === 'spin') return; if (mode === 'off') { size(); svg.style.display = ''; } mode = 'spin'; run(); },
-    stop(ok) { if (mode !== 'spin') return; mode = 'settle'; from = sp; t0 = performance.now(); toCol = ok ? GRN : ORG; run(); }
+    spin() { if (mode === 'spin') return; clearTimeout(t); if (mode === 'off') { size(); svg.style.display = ''; void svg.getBoundingClientRect(); }
+      mode = 'spin'; svg.classList.remove('settle', 'ok', 'bad'); svg.classList.add('run'); },
+    stop(ok) { if (mode !== 'spin') return; mode = 'settle'; svg.classList.add('settle', ok ? 'ok' : 'bad');
+      t = setTimeout(() => { if (mode !== 'settle') return; mode = 'off'; svg.classList.remove('run', 'settle', 'ok', 'bad'); svg.style.display = 'none'; }, 1500); }
   };
 }
 /* put a live flight card in box. req: {token} on the driver link, or {ride_no, flight_no, date} in the office; plus airport and dir */
