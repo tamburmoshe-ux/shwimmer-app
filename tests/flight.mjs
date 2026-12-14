@@ -13,7 +13,7 @@ await p.click('.tabs [data-k=rides]'); await p.waitForTimeout(200); await p.clic
 check('no flight box for a normal ride', await p.$eval('#f_fltbox', e => e.hidden), 'hidden');
 await p.fill('#f_from', 'JFK Airport, Queens, NY'); await p.fill('#f_to', '120 Lee Ave, Brooklyn, NY'); await p.waitForTimeout(400);
 check('pickup at JFK: flight box shows', !(await p.$eval('#f_fltbox', e => e.hidden)), await txt('#f_fltwhy'));
-check('it says the flight lands at JFK', (await txt('#f_fltwhy')) === 'Landing at JFK', await txt('#f_fltwhy'));
+check('it says the flight lands at JFK', (await txt('#f_fltwhy')) === 'Pickup at JFK: landing time', await txt('#f_fltwhy'));
 await p.click('#f_flt'); await p.type('#f_flt', 'b'); await p.waitForTimeout(500);
 let sug = await p.$$eval('#f_fltbox li', e => e.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
 check('one letter: airlines and live flights', sug.some(x => /B6 · JetBlue/.test(x)) && sug.some(x => /BA 117/.test(x)), sug.join(' / '));
@@ -38,14 +38,14 @@ await p.keyboard.press('Enter'); await p.waitForTimeout(700);
 check('Enter keeps the typed number and checks it', (await p.inputValue('#f_flt')) === 'LY 1' && /El Al/.test(await txt('#f_fltprev')), await txt('#f_fltprev'));
 /* drop-off at the airport */
 await p.fill('#f_from', '1 Main St, Monsey, NY'); await p.fill('#f_to', 'Newark Liberty Airport, NJ'); await p.waitForTimeout(400);
-check('drop-off at Newark: leaving from EWR', (await txt('#f_fltwhy')) === 'Leaving from EWR', await txt('#f_fltwhy'));
+check('drop-off at Newark: leaving from EWR', (await txt('#f_fltwhy')) === 'Drop-off at EWR: departure time', await txt('#f_fltwhy'));
 const row = await p.evaluate(() => { const s = document.querySelector('#f_flt'); return s.value; });
 check('flight number kept', row === 'LY 1', row);
 /* drop-off at JFK but the flight lands at JFK: the flight decides, codes not cities */
 await p.fill('#f_to', 'JFK Airport, Queens, NY'); await p.waitForTimeout(400);
 await p.fill('#f_flt', 'B6 1002'); await p.keyboard.press('Enter'); await p.waitForTimeout(800);
-check('the flight decides: landing at JFK', (await txt('#f_fltwhy')) === 'Landing at JFK', await txt('#f_fltwhy'));
-check('airport codes, not cities', /· [A-Z]{3} → JFK/.test(await txt('#f_fltprev')) && /Lands/.test(await txt('#f_fltprev')), await txt('#f_fltprev'));
+check('drop-off at JFK: departure time', (await txt('#f_fltwhy')) === 'Drop-off at JFK: departure time', await txt('#f_fltwhy'));
+check('airport codes, and a warning when the flight leaves from elsewhere', /· [A-Z]{3} → JFK/.test(await txt('#f_fltprev')) && /leaves from [A-Z]{3}, not JFK/.test(await txt('#f_fltprev')), await txt('#f_fltprev'));
 await p.evaluate(() => { document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); });
 
 /* the office ride view: the JFK ride in the demo has flight B6 1124 */

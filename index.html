@@ -582,6 +582,17 @@ html:root .flt.flt{box-shadow:inset 0 0 0 1.5px light-dark(#34c75980,#30d15880)}
 .flt-pl{position:absolute;top:0;left:var(--p);transform:translateX(-50%) rotate(90deg);width:24px;height:24px;color:var(--label);background:radial-gradient(circle,var(--cell) 55%,#0000 56%)}
 .flt-pl svg{width:24px;height:24px;display:block}
 .flt-track.off .flt-done,.flt-track.off .flt-pl{opacity:.3}
+/* in the air: the plane rocks gently and leaves two smoke trails from its engines */
+.flt-smoke{display:none;position:absolute;height:2px;width:64px;left:calc(var(--p) - 70px);border-radius:2px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,var(--sec) 0 5px,#0000 5px 9px);background-size:18px 2px;
+  -webkit-mask:linear-gradient(90deg,#0000,#000 85%);mask:linear-gradient(90deg,#0000,#000 85%);opacity:.75;animation:fltSmoke .6s linear infinite}
+.flt-smoke.t{top:5px}.flt-smoke.u{top:18px;animation-delay:-.3s}
+.flt-track.air .flt-smoke{display:block}
+.flt-track.air .flt-pl{animation:fltRock 2.6s ease-in-out infinite}
+@keyframes fltSmoke{to{background-position:-18px 0}}
+@keyframes fltRock{0%,100%{transform:translateX(-50%) translateY(0) rotate(90deg)}25%{transform:translateX(-50%) translateY(-2.5px) rotate(84deg)}75%{transform:translateX(-50%) translateY(2.5px) rotate(96deg)}}
+@media (prefers-reduced-motion:reduce){.flt-track.air .flt-pl,.flt-smoke{animation:none}}
+
 .flt-ends{display:flex;justify-content:space-between;gap:6px;font-size:13px;color:var(--sec);white-space:nowrap}
 .flt-ends b{color:var(--label);font-size:15px}.flt-mid{color:var(--label);font-weight:600}
 .flt-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
@@ -739,9 +750,10 @@ function fltState(f) {
   const mid = cancelled ? 'Cancelled' : landed ? 'Landed' : departed ? (left != null ? hm(left) + ' left' : 'In the air') : f.dir === 'dep' && toGo != null ? 'Departs in ' + hm(toGo) : 'Not departed yet';
   return {p, tag, mid, landed, departed, cancelled};
 }
-/* the flight decides: if it lands at our airport it is an arrival, if it leaves from there a departure */
-const fltDir = (f, ap) => { if (!f || !f.ok || !ap) return f; const a = f.arr && f.arr.id, d = f.dep && f.dep.id;
-  return {...f, dir: a === ap ? 'arr' : d === ap ? 'dep' : f.dir, elsewhere: a !== ap && d !== ap}; };
+/* the address decides: pickup at the airport = show the landing, drop-off at the airport = show the departure.
+   If the flight doesn't land at (or leave from) that airport, say so. */
+const fltDir = (f, ap, dir) => { if (!f || !f.ok || !ap) return f; dir = dir === 'dep' ? 'dep' : 'arr'; const ours = dir === 'dep' ? f.dep : f.arr;
+  return {...f, dir, off: ours && ours.id && ours.id !== ap ? ours.id : ''}; };
 const fltDay = d => { const m = String(d || '').match(/(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}) : ''; };
 const FLT_RELOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
 const FLT_PLANE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
@@ -759,8 +771,8 @@ function flightCardHTML(f, no, state, why) {
   const ago = f.fetched_at ? `<span class="flt-ago">Checked ${esc(agoText(f.fetched_at))}</span>` : '';
   return head(title) + `
     <div class="flt-eta"><b>${big}</b>${was}<span class="flt-tag ${s.tag[1]}">${esc(s.tag[0])}</span></div>
-    ${f.elsewhere ? `<div class="flt-warn">This flight doesn't land at or leave from this ride's airport. Check the number.</div>` : ''}${f.other_date ? `<div class="flt-warn">Showing ${esc(fltDay(f.date))}. No flight on the ride's date.</div>` : ''}
-    <div class="flt-track${s.cancelled ? ' off' : ''}" style="--p:${(s.p * 100).toFixed(1)}%"><i class="flt-line"></i><i class="flt-done"></i><i class="flt-dot a"></i><i class="flt-dot b${s.landed ? ' on' : ''}"></i><span class="flt-pl">${FLT_PLANE}</span></div>
+    ${f.off ? `<div class="flt-warn">This flight ${arr ? 'lands at' : 'leaves from'} ${esc(f.off)}, not ${esc(f.airport || 'this ride\'s airport')}. Check the number.</div>` : ''}${f.other_date ? `<div class="flt-warn">Showing ${esc(fltDay(f.date))}. No flight on the ride's date.</div>` : ''}
+    <div class="flt-track${s.cancelled ? ' off' : ''}${s.departed && !s.landed && !s.cancelled ? ' air' : ''}" style="--p:${(s.p * 100).toFixed(1)}%"><i class="flt-line"></i><i class="flt-done"></i><i class="flt-dot a"></i><i class="flt-dot b${s.landed ? ' on' : ''}"></i><i class="flt-smoke t"></i><i class="flt-smoke u"></i><span class="flt-pl">${FLT_PLANE}</span></div>
     <div class="flt-ends"><span><b>${esc(a.id || '')}</b> ${esc(a.time_label || '')}</span><span class="flt-mid">${esc(s.mid)}</span><span><b>${esc(b.id || '')}</b> ${esc(b.time_label || '')}</span></div>
     <div class="flt-chips">${chips.map(c => `<span>${c}</span>`).join('')}${ago}</div>`;
 }
@@ -802,13 +814,13 @@ function makeRim(b) {
 function mountFlight(box, req, first, onDraw) {
   box.classList.add('flt'); box.innerHTML = '<div class="flt-in"></div>';
   const inner = box.firstChild, rim = makeRim(box), no = flightFmt(req.flight_no) || req.flight_no || '';
-  let data = first && first.ok != null ? fltDir(first, req.airport) : null, busy = false, err = false, why = '';
+  let data = first && first.ok != null ? fltDir(first, req.airport, req.dir) : null, busy = false, err = false, why = '';
   const draw = () => { inner.innerHTML = flightCardHTML(data, no, busy ? 'busy' : err ? 'err' : '', why); box.classList.toggle('busy', busy); box.classList.toggle('err', err && !busy);
     inner.querySelector('.flt-rl').onclick = e => { e.preventDefault(); e.stopPropagation(); load(true); }; if (onDraw) onDraw(); };
   const load = async force => {
     if (busy || !box.isConnected) return; busy = true; err = false; rim.spin(); draw();
     let ok = true;
-    try { const [v] = await Promise.all([api.flight({action: 'status', ...req, force: !!force}), new Promise(r => setTimeout(r, 1100))]); if (v && v.error) throw new Error(v.error); data = fltDir(v, req.airport); ok = !!(v && (v.ok || v.reason)); }
+    try { const [v] = await Promise.all([api.flight({action: 'status', ...req, force: !!force}), new Promise(r => setTimeout(r, 1100))]); if (v && v.error) throw new Error(v.error); data = fltDir(v, req.airport, req.dir); ok = !!(v && (v.ok || v.reason)); }
     catch (e) { ok = false; err = true; why = (e && e.message) || ''; console.warn('flight', e); }
     busy = false; rim.stop(ok && !(data && data.reason === 'not_found')); draw();
   };
@@ -1073,14 +1085,14 @@ function demoApi() {
       const no = flightFmt(b.token ? ride && ride.flight_no : b.flight_no || (ride && ride.flight_no)), now = new Date();
       if (!no) return {ok: false, reason: 'no_flight'};
       if (/^XX/.test(no)) return {ok: false, reason: 'not_found', flight_no: no, fetched_at: now.toISOString()};
-      const h = [...no].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), dur = 150 + h % 90, late = /1124/.test(no) || h % 2 ? 28 : 0, arr = b.dir !== 'dep' || /1002/.test(no);   // B6 1002 always lands (tests a drop-off at the airport)
+      const h = [...no].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), dur = 150 + h % 90, late = /1124/.test(no) || h % 2 ? 28 : 0, arr = b.dir !== 'dep', lands = arr || /1002/.test(no);   // B6 1002 always lands at the airport (tests a wrong flight)
       const pad = n => String(n).padStart(2, '0'), iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`, lab = d => d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
       const side = (id, city, d, delay, terminal, gate) => ({id, city, terminal, gate, time: iso(d), time_label: lab(d), sched: '', sched_label: lab(new Date(d - delay * 60000)), status: ''});
       const far = /^LY/.test(no) ? ['TLV', 'Tel Aviv'] : /^BA/.test(no) ? ['LHR', 'London'] : /1124/.test(no) ? ['FLL', 'Fort Lauderdale'] : [['MCO', 'Orlando'], ['MIA', 'Miami'], ['LAX', 'Los Angeles'], ['ATL', 'Atlanta']][h % 4], ap = b.airport || 'JFK';
       const ours = new Date(Math.round((now.getTime() + (arr ? 72 : 130) * 60000) / 60000) * 60000);
       const other = new Date(ours.getTime() + (arr ? -dur : dur) * 60000);
-      const dep = arr ? side(far[0], far[1], other, late, '', '') : side(ap, 'New York', ours, late, '4', 'B32'), ar = arr ? side(ap, 'New York', ours, late, '5', '12') : side(far[0], far[1], other, late, '', '');
-      if (arr) dep.status = 'Departed';
+      const dep = lands ? side(far[0], far[1], other, late, '', '') : side(ap, 'New York', ours, late, '4', 'B32'), ar = lands ? side(ap, 'New York', ours, late, '5', '12') : side(far[0], far[1], other, late, '', '');
+      if (lands) dep.status = 'Departed';
       return {ok: true, flight_no: no, airline: airlineOf(no), date: iso(now).slice(0, 10), code: arr ? 'EN_ROUTE' : 'SCHEDULED_STATUS', status: late ? 'Delayed' : 'On time', delay_dep: late, delay_arr: late,
         dep, arr: ar, duration: dur, updated_label: 'Updated 3m ago', source: 'Demo', airport: ap, dir: arr ? 'arr' : 'dep', fetched_at: now.toISOString()};
     },
@@ -2265,7 +2277,7 @@ function rideForm(r, pre) {
     const p = pts(), a = airportCode(p[0]), b = airportCode(p[p.length - 1]);
     const ap = a ? {code: a, dir: 'arr'} : b ? {code: b, dir: 'dep'} : null, was = fl.ap ? fl.ap.dir + fl.ap.code : '';
     fl.ap = ap; g('f_fltbox').hidden = !ap && !g('f_flt').value.trim();
-    g('f_fltwhy').textContent = ap ? (ap.dir === 'arr' ? `Landing at ${ap.code}` : `Leaving from ${ap.code}`) : 'Not an airport ride';
+    g('f_fltwhy').textContent = ap ? (ap.dir === 'arr' ? `Pickup at ${ap.code}: landing time` : `Drop-off at ${ap.code}: departure time`) : 'Not an airport ride';
     if ((ap ? ap.dir + ap.code : '') !== was) { fl.shown = ''; fltCheck(); }
   }
   /* flights in the air now heading to that airport (one request per airport, when the field is first used) */
@@ -2296,10 +2308,9 @@ function rideForm(r, pre) {
       const v = await api.flight({action: 'status', flight_no: no, date, airport: fl.ap.code, dir: fl.ap.dir, ride_no: r && !draft ? r.ride_no : undefined});
       if (n !== fl.n) return;
       if (!v || !v.ok) { prev.className = 'flt-prev warn'; prev.textContent = `No flight ${no} found${date ? ' on ' + fltDay(date) : ''}. Check the number.`; return; }
-      const f = fltDir(v, fl.ap.code), s = fltState(f), ours = f.dir === 'dep' ? f.dep || {} : f.arr || {};
-      g('f_fltwhy').textContent = f.elsewhere ? `Not to or from ${fl.ap.code}` : f.dir === 'arr' ? `Landing at ${fl.ap.code}` : `Leaving from ${fl.ap.code}`;
-      prev.className = f.elsewhere ? 'flt-prev warn' : 'flt-prev ok';
-      prev.innerHTML = `<b>${esc(f.airline || airlineOf(no) || no)}</b> · ${esc((f.dep && f.dep.id) || '?')} → ${esc((f.arr && f.arr.id) || '?')}<br>${f.dir === 'dep' ? 'Leaves' : 'Lands'} ${esc(ours.time_label || '?')}${f.other_date ? ' on ' + esc(fltDay(f.date)) : ''}${f.elsewhere ? `<br>This flight doesn't go to or from ${esc(fl.ap.code)}. Check the number.` : ''}${ours.terminal ? ' · Terminal ' + esc(ours.terminal) : ''} · <span class="flt-tag ${s.tag[1]}">${esc(s.tag[0])}</span>`;
+      const f = fltDir(v, fl.ap.code, fl.ap.dir), s = fltState(f), ours = f.dir === 'dep' ? f.dep || {} : f.arr || {};
+      prev.className = f.off ? 'flt-prev warn' : 'flt-prev ok';
+      prev.innerHTML = `<b>${esc(f.airline || airlineOf(no) || no)}</b> · ${esc((f.dep && f.dep.id) || '?')} → ${esc((f.arr && f.arr.id) || '?')}<br>${f.dir === 'dep' ? 'Leaves' : 'Lands'} ${esc(ours.time_label || '?')}${f.other_date ? ' on ' + esc(fltDay(f.date)) : ''}${f.off ? `<br>This flight ${f.dir === 'dep' ? 'leaves from' : 'lands at'} ${esc(f.off)}, not ${esc(fl.ap.code)}. Check the number.` : ''}${ours.terminal ? ' · Terminal ' + esc(ours.terminal) : ''} · <span class="flt-tag ${s.tag[1]}">${esc(s.tag[0])}</span>`;
     } catch (e) { if (n !== fl.n) return; fl.shown = ''; prev.className = 'flt-prev warn'; prev.textContent = 'Could not check the flight right now (' + ((e && e.message) || 'no answer') + '). It is still saved with the ride.'; }
   }
   { const inp = g('f_flt'), ul = fltUl(); let t;
