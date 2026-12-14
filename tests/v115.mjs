@@ -31,6 +31,13 @@ await p.screenshot({path: `${out}-2suggest.png`});
 await p.click('#f_route .sug ul li >> nth=0'); await p.waitForTimeout(200);
 check('tapping a suggestion fills it', (await p.inputValue('#f_from')).length > 3, await p.inputValue('#f_from'));
 
+/* 2b) filling the route doesn't move anything on the form */
+const pos = () => p.evaluate(() => ['#f_from', '#f_to', '#f_price', '.sfoot'].map(q => Math.round(document.querySelector(q).getBoundingClientRect().top)).join(','));
+const pos0 = await pos();
+await p.click('#f_to'); await p.keyboard.type('Lakew'); await p.waitForTimeout(400); await p.locator('#f_route ul:not([hidden]) li').first().click(); await p.waitForTimeout(800);
+check('route filled, price suggested: nothing on the form moved', (await pos()) === pos0, pos0 + ' -> ' + await pos());
+await p.fill('#f_to', '');
+
 /* 3) a box showing 0: typing 55 gives 55 */
 await p.fill('#f_to', 'Lakewood, NJ'); await p.waitForTimeout(500);
 await p.click('#f_drv'); await p.waitForTimeout(300); await p.click('.cell.av-row:has-text("Yossi Levi")'); await p.waitForTimeout(300);
@@ -38,7 +45,9 @@ await p.click('#f_paytog'); await p.waitForTimeout(200);
 await p.evaluate(() => { const e = document.querySelector('#f_pct'); e.value = '0'; e.dispatchEvent(new Event('input', {bubbles: true})); });
 await p.click('#f_pct'); await p.keyboard.type('55'); await p.waitForTimeout(100);
 check('percent showing 0: typing 55 gives 55, not 055', (await p.inputValue('#f_pct')) === '55', await p.inputValue('#f_pct'));
-await p.evaluate(() => { const e = document.querySelector('#f_pct'); e.value = '0'; }); await p.click('#f_pct'); await p.click('#f_price'); await p.waitForTimeout(100);
+await p.evaluate(() => { const e = document.querySelector('#f_pct'); e.value = '0'; }); await p.click('#f_pct'); await p.evaluate(() => { const e = document.querySelector('#f_pct'); e.value = '0'; }); await p.keyboard.press('End'); await p.keyboard.type('55'); await p.waitForTimeout(80);
+check('even if a 0 is still there, typing 55 gives 55', (await p.inputValue('#f_pct')) === '55', await p.inputValue('#f_pct'));
+await p.evaluate(() => { const e = document.querySelector('#f_pct'); e.value = '0'; }); await p.click('#f_price'); await p.click('#f_pct'); await p.click('#f_price'); await p.waitForTimeout(100);
 check('tap a 0 and leave without typing: the 0 stays', (await p.inputValue('#f_pct')) === '0', await p.inputValue('#f_pct'));
 await closeAll(); await p.evaluate(() => document.querySelectorAll('.sheet-bg, .layer').forEach(x => x.remove()));
 
@@ -47,7 +56,7 @@ await p.click('.tabs [data-k=drivers]'); await p.waitForTimeout(300);
 await p.click('[data-act=person][data-t=drivers]:has-text("Ahmed Khan")'); await p.waitForTimeout(500);
 await p.click('#sheet #sv'); await p.waitForTimeout(300); await p.click('.as button:has-text("Edit Contact")'); await p.waitForTimeout(500);
 const segs = await p.$$eval('#p_ptype button', e => e.map(x => x.textContent));
-check('pay rate choices: Percent, Per ride, Per hour, None', segs.join('|') === 'Percent|Per ride|Per hour|None', segs.join('|'));
+check('pay rate choices: Percent, Per hour, None (no Per ride)', segs.join('|') === 'Percent|Per hour|None', segs.join('|'));
 await p.click('#p_ptype [data-v=hour]'); await p.fill('#p_pval', '40');
 check('per hour shows "$ … Per hour"', (await p.textContent('#p_plabel')) === 'Per hour' && !(await p.isHidden('#p_ppre')) && await p.isHidden('#p_ppct'), await p.textContent('#p_plabel'));
 await p.screenshot({path: `${out}-3payhour.png`});

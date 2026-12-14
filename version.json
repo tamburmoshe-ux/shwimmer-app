@@ -3,9 +3,9 @@
   "notes": [
     "New Ride button always shows on the Home screen too",
     "Addresses are only suggested, never typed in for you",
-    "Phone keyboard no longer covers the boxes at the bottom, and tapping a box doesn't make the screen jump",
+    "Phone keyboard no longer covers the boxes at the bottom, and the form no longer jumps while you add the route",
     "Tapping a box that shows 0 clears it, so 55 stays 55 (not 055)",
-    "Drivers can be paid a fixed amount per hour",
+    "Drivers can be paid a fixed amount per hour (Per ride is no longer offered)",
     "Send the driver link by WhatsApp",
     "Driver link: \"Paid for client\" is now \"Layout money for client\""
   ]
