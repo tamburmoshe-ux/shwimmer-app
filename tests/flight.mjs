@@ -41,6 +41,11 @@ await p.fill('#f_from', '1 Main St, Monsey, NY'); await p.fill('#f_to', 'Newark 
 check('drop-off at Newark: leaving from EWR', (await txt('#f_fltwhy')) === 'Leaving from EWR', await txt('#f_fltwhy'));
 const row = await p.evaluate(() => { const s = document.querySelector('#f_flt'); return s.value; });
 check('flight number kept', row === 'LY 1', row);
+/* drop-off at JFK but the flight lands at JFK: the flight decides, codes not cities */
+await p.fill('#f_to', 'JFK Airport, Queens, NY'); await p.waitForTimeout(400);
+await p.fill('#f_flt', 'B6 1002'); await p.keyboard.press('Enter'); await p.waitForTimeout(800);
+check('the flight decides: landing at JFK', (await txt('#f_fltwhy')) === 'Landing at JFK', await txt('#f_fltwhy'));
+check('airport codes, not cities', /· [A-Z]{3} → JFK/.test(await txt('#f_fltprev')) && /Lands/.test(await txt('#f_fltprev')), await txt('#f_fltprev'));
 await p.evaluate(() => { document.querySelectorAll('.sheet-bg').forEach(x => x.remove()); });
 
 /* the office ride view: the JFK ride in the demo has flight B6 1124 */
