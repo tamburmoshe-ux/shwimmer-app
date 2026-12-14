@@ -41,8 +41,11 @@ await p.click('.tabs [data-k=drivers]'); await p.waitForTimeout(300);
 await p.click('[data-act=person][data-t=drivers]:has-text("Marcus Reed")'); await p.waitForTimeout(500);
 await p.click('#sheet #sv'); await p.waitForTimeout(300); await p.click('.as button:has-text("Edit Contact")'); await p.waitForTimeout(500);
 check('Edit Contact also has the pay rate', !!(await p.$('#p_ptype')), 'p_ptype present');
-await p.click('#p_ptype [data-v=amount]'); await p.fill('#p_pval', '55'); await p.click('[data-ok]:visible'); await p.waitForTimeout(500);
-check('fixed $55 saved from Edit Contact', (await drv('Marcus Reed')).pay_type === 'amount' && (await drv('Marcus Reed')).pay_value === 55, JSON.stringify([(await drv('Marcus Reed')).pay_type, (await drv('Marcus Reed')).pay_value]));
+check('1.15: Per ride is no longer offered', !(await p.$('#p_ptype [data-v=amount]')), (await p.$$eval('#p_ptype button', e => e.map(x => x.textContent))).join('|'));
+await p.click('[data-ok]:visible'); await p.waitForTimeout(500);
+/* a driver who already had a fixed amount per ride (from before 1.15) keeps it */
+await p.evaluate(() => Object.assign(window.__yls.S.drivers.find(d => d.name === 'Marcus Reed'), {pay_type: 'amount', pay_value: 55}));
+check('fixed $55 kept on an older driver', (await drv('Marcus Reed')).pay_type === 'amount' && (await drv('Marcus Reed')).pay_value === 55, JSON.stringify([(await drv('Marcus Reed')).pay_type, (await drv('Marcus Reed')).pay_value]));
 await closeAll();
 await p.click('.tabs [data-k=rides]'); await p.click('#fab'); await p.waitForTimeout(400);
 await p.fill('#f_price', '200'); await p.dispatchEvent('#f_price', 'input');
@@ -57,9 +60,9 @@ await closeAll();
 
 // new driver with a pay rate
 await p.click('.tabs [data-k=drivers]'); await p.waitForTimeout(300); await p.click('[data-act=newperson][data-t=drivers]'); await p.waitForTimeout(400);
-await p.fill('#p_name', 'Test Driver'); await p.click('#p_ptype [data-v=amount]'); await p.fill('#p_pval', '45'); await p.click('#sheet [data-ok], #sheet #sv'); await p.waitForTimeout(500);
+await p.fill('#p_name', 'Test Driver'); await p.click('#p_ptype [data-v=hour]'); await p.fill('#p_pval', '45'); await p.click('#sheet [data-ok], #sheet #sv'); await p.waitForTimeout(500);
 const td = await drv('Test Driver');
-check('new driver saved with a fixed $45', td && td.pay_type === 'amount' && td.pay_value === 45, JSON.stringify(td && [td.pay_type, td.pay_value]));
+check('new driver saved with $45 per hour', td && td.pay_type === 'hour' && td.pay_value === 45, JSON.stringify(td && [td.pay_type, td.pay_value]));
 // "None": no pay filled in on rides
 await closeAll(); await p.click('.tabs [data-k=drivers]'); await p.waitForTimeout(300);
 await p.click('[data-act=person][data-t=drivers]:has-text("Ahmed Khan")'); await p.waitForTimeout(500);
