@@ -12,7 +12,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const KEY = Deno.env.get("SERPAPI_KEY") ?? "";
-const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+// the server key: the new secret key (sb_secret_...) when the project has one, else the legacy service_role key
+const serverKey = (() => { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); const v = k.default || Object.values(k)[0]; if (v) return String(v); } catch (_) { /* not set */ } return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""; })();
+const db = createClient(Deno.env.get("SUPABASE_URL")!, serverKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const out = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
@@ -21,7 +23,9 @@ const FORCE_GAP = 60e3;      // the reload button refetches at most once a minut
 const memo = new Map<string, { at: number; v: unknown }>();
 const remember = (k: string, ms: number) => { const m = memo.get(k); return m && Date.now() - m.at < ms ? m.v : null; };
 
-const cleanNo = (s: string) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+// the airline's 3-letter code (JBU1002) becomes its 2-letter code (B6 1002)
+const ICAO: Record<string, string> = { JBU: "B6", DAL: "DL", AAL: "AA", UAL: "UA", SWA: "WN", ASA: "AS", NKS: "NK", FFT: "F9", AAY: "G4", SCX: "SY", MXY: "MX", HAL: "HA", ACA: "AC", WJA: "WS", ELY: "LY", BAW: "BA", VIR: "VS", DLH: "LH", AFR: "AF", KLM: "KL", SWR: "LX", AUA: "OS", IBE: "IB", ITY: "AZ", TAP: "TP", EIN: "EI", SAS: "SK", FIN: "AY", THY: "TK", UAE: "EK", QTR: "QR", ETD: "EY", SVA: "SV", MSR: "MS", ETH: "ET", AIC: "AI", JAL: "JL", ANA: "NH", KAL: "KE", CPA: "CX", SIA: "SQ", AMX: "AM", AVA: "AV", CMP: "CM", LAN: "LA", VOI: "Y4", NAX: "DY", ICE: "FI", AEA: "UX", LOT: "LO", AEE: "A3", ISR: "6H", AIZ: "IZ" };
+const cleanNo = (s: string) => { const c = String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); const m = c.match(/^([A-Z]{3})(\d{1,4}[A-Z]?)$/); return m && ICAO[m[1]] ? ICAO[m[1]] + m[2] : c; };
 const fmtNo = (s: string) => { const m = cleanNo(s).match(/^([A-Z0-9]{2})(\d{1,4}[A-Z]?)$/); return m ? `${m[1]} ${m[2]}` : ""; };
 const nyDate = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 
@@ -39,7 +43,9 @@ async function serp(params: Record<string, string>) {
 const side = (a: any) => a ? { id: a.id || "", city: a.city || "", terminal: a.terminal && a.terminal !== "-" ? String(a.terminal) : "", gate: a.gate && a.gate !== "-" ? String(a.gate) : "",
   time: a.time || "", time_label: a.time_label || "", sched: a.scheduled_time || "", sched_label: a.scheduled_time_label || "", status: a.status || "" } : null;
 async function lookup(no: string, date: string, airport: string, dir: string) {
-  const j = await serp({ engine: "google", q: `${no} flight status`, hl: "en", gl: "us", no_cache: "true" });
+  let j: any;
+  try { j = await serp({ engine: "google", q: `${no} flight status`, hl: "en", gl: "us", no_cache: "true" }); }
+  catch (e) { if (/any results/i.test((e as Error).message)) j = {}; else throw e; }
   const fr = j.flight_result;
   if (!fr || !Array.isArray(fr.dates) || !fr.dates.length) return { ok: false, reason: "not_found", flight_no: no, fetched_at: new Date().toISOString() };
   const day = fr.dates.find((d: any) => d.date === date) || fr.dates.find((d: any) => d.date > date) || fr.dates[fr.dates.length - 1];
@@ -78,6 +84,7 @@ Deno.serve(async (req) => {
       // the driver link: only its own ride's flight
       if (String(b.token).length < 40) return out({ error: "This trip link is no longer active" }, 403);
       const r = await db.from("rides").select("ride_no, ride_at, flight_no, ride_flights(data)").eq("driver_token", b.token).is("driver_finished_at", null).maybeSingle();
+      if (r.error) return out({ error: "Database: " + r.error.message }, 500);
       if (!r.data) return out({ error: "This trip link is no longer active" }, 403);
       ride = r.data;
     } else {
@@ -86,7 +93,8 @@ Deno.serve(async (req) => {
       const u = jwt ? await db.auth.getUser(jwt) : null;
       if (!u || u.error || !u.data.user) return out({ error: "Please sign in again" }, 401);
       const p = await db.from("profiles").select("id").eq("id", u.data.user.id).maybeSingle();
-      if (!p.data) return out({ error: "Not allowed" }, 403);
+      if (p.error) return out({ error: "Database: " + p.error.message }, 500);
+      if (!p.data) return out({ error: "Not allowed (no login profile found)" }, 403);
       if (b.action === "inbound") return out(airport ? await inbound(airport, dir) : { ok: true, flights: [] });
       if (b.ride_no) { const r = await db.from("rides").select("ride_no, ride_at, flight_no, ride_flights(data)").eq("ride_no", b.ride_no).maybeSingle(); ride = r.data; }
     }
