@@ -582,31 +582,20 @@ html:root .flt.flt{box-shadow:inset 0 0 0 1.5px light-dark(#34c75980,#30d15880)}
 .flt-pl{position:absolute;top:0;left:var(--p);transform:translateX(-50%) rotate(90deg);width:24px;height:24px;color:var(--label);background:radial-gradient(circle,var(--cell) 55%,#0000 56%)}
 .flt-pl svg{width:24px;height:24px;display:block}
 .flt-track.off .flt-done,.flt-track.off .flt-pl{opacity:.3}
-/* the flight line, with colour: a sky gradient for the distance flown, a glowing plane,
-   and while in the air the plane rocks gently with soft smoke puffs from its two engines */
-.flt{--sky1:light-dark(#38bdf8,#22d3ee);--sky2:light-dark(#6366f1,#818cf8);--sky3:light-dark(#d946ef,#f472b6);--puff:light-dark(#93c5fd,#a5f3fc)}
-.flt-track{height:30px}
-.flt-line,.flt-done{top:13px;height:4px}
-.flt-line{background:repeating-linear-gradient(90deg,var(--fill) 0 6px,#0000 6px 10px)}
-.flt-done{background:linear-gradient(90deg,var(--sky1),var(--sky2) 60%,var(--sky3));box-shadow:0 0 10px light-dark(#6366f155,#818cf888)}
-.flt-dot{top:8.5px;width:13px;height:13px;border:3px solid var(--sky1);background:var(--cell)}
-.flt-dot.b{border-color:var(--ter)}.flt-dot.b.on{border-color:var(--sky3)}
-.flt-pl{top:1px;width:28px;height:28px;color:var(--sky2);background:none;filter:drop-shadow(0 0 5px light-dark(#6366f188,#818cf8cc))}
-.flt-pl svg{width:28px;height:28px}
-.flt-track.off .flt-pl,.flt-track.off .flt-done{filter:grayscale(1);opacity:.35}
-.flt-smoke{display:none;position:absolute;height:8px;width:78px;left:calc(var(--p) - 84px);pointer-events:none;
-  background:radial-gradient(circle at 50% 50%,var(--puff) 0 2.4px,#0000 3.4px) 0 0/13px 8px repeat-x;filter:blur(.6px);
-  -webkit-mask:linear-gradient(90deg,#0000,#000 80%);mask:linear-gradient(90deg,#0000,#000 80%);animation:fltSmoke .55s linear infinite}
-.flt-smoke.t{top:4px}.flt-smoke.u{top:18px;animation-delay:-.27s}
-.flt-track.air .flt-smoke{display:block}
-.flt-track.air .flt-pl{animation:fltRock 2.6s ease-in-out infinite}
-@keyframes fltSmoke{to{background-position:-13px 0}}
-@keyframes fltRock{0%,100%{transform:translateX(-50%) translateY(0) rotate(90deg)}25%{transform:translateX(-50%) translateY(-2.5px) rotate(84deg)}75%{transform:translateX(-50%) translateY(2.5px) rotate(96deg)}}
-@media (prefers-reduced-motion:reduce){.flt-track.air .flt-pl,.flt-smoke{animation:none}}
+/* while in the air: the plane floats slowly up and down and leaves two soft fading contrails from its engines */
+.flt-track{height:28px}
+.flt-line,.flt-done{top:12px;height:3px}
+.flt-pl{top:2px;background:none}
+.flt-trail{display:none;position:absolute;height:2px;width:72px;left:calc(var(--p) - 78px);border-radius:2px;pointer-events:none;transform-origin:right center;
+  background:linear-gradient(90deg,#0000,light-dark(#00000040,#ffffff59));filter:blur(.7px);animation:fltTrail 3.2s ease-in-out infinite}
+.flt-trail.t{top:5px}.flt-trail.u{top:19px}
+.flt-track.air .flt-trail{display:block}
+.flt-track.air .flt-pl{animation:fltFloat 3.2s ease-in-out infinite}
+@keyframes fltFloat{0%,100%{transform:translateX(-50%) translateY(-1.5px) rotate(90deg)}50%{transform:translateX(-50%) translateY(1.5px) rotate(90deg)}}
+@keyframes fltTrail{0%,100%{transform:translateY(-1.5px) scaleX(1);opacity:.9}50%{transform:translateY(1.5px) scaleX(.82);opacity:.6}}
+@media (prefers-reduced-motion:reduce){.flt-track.air .flt-pl,.flt-trail{animation:none}}
 .flt-tag{border-radius:20px;padding:2px 9px;font-size:13px}
 .flt-tag.orange{background:light-dark(#fff1e6,#3a2508)}.flt-tag.green{background:light-dark(#e8f6ec,#0f2e17)}.flt-tag.red{background:light-dark(#ffe9e7,#3a1210)}
-.flt-mid{background:linear-gradient(90deg,var(--sky2),var(--sky3));-webkit-background-clip:text;background-clip:text;color:#0000}
-.flt-t svg{color:var(--sky2)}
 
 .flt-ends{display:flex;justify-content:space-between;gap:6px;font-size:13px;color:var(--sec);white-space:nowrap}
 .flt-ends b{color:var(--label);font-size:15px}.flt-mid{color:var(--label);font-weight:600}
@@ -787,7 +776,7 @@ function flightCardHTML(f, no, state, why) {
   return head(title) + `
     <div class="flt-eta"><b>${big}</b>${was}<span class="flt-tag ${s.tag[1]}">${esc(s.tag[0])}</span></div>
     ${f.off ? `<div class="flt-warn">This flight ${arr ? 'lands at' : 'leaves from'} ${esc(f.off)}, not ${esc(f.airport || 'this ride\'s airport')}. Check the number.</div>` : ''}${f.other_date ? `<div class="flt-warn">Showing ${esc(fltDay(f.date))}. No flight on the ride's date.</div>` : ''}
-    <div class="flt-track${s.cancelled ? ' off' : ''}${s.departed && !s.landed && !s.cancelled ? ' air' : ''}" style="--p:${(s.p * 100).toFixed(1)}%"><i class="flt-line"></i><i class="flt-done"></i><i class="flt-dot a"></i><i class="flt-dot b${s.landed ? ' on' : ''}"></i><i class="flt-smoke t"></i><i class="flt-smoke u"></i><span class="flt-pl">${FLT_PLANE}</span></div>
+    <div class="flt-track${s.cancelled ? ' off' : ''}${s.departed && !s.landed && !s.cancelled ? ' air' : ''}" style="--p:${(s.p * 100).toFixed(1)}%"><i class="flt-line"></i><i class="flt-done"></i><i class="flt-dot a"></i><i class="flt-dot b${s.landed ? ' on' : ''}"></i><i class="flt-trail t"></i><i class="flt-trail u"></i><span class="flt-pl">${FLT_PLANE}</span></div>
     <div class="flt-ends"><span><b>${esc(a.id || '')}</b> ${esc(a.time_label || '')}</span><span class="flt-mid">${esc(s.mid)}</span><span><b>${esc(b.id || '')}</b> ${esc(b.time_label || '')}</span></div>
     <div class="flt-chips">${chips.map(c => `<span>${c}</span>`).join('')}${ago}</div>`;
 }
