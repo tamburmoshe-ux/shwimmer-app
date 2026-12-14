@@ -683,6 +683,18 @@ html.tp-lock,html.tp-lock body{overflow:hidden;overscroll-behavior:none;height:1
 .tp-fix .tp-cbtn{width:50px;height:50px;background:light-dark(#e5e5ea,#3a3a3c);color:var(--label)}
 .tp-fix .tp-cbtn svg{width:25px;height:25px}
 .tp-fix .tp-client{gap:8px}
+
+/* ---- v1.15 ---- */
+.ic.wa{background:#25d366!important;color:#fff}
+a.cell.ico-row{text-decoration:none;color:var(--label)}
+/* phone keyboard open: the app is only as tall as the space above the keyboard */
+html.kb,html.kb body{top:var(--vvt,0)!important;bottom:auto!important;height:var(--vvh,100%)!important}
+html.kb .sheet-bg,html.kb .tpage{top:var(--vvt,0)!important;bottom:auto!important;height:var(--vvh,100%)!important}
+html.kb .tabs,html.kb .fab{display:none!important}
+html.kb .scroller{padding-bottom:16px}
+html.kb .sfoot{padding-bottom:8px}
+html.kb .tpage.tp-fix{overflow-y:auto;justify-content:flex-start;padding-bottom:16px}
+html.kb .tpage.tp-fix .tp-sp{display:none}
 </style>
 </head>
 <body>
@@ -1213,10 +1225,11 @@ function quote(s, mode, miles, minutes) {   /* by hour: charged to the minute (1
 /* "None" is stored as pay_type 'amount' with no value (no database change needed): no pay is filled in on rides */
 function driverPay(d, s) {
   if (d && d.pay_type === 'amount' && d.pay_value != null) return {type: 'amount', value: num(d.pay_value)};
+  if (d && d.pay_type === 'hour' && d.pay_value != null) return {type: 'hour', value: num(d.pay_value)};   /* v1.15: a fixed amount per hour of the ride */
   if (d && d.pay_type === 'amount') return {type: 'none', value: null};
   return {type: 'percent', value: d && d.pay_type === 'percent' && d.pay_value != null ? num(d.pay_value) : num(s.driver_percent)};
 }
-const payText = (d, s) => { const p = driverPay(d, s); return p.type === 'none' ? 'None, you type it on each ride' : p.type === 'amount' ? money(p.value) + ' per ride' : r2(p.value) + '% of the price' + (d && d.pay_value != null ? '' : ' (default)'); };
+const payText = (d, s) => { const p = driverPay(d, s); return p.type === 'none' ? 'None, you type it on each ride' : p.type === 'amount' ? money(p.value) + ' per ride' : p.type === 'hour' ? money(p.value) + ' per hour' : r2(p.value) + '% of the price' + (d && d.pay_value != null ? '' : ' (default)'); };
 
 /* ---------------- APPEARANCE ---------------- */
 const LOOKS = {auto: 'Automatic', light: 'Light', dark: 'Dark'};
@@ -1455,18 +1468,56 @@ function render(keepScroll) {
   $('#sc').addEventListener('scroll', onScroll, {passive: true});
   onScroll();
 }
-let fabT, lastY = 0;
 function onScroll() {
   const n = $('#nav'), c = $('#sc'), f = $('#fab'); if (!n || !c) return;
   n.classList.toggle('sc', c.scrollTop > 30);
-  if (!f) return;
-  const y = c.scrollTop, atEnd = y + c.clientHeight >= c.scrollHeight - 90 && c.scrollHeight > c.clientHeight + 20;
-  if (Math.abs(y - lastY) > 2) f.classList.add('away');
-  lastY = y; clearTimeout(fabT);
-  fabT = setTimeout(() => { if (!atEnd) f.classList.remove('away'); }, 500);
-  if (atEnd) f.classList.add('away');
+  /* the New Ride button stays put on Home and Rides (v1.15): no hiding while scrolling or at the end of the list */
 }
 addEventListener('scroll', () => { if (scrollY || document.documentElement.scrollTop) scrollTo(0, 0); }, {passive: true});
+/* ---- v1.15: typing on a phone ----
+   1) The screen shrinks to the part above the keyboard, so nothing hides behind it, and the box being typed in scrolls into view.
+   2) Tapping a box no longer makes the whole screen jump: the box gets the keyboard without the browser shifting the page.
+   3) A box that shows 0 is emptied when tapped, so typing 55 gives 55, not 055 (the 0 comes back if nothing is typed). */
+const isTextBox = el => !!el && !el.readOnly && !el.disabled && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|color|file|date|datetime-local|time|month|week|hidden|image)$/i.test(el.type)));
+const kbOpen = () => document.documentElement.classList.contains('kb');
+const typingNow = () => isTextBox(document.activeElement);
+/* keyboard up (either kind of phone browser): screens that fit themselves to the phone keep their layout until typing ends */
+let fullH = innerHeight; addEventListener('resize', () => { if (!typingNow()) fullH = innerHeight; else fullH = Math.max(fullH, innerHeight); });
+const keyboardUp = () => typingNow() && (kbOpen() || innerHeight < fullH - 80);
+{ const de = document.documentElement, vv = window.visualViewport;
+  const scrollParent = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight + 1) return p; } return null; };
+  const reveal = () => { const el = document.activeElement; if (!isTextBox(el) || !kbOpen()) return; const sc = scrollParent(el); if (!sc) return;
+    const box = sc.getBoundingClientRect(), head = sc.querySelector(':scope > .sh'), foot = sc.querySelector(':scope > .sfoot');
+    const top = box.top + (head ? head.offsetHeight : 0) + 8, bot = (foot ? foot.getBoundingClientRect().top : box.bottom) - 8;
+    const row = (el.closest('.fr, .tp-box, .tile, .sbox-row') || el).getBoundingClientRect();
+    if (row.bottom > bot || row.top < top) sc.scrollBy({top: row.top < top ? row.top - top : Math.min(row.bottom - bot, row.top - top), behavior: 'smooth'}); };
+  let rt;
+  const sync = () => {
+    const open = !!vv && typingNow() && vv.height < de.clientHeight - 80;
+    de.classList.toggle('kb', open);
+    if (open) { de.style.setProperty('--vvh', Math.round(vv.height) + 'px'); de.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px'); }
+    else { de.style.removeProperty('--vvh'); de.style.removeProperty('--vvt'); }
+    clearTimeout(rt); if (open) rt = setTimeout(reveal, 60); };
+  if (vv) { vv.addEventListener('resize', sync); vv.addEventListener('scroll', sync); }
+  document.addEventListener('focusin', e => { setTimeout(sync, 0); setTimeout(sync, 350); const el = e.target;
+    if (el.tagName === 'INPUT' && el.type === 'number' && el.value !== '' && num(el.value) === 0) { el.dataset.was0 = el.value; el.value = ''; } });
+  document.addEventListener('focusout', e => { const el = e.target;
+    if (el.dataset && el.dataset.was0 != null) { if (el.value === '') el.value = el.dataset.was0; delete el.dataset.was0; }
+    setTimeout(sync, 0); setTimeout(sync, 350); });
+  document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.was0 != null) delete el.dataset.was0;
+    /* and if a 0 was still in front of the number (055), drop it */
+    if (el.tagName === 'INPUT' && el.type === 'number' && /^0\d/.test(el.value)) el.value = el.value.replace(/^0+(?=\d)/, ''); }, true);
+  /* tap a box: give it the keyboard ourselves, so the browser doesn't shift the whole page first */
+  let t0 = null;
+  document.addEventListener('touchstart', e => { t0 = e.touches.length === 1 ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null; }, {passive: true, capture: true});
+  document.addEventListener('touchend', e => {
+    if (!t0 || !e.changedTouches.length) return; const c = e.changedTouches[0]; if (Math.abs(c.clientX - t0.x) > 10 || Math.abs(c.clientY - t0.y) > 10) return;
+    let el = e.target; if (!isTextBox(el)) { if (el.closest && el.closest('button, a, select, .rmstop, .grip')) return; const lb = el.closest && el.closest('label'); el = lb && lb.control; }
+    if (!isTextBox(el) || el === document.activeElement) return;
+    e.preventDefault(); el.focus({preventScroll: true});
+    if (el.type !== 'number' && el.setSelectionRange) try { const n = el.value.length; el.setSelectionRange(n, n); } catch (x) {}
+  }, {passive: false, capture: true});
+}
 const top0 = () => { const c = $('#sc'); if (c) c.scrollTop = 0; };
 async function refresh(quiet) {
   const b = $('#midc'); if (b) b.classList.add('spinning');
@@ -1611,7 +1662,7 @@ function viewHome(m) {
   m.innerHTML = `<p class="greet">${greet()}${first ? ', ' + esc(first) : ''}</p>
     ${can('rides') && S.drafts.length ? `<div class="hd">Drafts · not saved yet</div><div class="grp" id="drafts">${S.drafts.slice().sort((a, b) => b.ride_no - a.ride_no).map(draftRow).join('')}</div>` : ''}
     ${can('rides') ? `<div id="livebox"></div>
-    <div class="hd">Last 24 hours</div>${recent.length ? `<div class="grp" id="recent">${recent.map(rideRow).join('')}</div><div class="fab-space"></div>` : '<div class="grp"><div class="cell sec">No rides in the last 24 hours</div></div>'}` : ''}
+    <div class="hd">Last 24 hours</div>${recent.length ? `<div class="grp" id="recent">${recent.map(rideRow).join('')}</div><div class="fab-space"></div>` : '<div class="grp"><div class="cell sec">No rides in the last 24 hours</div></div><div class="fab-space"></div>'}` : ''}
     ${!can('rides') && !can('reports') ? '<div class="empty"><b>Welcome</b>Your login has no sections turned on yet. Ask the admin.</div>' : ''}
 `;
   fillLive(); startLivePoll();
@@ -2181,7 +2232,7 @@ function rideForm(r, pre) {
       <button type="button" class="cell fold" id="f_paytog" aria-expanded="false"><span class="grow">Driver gets</span><span class="sec" id="f_paysum"></span><span class="fchev">${chev}</span></button>
       <div id="f_drvbox" hidden>
         <label class="fr"><span>Percent of the price</span><input id="f_pct" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(r2(st.pct))}" class="rv"><span class="unit">%</span></label>
-        <label class="fr"><span>Driver share</span><span class="unit pre">$</span><input id="f_share" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.driver_share)}" class="rv"></label>
+        <label class="fr"><span>Driver share<small class="sec f13" id="f_hrnote" style="display:block" hidden></small></span><span class="unit pre">$</span><input id="f_share" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(src.driver_share)}" class="rv"></label>
         <label class="fr"><span>Paid for client<small class="sec f13" style="display:block">Added to the price, all to the driver</small></span><span class="unit pre">$</span><input id="f_exp" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="${esc(num(src.driver_expenses) || '')}" class="rv"></label>
         <div class="cell"><span class="grow">Driver gets in total</span><span class="money b" id="f_dgets"></span></div></div>
       <div class="cell"><span class="grow">You keep</span><span class="money green b" id="f_keep"></span></div></div>
@@ -2201,6 +2252,7 @@ function rideForm(r, pre) {
   /* fill the phone's height: extra room goes into the gaps between boxes and a little into each row; small phones keep the tight layout */
   const sheetEl = bg.querySelector('.sheet');
   const fitForm = () => { if (!sheetEl.isConnected) return removeEventListener('resize', fitForm);
+    if (keyboardUp()) return;   /* keyboard up: keep the layout as it is, refit when typing ends */
     let xg = 0, xr = 0; const set = () => { sheetEl.style.setProperty('--xg', xg.toFixed(1) + 'px'); sheetEl.style.setProperty('--xr', xr.toFixed(1) + 'px'); };
     set(); if (bg.querySelector('#f_notebox:not([hidden]), #f_paidbox:not([hidden]), #f_drvbox:not([hidden])')) return;
     const foot = sheetEl.querySelector('.sfoot'), freeNow = () => { let last = foot && foot.previousElementSibling; while (last && !last.offsetParent) last = last.previousElementSibling; return foot && last ? foot.getBoundingClientRect().top - last.getBoundingClientRect().bottom - 10 : 0; };
@@ -2208,6 +2260,7 @@ function rideForm(r, pre) {
     for (let k = 0; k < 4; k++) { const free = freeNow(); if (free < 2) break; xr = Math.min(14, xr + free * .45 / nR); xg = Math.min(40, xg + (free - free * .45) / nG); set(); }
     if (freeNow() < 0) { xg = Math.max(0, xg - 4); set(); } };
   addEventListener('resize', fitForm); requestAnimationFrame(fitForm);
+  sheetEl.addEventListener('focusout', () => setTimeout(() => { if (!typingNow()) fitForm(); }, 400));
   /* refit whenever the form's content changes (client chosen, suggestion row, driver pay row...) */
   { let t; new MutationObserver(() => { clearTimeout(t); t = setTimeout(fitForm, 40); }).observe(sheetEl, {childList: true, subtree: true, attributes: true, attributeFilter: ['hidden']}); }
   bg.addEventListener('click', e => { if (e.target.closest('.fold, .tbtn, #f_paytog, .pres, #f_addstop, .rmstop')) setTimeout(fitForm, 60); });
@@ -2355,15 +2408,17 @@ function rideForm(r, pre) {
       st.base = e.base; showTraffic();
       if (e.error) toast('Google route failed, showing an estimate: ' + e.error);
     }
-    showQuote(); fitNums();
+    showQuote(); if (lock === 'hour') update(); fitNums();
   };
   let pmode = ['hour', 'other'].includes(localStorage.getItem('yl_pmode')) ? localStorage.getItem('yl_pmode') : 'mile';
   const showQuote = () => {
     const box = g('f_q'), mi = g('f_mi').value, mn = minutes();
     const seg = `<div class="seg pmode" id="f_pmode"><button type="button" data-v="mile" class="${pmode === 'mile' ? 'on' : ''}">By mile</button><button type="button" data-v="hour" class="${pmode === 'hour' ? 'on' : ''}">By hour</button><button type="button" data-v="other" class="${pmode === 'other' ? 'on' : ''}">Other</button></div>`;
-    if (pmode === 'other') { st.sug = null; box.innerHTML = seg + ''; box.querySelectorAll('#f_pmode button').forEach(b => b.onclick = () => { pmode = b.dataset.v; localStorage.setItem('yl_pmode', pmode); showQuote(); }); return; }
+    /* v1.15: the Suggested row is always there (empty until the route is in), so the form doesn't shift when the price appears */
+    const blankRow = t => `<div class="cell"><span class="grow sec" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span><span class="money sec">–</span><button type="button" class="mini-btn" disabled style="visibility:hidden">Use</button></div>`;
+    if (pmode === 'other') { st.sug = null; box.innerHTML = seg + blankRow('Type your own price below'); box.querySelectorAll('#f_pmode button').forEach(b => b.onclick = () => { pmode = b.dataset.v; localStorage.setItem('yl_pmode', pmode); showQuote(); }); return; }
     const need = pmode === 'mile' ? mi === '' : mn == null;
-    if (need) box.innerHTML = seg + '';
+    if (need) box.innerHTML = seg + blankRow('Suggested <span class="f13">· add the route</span>');
     else {
       const total = quote(S.settings, pmode, mi, mn); st.sug = total;
       const how = pmode === 'mile' ? `${num(mi)} mi × ${money(S.settings.per_mile)}` : `${hm(mn)} at ${money(hourRate(S.settings))}/hr`;
@@ -2373,7 +2428,7 @@ function rideForm(r, pre) {
     }
     box.querySelectorAll('#f_pmode button').forEach(b => b.onclick = () => { pmode = b.dataset.v; localStorage.setItem('yl_pmode', pmode); showQuote(); if (pmode === 'other') g('f_price').focus(); });
   };
-  ['f_mi', 'f_h', 'f_m'].forEach(id => g(id).oninput = () => { distTouched = true; showQuote(); showTraffic(); });
+  ['f_mi', 'f_h', 'f_m'].forEach(id => g(id).oninput = () => { distTouched = true; showQuote(); showTraffic(); if (lock === 'hour') update(); });
 
   /* ---- money ---- */
   const read = () => ({price: num(g('f_price').value), tolls: num(src.tolls), tolls_paid_by: tby, driver_id: st.driver, driver_share: num(g('f_share').value), driver_expenses: num(g('f_exp').value)});
@@ -2382,6 +2437,10 @@ function rideForm(r, pre) {
     g('f_paytog').hidden = g('f_dpaidbox').hidden = !drv; if (!drv) g('f_drvbox').hidden = true; moreSum();
     const x0 = rideMath(read());
     if (drv && lock === 'pct') g('f_share').value = shareFor(x0.fare, g('f_pct').value);
+    /* paid by the hour: the driver's hourly rate times the ride's time (to the minute, like the price by hour) */
+    const hr = (r => r && r.type === 'hour' ? r : null)(drv && lock === 'hour' ? driverPay(S.drivers.find(y => y.id === drv), S.settings) : null), mn = minutes();
+    if (hr) { g('f_share').value = mn == null ? '' : r2(hr.value * mn / 60); g('f_pct').value = mn != null && x0.fare > 0 ? r2(num(g('f_share').value) / x0.fare * 100) : ''; }
+    g('f_hrnote').hidden = !hr; g('f_hrnote').textContent = hr ? `${money(hr.value)}/hr × ${mn == null ? 'the ride time' : hm(mn)}` : '';
     if (drv && lock === 'share') g('f_pct').value = x0.fare > 0 ? r2(num(g('f_share').value) / x0.fare * 100) : '';
     const x = rideMath(read());
     g('f_dgets').textContent = money(x.driverGets);
@@ -2401,7 +2460,8 @@ function rideForm(r, pre) {
   /* the driver's own pay rule fills in the share; it stays editable on the ride */
   const applyPay = () => { const d = S.drivers.find(x => x.id === st.driver), rule = driverPay(d, S.settings);
     if (rule.type === 'none') { g('f_share').value = ''; g('f_pct').value = ''; lock = 'share'; if (g('f_drvbox').hidden && g('f_paytog')) setTimeout(() => { if (g('f_drvbox').hidden) g('f_paytog').click(); g('f_share').focus(); }, 50); }
-    else if (rule.type === 'amount') { g('f_share').value = rule.value; lock = 'share'; } else { g('f_pct').value = r2(rule.value); lock = 'pct'; } };
+    else if (rule.type === 'amount') { g('f_share').value = rule.value; lock = 'share'; }
+    else if (rule.type === 'hour') lock = 'hour'; else { g('f_pct').value = r2(rule.value); lock = 'pct'; } };
   g('f_pct').oninput = () => { lock = 'pct'; update(); };
   g('f_share').oninput = () => { lock = 'share'; update(); };
 
@@ -2410,16 +2470,13 @@ function rideForm(r, pre) {
   /* client and driver: a row when chosen; tap it (or start with nothing) to search right here */
   const riderList = () => S.riders.filter(d => d.active !== false || d.id === st.rider);
   const driverList = () => S.drivers.filter(d => d.active !== false || d.id === st.driver);
-  /* new ride: default the pickup to the last address this client used */
-  const lastPickup = () => { const x = S.rides.find(y => y.rider_id === st.rider && y.pickup); return x ? x.pickup : ''; };
   const drawRider = search => {
     const el = g('f_rider'), p = S.riders.find(x => x.id === st.rider);
     if (p && !search) { el.innerHTML = `<button type="button" class="cell av-row pick">${person(p, 'Client')}</button>`; el.firstElementChild.onclick = () => drawRider(true).focus(); return; }
     return peopleSearch(el, {list: riderList, noun: 'client', places: true, selId: () => st.rider,
       onAdd: async (name, phone, x) => { const nr = await api.save('riders', {name, phone: phone || '', ...(x || {})}); S.riders.push(nr); return nr.id; },
       onClose: p ? () => drawRider() : null,
-      onPick: id => { st.rider = id; drawRider();
-        if (isNew && !pre && !g('f_from').value.trim()) { const lp = lastPickup(); if (lp) { g('f_from').value = lp; estimate(); toast('Pickup set to the last address used'); } } }});
+      onPick: id => { st.rider = id; drawRider(); }});   /* v1.15: nothing is typed into the address lines for you; the client's addresses show as suggestions */
   };
   const drawDriver = search => {
     const el = g('f_drv'), p = S.drivers.find(x => x.id === st.driver);
@@ -2504,10 +2561,13 @@ async function sendTrip(r, afterSave) {
   const d = S.drivers.find(x => x.id === r.driver_id) || {};
   const tel = (d.phone || '').replace(/[^\d+]/g, '');
   const text = `Hi ${(d.name || '').split(' ')[0]}, here is your trip ${r.ride_code || code(r.ride_no)} on ${fmtDate(r.ride_at)}: ${url}`;
+  const waNo = (dg => dg.length === 10 ? '1' + dg : dg)(tel.replace(/\D/g, ''));
+  const waUrl = `https://wa.me/${waNo}?text=${encodeURIComponent(text)}`;   /* no phone saved: WhatsApp opens and you pick the chat */
   const L = layer('Driver Link', 'Done', `<div class="link-hero"><div class="ic lg">${I.msg}</div><h2>Send this trip to ${esc(d.name || 'the driver')}</h2>
       <p class="sec">One link for this ride only. The driver opens it without an app or login. It stops working when they tap Finish.</p></div>
     <div class="grp"><div class="cell"><span class="grow linktxt" id="lk_url">${esc(url)}</span></div></div>
     <div class="grp" style="margin-top:16px">
+      <a class="cell ico-row" id="lk_wa" href="${esc(waUrl)}" target="_blank" rel="noopener"><span class="ic wa">${I.wa}</span><span class="grow">WhatsApp ${tel ? 'to ' + esc(d.name) : 'the link'}</span>${chev}</a>
       ${tel ? `<button class="cell ico-row" id="lk_sms"><span class="ic">${I.msg}</span><span class="grow">Text to ${esc(d.name)}</span>${chev}</button>` : ''}
       ${navigator.share ? `<button class="cell ico-row" id="lk_share"><span class="ic">${I.share}</span><span class="grow">Share…</span>${chev}</button>` : ''}
       <button class="cell ico-row" id="lk_copy"><span class="ic">${I.copy}</span><span class="grow">Copy Link</span></button></div>`);
@@ -2649,16 +2709,17 @@ function personForm(t, p) {
   const navRow = (id, icon, title, sub, extra = '') => `<button type="button" class="cell ico-row" id="${id}"><span class="ic">${icon}</span><span class="grow"><span style="display:block">${title}</span>${sub ? `<span class="sec f13">${sub}</span>` : ''}</span>${extra}${chev}</button>`;
   const addrSub = () => addrs.length ? esc(addrs.map(a => a.label || a.address).join(', ')) : 'None yet';
   const pay0 = driverPay(p, S.settings);
-  const payFields = () => `<div class="hd">Pay rate</div><div class="seg" id="p_ptype"><button type="button" data-v="percent" class="${pay0.type === 'percent' ? 'on' : ''}">Percent</button><button type="button" data-v="amount" class="${pay0.type === 'amount' ? 'on' : ''}">Fixed amount</button><button type="button" data-v="none" class="${pay0.type === 'none' ? 'on' : ''}">None</button></div>
-    <div class="grp" style="margin-top:8px" id="p_pvalbox"${pay0.type === 'none' ? ' hidden' : ''}><label class="fr"><span id="p_plabel">${pay0.type === 'amount' ? 'Per ride' : 'Driver gets'}</span><span class="pre" id="p_ppre"${pay0.type === 'amount' ? '' : ' hidden'}>$</span><input id="p_pval" type="number" inputmode="decimal" min="0" step="0.01" value="${pay0.value == null ? '' : esc(r2(pay0.value))}" style="flex:0 0 80px;margin-left:auto;text-align:right"><span class="pre" id="p_ppct" style="margin-left:2px"${pay0.type === 'amount' ? ' hidden' : ''}>%</span></label></div>
-    <p class="ft">Fills in the driver's pay on each new ride. You can still change it on any ride. None leaves it empty for you to type.</p>`;
+  /* v1.15: Per ride is no longer offered; a driver who already has it keeps it until it is changed */
+  const payFields = () => `<div class="hd">Pay rate</div><div class="seg" id="p_ptype"><button type="button" data-v="percent" class="${pay0.type === 'percent' ? 'on' : ''}">Percent</button>${pay0.type === 'amount' ? '<button type="button" data-v="amount" class="on">Per ride</button>' : ''}<button type="button" data-v="hour" class="${pay0.type === 'hour' ? 'on' : ''}">Per hour</button><button type="button" data-v="none" class="${pay0.type === 'none' ? 'on' : ''}">None</button></div>
+    <div class="grp" style="margin-top:8px" id="p_pvalbox"${pay0.type === 'none' ? ' hidden' : ''}><label class="fr"><span id="p_plabel">${pay0.type === 'amount' ? 'Per ride' : pay0.type === 'hour' ? 'Per hour' : 'Driver gets'}</span><span class="pre" id="p_ppre"${pay0.type === 'amount' || pay0.type === 'hour' ? '' : ' hidden'}>$</span><input id="p_pval" type="number" inputmode="decimal" min="0" step="0.01" value="${pay0.value == null ? '' : esc(r2(pay0.value))}" style="flex:0 0 80px;margin-left:auto;text-align:right"><span class="pre" id="p_ppct" style="margin-left:2px"${pay0.type === 'amount' || pay0.type === 'hour' ? ' hidden' : ''}>%</span></label></div>
+    <p class="ft">Fills in the driver's pay on each new ride. Per hour uses the ride's time. You can still change it on any ride. None leaves it empty for you to type.</p>`;
   const wirePay = root => { const q = id => root.querySelector('#' + id); if (!q('p_ptype')) return;
-    q('p_ptype').querySelectorAll('button').forEach(b => b.onclick = () => { q('p_ptype').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); const amt = b.dataset.v === 'amount'; q('p_pvalbox').hidden = b.dataset.v === 'none'; if (b.dataset.v === 'none') { q('p_pval').value = ''; return; }
-      q('p_plabel').textContent = amt ? 'Per ride' : 'Driver gets'; q('p_ppre').hidden = !amt; q('p_ppct').hidden = amt; q('p_pval').value = amt ? '' : r2(num(S.settings.driver_percent)); q('p_pval').focus(); }); };
+    q('p_ptype').querySelectorAll('button').forEach(b => b.onclick = () => { q('p_ptype').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); const amt = b.dataset.v === 'amount' || b.dataset.v === 'hour'; q('p_pvalbox').hidden = b.dataset.v === 'none'; if (b.dataset.v === 'none') { q('p_pval').value = ''; return; }
+      q('p_plabel').textContent = b.dataset.v === 'hour' ? 'Per hour' : amt ? 'Per ride' : 'Driver gets'; q('p_ppre').hidden = !amt; q('p_ppct').hidden = amt; q('p_pval').value = amt ? '' : r2(num(S.settings.driver_percent)); q('p_pval').focus(); }); };
   const readPay = root => { const q = id => root.querySelector('#' + id); if (!q('p_ptype')) return {};
     const type = q('p_ptype').querySelector('.on').dataset.v, v = q('p_pval').value;
     if (type === 'none') return {pay_type: 'amount', pay_value: null};
-    if (type === 'amount' && v === '') return {pay_type: 'percent', pay_value: null};   /* fixed with no amount = the default % */
+    if ((type === 'amount' || type === 'hour') && v === '') return {pay_type: 'percent', pay_value: null};   /* fixed with no amount = the default % */
     return {pay_type: type, pay_value: v === '' ? null : type === 'percent' ? Math.min(100, num(v)) : num(v)}; };
   const fields = () => `${isNew ? `<div class="grp" style="margin-top:16px"><button type="button" class="cell blue ico-row" id="p_import"><span class="ic sm">${I.book}</span><span class="grow">Import from Phone Contacts<span class="sec f13" style="display:block">Fills in the name, phone${isC ? ', email and address' : ' and email'}</span></span></button></div>` : ''}<div class="hd">${isNew ? 'Details' : 'Contact details'}</div><div class="grp">
       <label class="fr"><span>Name</span><input id="p_name" value="${esc(p.name)}" placeholder="Required"></label>
@@ -3012,14 +3073,14 @@ function renderTrip(token) {
       <div class="grp tp tp-office">
         <div class="tp-half">
           <label class="tp-box"><span class="tp-lbl">Waiting time</span><span class="tp-val"><input id="t_wait" type="hidden"><input id="t_wh" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="Hours"><span class="tp-unit">hr</span><input id="t_wm" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="Minutes"><span class="tp-unit">min</span></span></label>
-          <label class="tp-box"><span class="tp-lbl">Paid for client</span><span class="tp-val"><span class="tp-unit">$</span><input id="t_paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></span></label>
+          <label class="tp-box"><span class="tp-lbl">Layout money for client</span><span class="tp-val"><span class="tp-unit">$</span><input id="t_paid" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></span></label>
         </div>
         <label class="tp-box tp-notes"><span class="tp-lbl">Notes</span><textarea id="t_rep" maxlength="500" rows="1" placeholder="Anything the office should know"></textarea></label>
       </div>
       ${admin ? `<div class="tp-locline"><span class="grow">Driver's location: ${R && R.driver_loc_at ? 'seen ' + esc(agoText(R.driver_loc_at)) : 'not shared yet'}</span>${R && R.driver_lat != null ? `<a class="mini-btn" href="https://www.google.com/maps/search/?api=1&query=${R.driver_lat},${R.driver_lng}" target="_blank" rel="noopener">Map</a>` : ''}</div>` : '<div class="tp-locline" id="t_loc"><span class="grow" id="t_locsub">Asking for permission…</span><button type="button" class="mini-btn" id="t_locbtn" hidden>Turn On</button></div>'}
       <div class="tp-bar"><button type="button" class="big-btn tp-main" id="t_main"></button><button type="button" class="big-btn tp-main" id="t_fin" hidden>Finish Trip</button></div>
       ${admin ? `<div class="tp-adm">${R ? '<button type="button" id="t_edit">Edit Ride</button>' : ''}<a href="${esc(location.pathname)}">Open the App</a>${R ? '<button type="button" class="red" id="t_del">Delete</button>' : ''}</div>` : ''}`, true);
-    clock(); fitTrip(); setTimeout(fitTrip, 300); window.onresize = () => fitTrip(); 
+    clock(); fitTrip(); setTimeout(fitTrip, 300); window.onresize = () => fitTrip(); document.onfocusout = () => setTimeout(fitTrip, 400);
     if (t.flight_no && $('#t_flt')) { const ap = rideAirport(t) || {}; let fitT; mountFlight($('#t_flt'), {token, flight_no: t.flight_no, airport: ap.code || '', dir: ap.dir || 'arr'}, t.flight, () => { clearTimeout(fitT); fitT = setTimeout(fitTrip, 30); }); }
     if (!admin) shareLocation(token);
     if (!admin && !sessionStorage.getItem(okKey + '-open')) { sessionStorage.setItem(okKey + '-open', '1'); api.tripOpened(token).catch(() => {}); }
@@ -3084,7 +3145,7 @@ function renderTrip(token) {
       tick(); }
 
     /* nothing scrolls: shrink the clock first, then let only the stop list scroll inside its card */
-    function fitTrip() { const pg = $('.tpage.tp-fix'), rt = $('#t_route'); if (!pg || !rt) return; rt.classList.remove('squeeze'); pg.style.setProperty('--nh', '22px');
+    function fitTrip() { const pg = $('.tpage.tp-fix'), rt = $('#t_route'); if (!pg || !rt || keyboardUp()) return; rt.classList.remove('squeeze'); pg.style.setProperty('--nh', '22px');
       const used = () => [...pg.children].reduce((a, c) => a + c.offsetHeight, 0) + 7 * (pg.children.length - 1), room = () => pg.clientHeight - parseFloat(getComputedStyle(pg).paddingTop) - parseFloat(getComputedStyle(pg).paddingBottom);
       let cs = 200; const set = () => pg.style.setProperty('--cs', cs + 'px'); set();
       const over = () => pg.scrollHeight > pg.clientHeight || used() > room() - 2;
@@ -3278,7 +3339,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.14';
+const APP_VERSION = '1.15';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
