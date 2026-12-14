@@ -834,6 +834,12 @@ $$;
 revoke execute on function public.driver_trip(text) from public;
 grant execute on function public.driver_trip(text) to anon, authenticated;
 
+-- the "flight" server function reads logins and rides, and keeps the last status
+grant usage on schema public to service_role;
+grant select on public.profiles to service_role;
+grant select on public.rides to service_role;
+grant select, insert, update on public.ride_flights to service_role;
+
 notify pgrst, 'reload schema';
 
 -- Check (read-only): should show flight_no and ride_flights.
