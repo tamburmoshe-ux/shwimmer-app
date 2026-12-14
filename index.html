@@ -836,7 +836,7 @@ function mountFlight(box, req, first, onDraw) {
   /* the plane moves along the line with the clock: every few seconds, smoothly */
   const glide = setInterval(() => { if (!box.isConnected) return clearInterval(glide); const tr = inner.querySelector('.flt-track.air'); if (!tr || !data || !data.ok) return;
     const st = fltState(data); tr.style.setProperty('--p', (st.p * 100).toFixed(2) + '%'); const m = inner.querySelector('.flt-mid'); if (m) m.textContent = st.mid; }, 4000);
-  const tick = setInterval(() => { if (!box.isConnected) return clearInterval(tick); if (document.visibilityState === 'visible') { if (data && data.fetched_at && Date.now() - new Date(data.fetched_at) >= 10 * 60000) load(false); else draw(); } }, 60000);
+  const tick = setInterval(() => { if (!box.isConnected) return clearInterval(tick); if (document.visibilityState === 'visible') { if (data && data.fetched_at && Date.now() - new Date(data.fetched_at) >= 10 * 60000) load(false); else { const a = inner.querySelector('.flt-ago'); if (a && data && data.fetched_at) a.textContent = 'Checked ' + agoText(data.fetched_at); } } }, 60000);   // no redraw: the plane keeps gliding
   return {load};
 }
 
