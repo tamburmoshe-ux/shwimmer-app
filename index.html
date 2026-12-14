@@ -551,8 +551,71 @@ main{padding-bottom:24px}
 .tp-box>*{position:relative;z-index:1}
 .tp-box.err{box-shadow:inset 0 0 0 1.5px light-dark(#ff9f0aa0,#ff9f0ab0)}
 .tp-box.busy{box-shadow:inset 0 0 0 1.5px #ff9f0a40}
-.tp-box>.tp-rim{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:visible;opacity:1}
-.tp-rim rect{fill:none;stroke-width:1.75;stroke-linecap:round}
+.tp-box>.tp-rim{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:visible}
+.tp-rim{opacity:0;transition:opacity .35s ease}
+.tp-rim.run{opacity:1}.tp-rim.settle{opacity:0;transition:opacity .7s ease .55s}
+.tp-rim rect{fill:none;stroke-width:2;stroke-linecap:butt;stroke:#ff9f0a;stroke-opacity:.26;transition:stroke .9s ease}
+.tp-rim.run rect{animation:rimRun 3s linear infinite}
+.tp-rim.settle.ok rect{stroke:#34c759}
+@keyframes rimRun{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
+@media (prefers-reduced-motion:reduce){.tp-rim.run rect{animation-duration:9s}}
+
+/* ---- flights (1.13): flight card (design B) with reload button and the running line while it loads ---- */
+.flt{position:relative;overflow:hidden;isolation:isolate;background:var(--cell);border-radius:14px;box-shadow:inset 0 0 0 1.5px light-dark(#34c75980,#30d15880);transition:box-shadow .9s ease}
+.flt.busy{box-shadow:inset 0 0 0 1.5px #ff9f0a40}.flt.err{box-shadow:inset 0 0 0 1.5px light-dark(#ff9f0aa0,#ff9f0ab0)}
+html:root .flt.flt{box-shadow:inset 0 0 0 1.5px light-dark(#34c75980,#30d15880)}html:root .flt.flt.busy{box-shadow:inset 0 0 0 1.5px #ff9f0a40}html:root .flt.flt.err{box-shadow:inset 0 0 0 1.5px light-dark(#ff9f0aa0,#ff9f0ab0)}
+.flt>.tp-rim{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:visible}
+.flt>.flt-in{position:relative;z-index:1;padding:12px 14px 13px}
+.grp.flt-rv{margin:0 16px}
+.flt-hd{display:flex;align-items:center;gap:8px;min-height:30px}
+.flt-t{flex:1;min-width:0;font-size:14px;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.flt-t svg{width:16px;height:16px;flex:none;color:var(--label)}.flt-t b{color:var(--label);font-weight:600}
+.flt-chips .flt-ago{background:none;padding:5px 0;margin-left:auto;font-size:12px;color:var(--ter);white-space:nowrap}
+.flt-rl{flex:none;width:30px;height:30px;margin:-2px -4px -2px 0;border-radius:50%;border:0;background:var(--fill);color:var(--label);display:grid;place-items:center;padding:0}
+.flt-rl svg{width:16px;height:16px}.flt-rl:active{opacity:.6}
+.flt-rl.spinning svg{animation:rot .8s linear infinite}
+.flt-eta{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px}
+.flt-eta b{font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.5px}
+.flt-eta s{font-size:14px;color:var(--ter)}
+.flt-tag{font-size:14px;font-weight:700}.flt-tag.orange{color:var(--orange)}.flt-tag.green{color:var(--green)}.flt-tag.red{color:var(--red)}
+.flt-warn{font-size:13px;color:var(--orange);margin-top:4px}
+.flt-msg{font-size:15px;color:var(--sec);padding:6px 0 2px}.flt-why{display:block;font-size:12px;color:var(--ter);margin-top:3px}
+.flt-track{position:relative;height:24px;margin:10px 4px 2px}
+.flt-line,.flt-done{position:absolute;left:0;right:0;top:11px;height:3px;border-radius:2px;background:var(--fill)}
+.flt-done{right:auto;width:var(--p);background:var(--label)}
+.flt-dot{position:absolute;top:7px;width:11px;height:11px;border-radius:50%;background:var(--cell);border:3px solid var(--label);box-sizing:border-box}
+.flt-dot.a{left:-4px}.flt-dot.b{right:-4px;border-color:var(--ter)}.flt-dot.b.on{border-color:var(--label)}
+.flt-pl{position:absolute;top:0;left:var(--p);transform:translateX(-50%) rotate(90deg);width:24px;height:24px;color:var(--label);background:radial-gradient(circle,var(--cell) 55%,#0000 56%)}
+.flt-pl svg{width:24px;height:24px;display:block}
+.flt-track.off .flt-done,.flt-track.off .flt-pl{opacity:.3}
+/* while in the air: the plane floats slowly up and down and leaves two soft fading contrails from its engines */
+.flt-track{height:28px}
+.flt-line,.flt-done{top:12px;height:3px}
+.flt-pl{top:2px;background:none}
+.flt-trail{display:none;position:absolute;height:2px;width:72px;left:calc(var(--p) - 78px);border-radius:2px;pointer-events:none;transform-origin:right center;
+  background:linear-gradient(90deg,#0000,light-dark(#00000040,#ffffff59));filter:blur(.7px);animation:fltTrail 3.2s ease-in-out infinite}
+.flt-trail.t{top:5px}.flt-trail.u{top:19px}
+.flt-track.air .flt-trail{display:block}
+.flt-track.air .flt-done{transition:width 4s linear}.flt-track.air .flt-pl,.flt-track.air .flt-trail{transition:left 4s linear}
+.flt-track.air .flt-pl{animation:fltFloat 3.2s ease-in-out infinite}
+@keyframes fltFloat{0%,100%{transform:translateX(-50%) translateY(-1.5px) rotate(90deg)}50%{transform:translateX(-50%) translateY(1.5px) rotate(90deg)}}
+@keyframes fltTrail{0%,100%{transform:translateY(-1.5px) scaleX(1);opacity:.9}50%{transform:translateY(1.5px) scaleX(.82);opacity:.6}}
+@media (prefers-reduced-motion:reduce){.flt-track.air .flt-pl,.flt-trail{animation:none}}
+.flt-tag{border-radius:20px;padding:2px 9px;font-size:13px}
+.flt-tag.orange{background:light-dark(#fff1e6,#3a2508)}.flt-tag.green{background:light-dark(#e8f6ec,#0f2e17)}.flt-tag.red{background:light-dark(#ffe9e7,#3a1210)}
+
+.flt-ends{display:flex;justify-content:space-between;gap:6px;font-size:13px;color:var(--sec);white-space:nowrap}
+.flt-ends b{color:var(--label);font-size:15px}.flt-mid{color:var(--label);font-weight:600}
+.flt-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.flt-chips span{font-size:13px;background:var(--fill);border-radius:8px;padding:5px 9px}.flt-chips b{font-weight:600}
+.tp-fix .flt>.flt-in{padding:9px 12px 10px}.tp-fix .flt-eta b{font-size:26px}.tp-fix .flt-track{margin-top:6px}.tp-fix .flt-chips{margin-top:6px}
+/* New Ride: flight field */
+.flt-fl{display:flex;align-items:center;gap:10px}
+.flt-ic{width:28px;height:28px;border-radius:7px;background:var(--ink-ic);color:#fff;display:grid;place-items:center;flex:none}.flt-ic svg{width:17px;height:17px}
+#f_flt{font-weight:600;letter-spacing:.02em;text-transform:uppercase}#f_flt::placeholder{text-transform:none;font-weight:400;letter-spacing:0}
+.flt-prev{font-size:14px;color:var(--sec);padding:0 16px 11px 54px;line-height:1.4}
+.flt-prev b{color:var(--label);font-weight:600}.flt-prev.warn{color:var(--orange)}
+.flt-f .sug li small{font-size:13px;margin-top:1px}
 
 /* ---- driver link v1.9: one steady screen ---- */
 html.tp-lock,html.tp-lock body{overflow:hidden;overscroll-behavior:none;height:100%}
@@ -663,6 +726,112 @@ const SHARE_MSG = 'Driver share can\'t be more than the ride price';
 const shareTooHigh = r => num(r.driver_share) > num(r.price);
 const isAirport = t => /airport|\bJFK\b|\bLGA\b|\bEWR\b|LaGuardia|Newark Liberty/i.test(t || '');
 
+/* ---------------- FLIGHTS (app 1.13): airport rides get a flight number and a live status card ----------------
+   The status comes from SerpApi through the Supabase function "flight" (supabase/functions/flight), so the key stays on the server. */
+const AIRPORTS = [[/\bJFK\b|Kennedy/i, 'JFK'], [/\bLGA\b|La ?Guardia/i, 'LGA'], [/\bEWR\b|Newark Liberty|Newark (International )?Airport/i, 'EWR'], [/Teterboro|\bTEB\b/i, 'TEB'],
+  [/Westchester County Airport|\bHPN\b/i, 'HPN'], [/MacArthur|Islip|\bISP\b/i, 'ISP'], [/Stewart International|\bSWF\b/i, 'SWF'], [/Philadelphia International|\bPHL\b/i, 'PHL'], [/Republic Airport|\bFRG\b/i, 'FRG']];
+const airportCode = t => { t = t || ''; for (const [re, c] of AIRPORTS) if (re.test(t)) return c; if (!isAirport(t)) return ''; const m = t.match(/\(([A-Z]{3})\)|\b([A-Z]{3})\b/); return m ? m[1] || m[2] : ''; };
+/* pickup at an airport = the flight lands there; drop-off at an airport = the flight leaves from there */
+const rideAirport = r => { const a = airportCode(r.pickup), b = airportCode(r.dropoff); return a ? {code: a, dir: 'arr'} : b ? {code: b, dir: 'dep'} : null; };
+const AIRLINES = [['B6', 'JetBlue', 'JBU'], ['DL', 'Delta', 'DAL'], ['AA', 'American', 'AAL'], ['UA', 'United', 'UAL'], ['WN', 'Southwest', 'SWA'], ['AS', 'Alaska', 'ASA'], ['NK', 'Spirit', 'NKS'], ['F9', 'Frontier', 'FFT'], ['G4', 'Allegiant', 'AAY'], ['SY', 'Sun Country', 'SCX'], ['MX', 'Breeze', 'MXY'],
+  ['HA', 'Hawaiian', 'HAL'], ['AC', 'Air Canada', 'ACA'], ['WS', 'WestJet', 'WJA'], ['LY', 'El Al', 'ELY'], ['BA', 'British Airways', 'BAW'], ['VS', 'Virgin Atlantic', 'VIR'], ['LH', 'Lufthansa', 'DLH'], ['AF', 'Air France', 'AFR'], ['KL', 'KLM', 'KLM'], ['LX', 'Swiss', 'SWR'], ['OS', 'Austrian', 'AUA'],
+  ['IB', 'Iberia', 'IBE'], ['AZ', 'ITA Airways', 'ITY'], ['TP', 'TAP Air Portugal', 'TAP'], ['EI', 'Aer Lingus', 'EIN'], ['SK', 'SAS', 'SAS'], ['AY', 'Finnair', 'FIN'], ['TK', 'Turkish Airlines', 'THY'], ['EK', 'Emirates', 'UAE'], ['QR', 'Qatar Airways', 'QTR'], ['EY', 'Etihad', 'ETD'],
+  ['SV', 'Saudia', 'SVA'], ['MS', 'EgyptAir', 'MSR'], ['ET', 'Ethiopian', 'ETH'], ['AI', 'Air India', 'AIC'], ['JL', 'Japan Airlines', 'JAL'], ['NH', 'ANA', 'ANA'], ['KE', 'Korean Air', 'KAL'], ['CX', 'Cathay Pacific', 'CPA'], ['SQ', 'Singapore Airlines', 'SIA'],
+  ['AM', 'Aeromexico', 'AMX'], ['AV', 'Avianca', 'AVA'], ['CM', 'Copa', 'CMP'], ['LA', 'LATAM', 'LAN'], ['Y4', 'Volaris', 'VOI'], ['DY', 'Norwegian', 'NAX'], ['FI', 'Icelandair', 'ICE'], ['UX', 'Air Europa', 'AEA'], ['LO', 'LOT Polish', 'LOT'], ['A3', 'Aegean', 'AEE'], ['6H', 'Israir', 'ISR'], ['IZ', 'Arkia', 'AIZ']];
+/* AA1580, AA 1580 and AAL1580 (the airline's 3-letter code) all become AA1580 */
+const flightClean = s => { let c = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const m = c.match(/^([A-Z]{3})(\d{1,4}[A-Z]?)$/), a = m && AIRLINES.find(x => x[2] === m[1]); return a ? a[0] + m[2] : c; };
+const flightFmt = s => { const m = flightClean(s).match(/^([A-Z0-9]{2})(\d{1,4}[A-Z]?)$/); return m ? m[1] + ' ' + m[2] : ''; };
+const airlineOf = no => (AIRLINES.find(a => a[0] === flightClean(no).slice(0, 2)) || [])[1] || '';
+/* SerpApi gives each airport's own local time ("2026-12-14 16:38" or "4:38 PM"); the New York side is our time */
+const fltAt = (date, s) => { if (!s) return null;
+  let m = String(s.time || '').match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})/); if (m) return new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]).getTime();
+  m = String(s.time_label || '').match(/(\d{1,2}):(\d{2})\s*([AP])M/i); const d = String(date || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (!m || !d) return null; const h = (+m[1] % 12) + (/p/i.test(m[3]) ? 12 : 0); return new Date(+d[1], d[2] - 1, +d[3], h, +m[2]).getTime(); };
+/* where the flight is now: share of the trip flown, what to say, and the colour of the status */
+function fltState(f) {
+  const ours = f.dir === 'dep' ? f.dep : f.arr, dur = num(f.duration) * 60000, at = fltAt(f.date, ours), now = Date.now();
+  const depAt = f.dir === 'dep' ? at : at && dur ? at - dur : null, arrAt = f.dir === 'dep' ? (at && dur ? at + dur : null) : at;
+  const txt = [f.code, f.status, f.dep && f.dep.status, f.arr && f.arr.status].join(' ');
+  const cancelled = /cancel/i.test(txt), diverted = /divert/i.test(txt), landed = /arrived|landed/i.test(txt) || (arrAt && now > arrAt + 20 * 60000 && !/scheduled|departing/i.test(f.code || ''));
+  const departed = landed || /departed|in.?air|en.?route|in flight/i.test(txt) || (depAt && now > depAt && !/scheduled|departing/i.test(f.code || ''));
+  const p = landed ? 1 : departed && depAt && arrAt ? Math.min(.96, Math.max(.04, (now - depAt) / (arrAt - depAt))) : 0;
+  const late = f.dir === 'dep' ? f.delay_dep ?? f.delay_arr : f.delay_arr ?? f.delay_dep;
+  const tag = cancelled ? ['Cancelled', 'red'] : diverted ? ['Diverted', 'red'] : landed ? ['Landed', 'green'] : late >= 15 ? [hm(late) + ' late', 'orange'] : late <= -10 ? [hm(-late) + ' early', 'green'] : /delay/i.test(txt) ? ['Delayed', 'orange'] : ['On time', 'green'];
+  const left = arrAt ? Math.max(0, Math.round((arrAt - now) / 60000)) : null, toGo = depAt ? Math.max(0, Math.round((depAt - now) / 60000)) : null;
+  const mid = cancelled ? 'Cancelled' : landed ? 'Landed' : departed ? (left != null ? hm(left) + ' left' : 'In the air') : f.dir === 'dep' && toGo != null ? 'Departs in ' + hm(toGo) : 'Not departed yet';
+  return {p, tag, mid, landed, departed, cancelled};
+}
+/* the address decides: pickup at the airport = show the landing, drop-off at the airport = show the departure.
+   If the flight doesn't land at (or leave from) that airport, say so. */
+const fltDir = (f, ap, dir) => { if (!f || !f.ok || !ap) return f; dir = dir === 'dep' ? 'dep' : 'arr'; const ours = dir === 'dep' ? f.dep : f.arr;
+  return {...f, dir, off: ours && ours.id && ours.id !== ap ? ours.id : ''}; };
+const fltDay = d => { const m = String(d || '').match(/(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}) : ''; };
+const FLT_RELOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
+const FLT_PLANE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
+/* the card (design B): when it lands or leaves, how far along, gate and terminal; reload button top right */
+function flightCardHTML(f, no, state, why) {
+  const head = title => `<div class="flt-hd"><span class="flt-t">${title}</span><button type="button" class="flt-rl${state === 'busy' ? ' spinning' : ''}" aria-label="Reload flight status">${FLT_RELOAD}</button></div>`;
+  if (!f || !f.ok) {
+    const msg = state === 'busy' && !f ? 'Checking the flight…' : state === 'err' ? `Could not check the flight right now. Tap reload to try again.${why ? `<small class="flt-why">${esc(why)}</small>` : ''}` : f && f.reason === 'not_found' ? `No flight ${esc(no)} found. Check the number in Edit Ride.` : 'Checking the flight…';
+    return head(`${FLT_PLANE}${esc(no || 'Flight')}`) + `<div class="flt-msg">${msg}</div>`;
+  }
+  const s = fltState(f), arr = f.dir !== 'dep', ours = arr ? f.arr || {} : f.dep || {}, a = f.dep || {}, b = f.arr || {};
+  const title = `${FLT_PLANE}<b>${esc(f.flight_no)}</b> ${arr ? 'lands at' : 'leaves from'} ${esc(ours.id || '')}`;
+  const big = esc(ours.time_label || ours.sched_label || '—'), was = ours.sched_label && ours.sched_label !== ours.time_label ? `<s>${esc(ours.sched_label)}</s>` : '';
+  const chips = [ours.gate ? `Gate <b>${esc(ours.gate)}</b>` : '', ours.terminal ? `Terminal <b>${esc(ours.terminal)}</b>` : '', f.airline ? esc(f.airline) : ''].filter(Boolean);
+  const ago = f.fetched_at ? `<span class="flt-ago">Checked ${esc(agoText(f.fetched_at))}</span>` : '';
+  return head(title) + `
+    <div class="flt-eta"><b>${big}</b>${was}<span class="flt-tag ${s.tag[1]}">${esc(s.tag[0])}</span></div>
+    ${f.off ? `<div class="flt-warn">This flight ${arr ? 'lands at' : 'leaves from'} ${esc(f.off)}, not ${esc(f.airport || 'this ride\'s airport')}. Check the number.</div>` : ''}${f.other_date ? `<div class="flt-warn">Showing ${esc(fltDay(f.date))}. No flight on the ride's date.</div>` : ''}
+    <div class="flt-track${s.cancelled ? ' off' : ''}${s.departed && !s.landed && !s.cancelled ? ' air' : ''}" style="--p:${(s.p * 100).toFixed(1)}%"><i class="flt-line"></i><i class="flt-done"></i><i class="flt-dot a"></i><i class="flt-dot b${s.landed ? ' on' : ''}"></i><i class="flt-trail t"></i><i class="flt-trail u"></i><span class="flt-pl">${FLT_PLANE}</span></div>
+    <div class="flt-ends"><span><b>${esc(a.id || '')}</b> ${esc(a.time_label || '')}</span><span class="flt-mid">${esc(s.mid)}</span><span><b>${esc(b.id || '')}</b> ${esc(b.time_label || '')}</span></div>
+    <div class="flt-chips">${chips.map(c => `<span>${c}</span>`).join('')}${ago}</div>`;
+}
+/* a thin line that runs around a box while it loads or saves, then settles green (orange if it failed).
+   The browser's own animation engine moves it (CSS), so it stays smooth on phones. One streak made of
+   layers that all end at the head and get longer toward the tail: a soft fade with no seams. */
+function makeRim(b) {
+  if (b._rim) return b._rim;
+  const NS = 'http://www.w3.org/2000/svg', LEN = 24, N = 10;
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'tp-rim'); svg.setAttribute('aria-hidden', 'true'); svg.style.display = 'none';
+  const segs = Array.from({length: N}, (_, i) => { const r = document.createElementNS(NS, 'rect'), len = LEN * (i + 1) / N;
+    r.setAttribute('pathLength', '100'); r.setAttribute('stroke-dasharray', `0 ${100 - len} ${len} 0`); svg.appendChild(r); return r; });
+  b.prepend(svg);
+  let mode = 'off', t = 0;
+  const size = () => { const w = b.clientWidth, h = b.clientHeight, rx = Math.max(0, (parseFloat(getComputedStyle(b).borderTopLeftRadius) || 12) - 1);
+    segs.forEach(r => { r.setAttribute('x', '1'); r.setAttribute('y', '1'); r.setAttribute('rx', rx); r.setAttribute('width', Math.max(0, w - 2)); r.setAttribute('height', Math.max(0, h - 2)); }); };
+  if (window.ResizeObserver) new ResizeObserver(() => mode !== 'off' && size()).observe(b);
+  return b._rim = {
+    spin() { if (mode === 'spin') return; clearTimeout(t); if (mode === 'off') { size(); svg.style.display = ''; void svg.getBoundingClientRect(); }
+      mode = 'spin'; svg.classList.remove('settle', 'ok', 'bad'); svg.classList.add('run'); },
+    stop(ok) { if (mode !== 'spin') return; mode = 'settle'; svg.classList.add('settle', ok ? 'ok' : 'bad');
+      t = setTimeout(() => { if (mode !== 'settle') return; mode = 'off'; svg.classList.remove('run', 'settle', 'ok', 'bad'); svg.style.display = 'none'; }, 1500); }
+  };
+}
+/* put a live flight card in box. req: {token} on the driver link, or {ride_no, flight_no, date} in the office; plus airport and dir */
+function mountFlight(box, req, first, onDraw) {
+  box.classList.add('flt'); box.innerHTML = '<div class="flt-in"></div>';
+  const inner = box.firstChild, rim = makeRim(box), no = flightFmt(req.flight_no) || req.flight_no || '';
+  let data = first && first.ok != null ? fltDir(first, req.airport, req.dir) : null, busy = false, err = false, why = '';
+  const draw = () => { inner.innerHTML = flightCardHTML(data, no, busy ? 'busy' : err ? 'err' : '', why); box.classList.toggle('busy', busy); box.classList.toggle('err', err && !busy);
+    inner.querySelector('.flt-rl').onclick = e => { e.preventDefault(); e.stopPropagation(); load(true); }; if (onDraw) onDraw(); };
+  const load = async force => {
+    if (busy || !box.isConnected) return; busy = true; err = false; rim.spin(); draw();
+    let ok = true;
+    try { const [v] = await Promise.all([api.flight({action: 'status', ...req, force: !!force}), new Promise(r => setTimeout(r, 1100))]); if (v && v.error) throw new Error(v.error); data = fltDir(v, req.airport, req.dir); ok = !!(v && (v.ok || v.reason)); }
+    catch (e) { ok = false; err = true; why = (e && e.message) || ''; console.warn('flight', e); }
+    busy = false; rim.stop(ok && !(data && data.reason === 'not_found')); draw();
+  };
+  draw();
+  const fresh = data && data.fetched_at && Date.now() - new Date(data.fetched_at) < 10 * 60000;
+  if (!fresh) load(false);
+  /* the plane moves along the line with the clock: every few seconds, smoothly */
+  const glide = setInterval(() => { if (!box.isConnected) return clearInterval(glide); const tr = inner.querySelector('.flt-track.air'); if (!tr || !data || !data.ok) return;
+    const st = fltState(data); tr.style.setProperty('--p', (st.p * 100).toFixed(2) + '%'); const m = inner.querySelector('.flt-mid'); if (m) m.textContent = st.mid; }, 4000);
+  const tick = setInterval(() => { if (!box.isConnected) return clearInterval(tick); if (document.visibilityState === 'visible') { if (data && data.fetched_at && Date.now() - new Date(data.fetched_at) >= 10 * 60000) load(false); else { const a = inner.querySelector('.flt-ago'); if (a && data && data.fetched_at) a.textContent = 'Checked ' + agoText(data.fetched_at); } } }, 60000);   // no redraw: the plane keeps gliding
+  return {load};
+}
+
 /* ---------------- DATA: real Supabase ---------------- */
 function supaApi() {
   const sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY, {auth: {flowType: 'implicit', detectSessionInUrl: true, persistSession: true}});
@@ -709,7 +878,7 @@ function supaApi() {
       let res = await go(r);
       if (res.error && t === 'riders' && /active/.test(res.error.message || '')) { delete r.active; res = await go(r); }
       /* columns that only exist after the database update: retry without them, and say what was skipped */
-      const later = {rides: ['driver_instructions', 'stops', 'driver_expenses', 'tolls_paid_by', 'driver_percent', 'invoice_id'], riders: ['addresses', 'email'], drivers: ['pay_type', 'pay_value', 'email', 'car_type']}[t] || [];
+      const later = {rides: ['driver_instructions', 'stops', 'driver_expenses', 'tolls_paid_by', 'driver_percent', 'invoice_id', 'flight_no'], riders: ['addresses', 'email'], drivers: ['pay_type', 'pay_value', 'email', 'car_type']}[t] || [];
       const skipped = [];
       for (let i = 0; res.error && i < later.length; i++) {
         const col = later.find(c => c in r && new RegExp(c).test(res.error.message || ''));
@@ -748,6 +917,12 @@ function supaApi() {
     async setMyPassword(pw) { ok(await sb.auth.updateUser({password: pw})); ok(await sb.rpc('password_is_set')); },
     async tripLink(rideNo) { return ok(await sb.rpc('driver_link', {p_ride: rideNo})); },
     async trip(token) { return ok(await sb.rpc('driver_trip', {p_token: token})); },
+    /* flight status through the Supabase function "flight" (it holds the SerpApi key) */
+    async flight(body) {
+      const r = await sb.functions.invoke('flight', {body});
+      if (r.error) { let m = r.error.message || 'Flight check failed'; try { const j = await r.error.context.json(); if (j && j.error) m = j.error; } catch (e) {} throw new Error(m); }
+      return r.data;
+    },
     async tripStart(token) { return ok(await sb.rpc('driver_start', {p_token: token})); },
     async tripStatus(token, st) { ok(await sb.rpc('driver_status', {p_token: token, p_status: st})); },
     async tripStops(token, stops) { ok(await sb.rpc('driver_stops', {p_token: token, p_stops: stops})); },
@@ -811,7 +986,7 @@ function demoApi() {
   }
   /* one ride going on right now, so the Live section has something to show */
   { const tok = 'd'.repeat(8) + Array.from({length: 40}, (_, i) => (i * 7 % 16).toString(16)).join('');
-    D.rides.push({ride_no: ++n, ride_at: new Date(now - 25 * 60000).toISOString(), rider_id: D.riders[3].id, driver_id: D.drivers[1].id, pickup: 'JFK Airport, Queens, NY', dropoff: 'Lakewood, NJ', stops: [], price: 185, driver_share: 130, driver_expenses: 0, tolls_paid_by: 'company', invoice_id: null, rider_paid: false, driver_settled: false, miles: 62, minutes: 80, tolls: 0, notes: '',
+    D.rides.push({ride_no: ++n, ride_at: new Date(now - 25 * 60000).toISOString(), rider_id: D.riders[3].id, driver_id: D.drivers[1].id, pickup: 'JFK Airport, Queens, NY', dropoff: 'Lakewood, NJ', flight_no: 'B6 1124', stops: [], price: 185, driver_share: 130, driver_expenses: 0, tolls_paid_by: 'company', invoice_id: null, rider_paid: false, driver_settled: false, miles: 62, minutes: 80, tolls: 0, notes: '',
       driver_token: tok, driver_opened_at: new Date(now - 30 * 60000).toISOString(), driver_started_at: new Date(now - 22 * 60000).toISOString(), driver_lat: 40.6215, driver_lng: -74.0712, driver_loc_acc: 12, driver_loc_at: new Date(now - 20000).toISOString(), stops: ['Penn Station, Manhattan, NY'],
       driver_status: {leg: 1, phase: 'to', at: new Date(now - 6 * 60000).toISOString(), wait: 12, paid: 8}}); }
   D.riders[0].addresses = [{label: 'Home', address: '350 5th Ave, Manhattan, NY'}, {label: 'Office', address: '55 Water St, Manhattan, NY'}];
@@ -898,10 +1073,29 @@ function demoApi() {
     },
     async trip(token) {
       let r = (token || '').length >= 40 && D.rides.find(x => x.driver_token === token && !x.driver_finished_at);
-      if (!r && (token || '').length >= 40 && !D.done) { r = D.rides.find(x => x.driver_id && x.pickup); r.driver_token = token; r.driver_instructions = r.driver_instructions || 'Flight UA 1520. Wait at arrivals door 4.'; }
+      if (!r && (token || '').length >= 40 && !D.done) { r = (/flight/.test(location.search) && D.rides.find(x => x.driver_id && x.flight_no)) || D.rides.find(x => x.driver_id && x.pickup); r.driver_token = token; r.driver_instructions = r.driver_instructions || 'Flight UA 1520. Wait at arrivals door 4.'; }
       if (!r) return wait(null);
       const rd = D.riders.find(x => x.id === r.rider_id), d = D.drivers.find(x => x.id === r.driver_id);
-      return wait({code: code(r.ride_no), at: r.ride_at, pickup: r.pickup, dropoff: r.dropoff, stops: r.stops || [], rider: rd ? rd.name : '', rider_phone: rd ? rd.phone : '', driver: d ? d.name : '', note: r.driver_instructions, miles: r.miles, minutes: r.minutes, started: r.driver_started_at || null, status: r.driver_status || null, price: num(r.price), driver_share: num(r.driver_share), driver_expenses: num(r.driver_expenses)});
+      return wait({code: code(r.ride_no), at: r.ride_at, pickup: r.pickup, dropoff: r.dropoff, stops: r.stops || [], rider: rd ? rd.name : '', rider_phone: rd ? rd.phone : '', driver: d ? d.name : '', note: r.driver_instructions, miles: r.miles, minutes: r.minutes, started: r.driver_started_at || null, status: r.driver_status || null, price: num(r.price), driver_share: num(r.driver_share), driver_expenses: num(r.driver_expenses), flight_no: r.flight_no || null, flight: null});
+    },
+    /* DEMO ONLY: made-up flights, so the flight card can be tried without SerpApi */
+    async flight(b) {
+      await new Promise(res => setTimeout(res, 350));
+      if (b.action === 'inbound') return {ok: true, flights: b.dir === 'dep' ? [] : [['B6 1124', 'FLL'], ['B6 1102', 'MCO'], ['B6 119', 'TPA'], ['B6 1858', 'BOS'], ['DL 2231', 'ATL'], ['DL 422', 'LAX'], ['AA 1580', 'MIA'], ['UA 1789', 'SFO'], ['LY 1', 'TLV'], ['LY 3', 'TLV'], ['BA 117', 'LHR']].map(([no, from], i) => ({no, from, to: b.airport, on_ground: i === 4, alt: i === 4 ? 0 : 31000}))};
+      const ride = b.token ? D.rides.find(x => x.driver_token === b.token) : b.ride_no ? D.rides.find(x => x.ride_no === b.ride_no) : null;
+      const no = flightFmt(b.token ? ride && ride.flight_no : b.flight_no || (ride && ride.flight_no)), now = new Date();
+      if (!no) return {ok: false, reason: 'no_flight'};
+      if (/^XX/.test(no)) return {ok: false, reason: 'not_found', flight_no: no, fetched_at: now.toISOString()};
+      const h = [...no].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), dur = 150 + h % 90, late = /1124/.test(no) || h % 2 ? 28 : 0, arr = b.dir !== 'dep', lands = arr || /1002/.test(no);   // B6 1002 always lands at the airport (tests a wrong flight)
+      const pad = n => String(n).padStart(2, '0'), iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`, lab = d => d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
+      const side = (id, city, d, delay, terminal, gate) => ({id, city, terminal, gate, time: iso(d), time_label: lab(d), sched: '', sched_label: lab(new Date(d - delay * 60000)), status: ''});
+      const far = /^LY/.test(no) ? ['TLV', 'Tel Aviv'] : /^BA/.test(no) ? ['LHR', 'London'] : /1124/.test(no) ? ['FLL', 'Fort Lauderdale'] : [['MCO', 'Orlando'], ['MIA', 'Miami'], ['LAX', 'Los Angeles'], ['ATL', 'Atlanta']][h % 4], ap = b.airport || 'JFK';
+      const ours = new Date(Math.round((now.getTime() + (arr ? 72 : 130) * 60000) / 60000) * 60000);
+      const other = new Date(ours.getTime() + (arr ? -dur : dur) * 60000);
+      const dep = lands ? side(far[0], far[1], other, late, '', '') : side(ap, 'New York', ours, late, '4', 'B32'), ar = lands ? side(ap, 'New York', ours, late, '5', '12') : side(far[0], far[1], other, late, '', '');
+      if (lands) dep.status = 'Departed';
+      return {ok: true, flight_no: no, airline: airlineOf(no), date: iso(now).slice(0, 10), code: arr ? 'EN_ROUTE' : 'SCHEDULED_STATUS', status: late ? 'Delayed' : 'On time', delay_dep: late, delay_arr: late,
+        dep, arr: ar, duration: dur, updated_label: 'Updated 3m ago', source: 'Demo', airport: ap, dir: arr ? 'arr' : 'dep', fetched_at: now.toISOString()};
     },
     async tripStart(token) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (!r) throw new Error('This trip link is no longer active'); r.driver_started_at = r.driver_started_at || new Date().toISOString(); return wait(r.driver_started_at); },
     async tripStatus(token, st) { const r = D.rides.find(x => x.driver_token === token && !x.driver_finished_at); if (r) r.driver_status = structuredClone(st); return wait(1); },
@@ -1585,7 +1779,7 @@ const actMap = (lat, lng) => `https://www.openstreetmap.org/export/embed.html?bb
 const actGmaps = (lat, lng) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat + ',' + lng)}`;
 const actLoc = a => a.lat != null ? `Location ±${Math.max(1, Math.round(num(a.loc_acc)))} m` : a.loc_status === 'denied' ? 'Location refused' : a.loc_status === 'unavailable' ? 'Location not available' : 'No location yet';
 const ACT_WHAT = {rides: 'ride', drivers: 'driver', riders: 'client', profiles: 'login', settings: 'prices', invoices: 'invoice', invites: 'invite', ride_no_free: 'ride number'};
-const ACT_FIELD = {ride_at: 'Date & time', rider_id: 'Client', driver_id: 'Driver', driver_share: 'Driver\'s share', rider_paid: 'Client paid', driver_settled: 'Driver paid', tolls_paid_by: 'Tolls paid by', driver_expenses: 'Paid for client', driver_percent: 'Driver %', driver_status: 'Trip progress', driver_report: 'Driver\'s note', driver_finished_at: 'Trip finished', driver_started_at: 'Trip started', driver_opened_at: 'Link opened', driver_collected: 'Cash from client', driver_instructions: 'Note to driver', full_name: 'Name', is_admin: 'Admin', can_add_logins: 'Can add logins', see_rides: 'Sees rides', see_drivers: 'Sees drivers', see_riders: 'Sees clients', see_reports: 'Sees reports', per_mile: 'Per mile', per_hour: 'Per hour', invoice_id: 'Invoice', ride_nos: 'Rides', driver_link: 'Driver link', car_type: 'Car type'};
+const ACT_FIELD = {flight_no: 'Flight', ride_at: 'Date & time', rider_id: 'Client', driver_id: 'Driver', driver_share: 'Driver\'s share', rider_paid: 'Client paid', driver_settled: 'Driver paid', tolls_paid_by: 'Tolls paid by', driver_expenses: 'Paid for client', driver_percent: 'Driver %', driver_status: 'Trip progress', driver_report: 'Driver\'s note', driver_finished_at: 'Trip finished', driver_started_at: 'Trip started', driver_opened_at: 'Link opened', driver_collected: 'Cash from client', driver_instructions: 'Note to driver', full_name: 'Name', is_admin: 'Admin', can_add_logins: 'Can add logins', see_rides: 'Sees rides', see_drivers: 'Sees drivers', see_riders: 'Sees clients', see_reports: 'Sees reports', per_mile: 'Per mile', per_hour: 'Per hour', invoice_id: 'Invoice', ride_nos: 'Rides', driver_link: 'Driver link', car_type: 'Car type'};
 const actField = k => ACT_FIELD[k] || k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 function actVal(k, v) {
   if (v == null || v === '') return '—';
@@ -1867,7 +2061,7 @@ function rideReceipt(r) {
     ${row('Driver', r.driver_id ? esc(driverName(r.driver_id)) : 'Me')}
     <div class="rc-cut"></div>
     ${pt('a', 'Pickup', r.pickup)}${stops.map((t, i) => pt('s', 'Stop ' + (i + 1), t)).join('')}${pt('b', 'Drop-off', r.dropoff)}
-    ${r.miles != null ? row('Distance', esc(r.miles) + ' mi') : ''}${r.minutes != null ? row('Drive time', hm(r.minutes)) : ''}
+    ${r.flight_no ? row('Flight', esc(r.flight_no) + (airlineOf(r.flight_no) ? `<small>${esc(airlineOf(r.flight_no))}</small>` : '')) : ''}${r.miles != null ? row('Distance', esc(r.miles) + ' mi') : ''}${r.minutes != null ? row('Drive time', hm(r.minutes)) : ''}
     <div class="rc-cut"></div>
     ${row('Price', money(x.price))}
     ${x.tolls ? row('Tolls (paid by ' + (r.tolls_paid_by === 'driver' && r.driver_id ? 'driver' : 'company') + ')', money(x.tolls)) : ''}
@@ -1899,7 +2093,8 @@ function tripLog(r) {
 /* open a ride: review first, Edit at the top */
 function rideView(r) {
   const canLink = r.driver_id && !r.driver_finished_at;
-  const bg = sheet(`Ride ${r.ride_code || code(r.ride_no)}`, `${rideSummary(r)}${tripLog(r)}
+  const fltBox = r.flight_no ? '<div class="hd">Flight</div><div class="grp flt-rv" id="rv_flt"></div>' : '';
+  const bg = sheet(`Ride ${r.ride_code || code(r.ride_no)}`, `${rideSummary(r).replace('<div class="hd">Money</div>', fltBox + '<div class="hd">Money</div>')}${tripLog(r)}
     <div class="hd">Actions</div><div class="grp">
       ${canLink ? `<button type="button" class="cell ico-row" data-act="tripl"><span class="ic">${I.msg}</span><span class="grow">Send Trip Link to Driver</span>${chev}</button>` : ''}
       <button type="button" class="cell ico-row" data-act="repeat"><span class="ic">${I.repeat}</span><span class="grow">Repeat Ride</span>${chev}</button>
@@ -1907,6 +2102,8 @@ function rideView(r) {
       ${r.driver_id ? `<button type="button" class="cell ico-row" data-act="dpaid"><span class="ic">${I.drivers()}</span><span class="grow">${r.driver_settled ? 'Mark Driver as Not Paid' : 'Mark Driver as Paid'}</span></button>` : ''}
       <button type="button" class="cell ico-row" data-act="invone"><span class="ic">${I.doc}</span><span class="grow">${r.invoice_id ? 'Show Invoice' : 'Make Invoice for This Ride'}</span>${chev}</button></div>`, 'Edit');
   const sh = bg.querySelector('.sheet');
+  if (r.flight_no && sh.querySelector('#rv_flt')) { const ap = rideAirport(r) || {}, d = new Date(r.ride_at), pad = n => String(n).padStart(2, '0');
+    mountFlight(sh.querySelector('#rv_flt'), {ride_no: r.ride_no, flight_no: r.flight_no, date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, airport: ap.code || '', dir: ap.dir || 'arr'}); }
   bg.querySelector('#sv').onclick = () => rideForm(r);
   sh.addEventListener('click', async e => {
     const b = e.target.closest('[data-act]'); if (!b || !sh.contains(b)) return;
@@ -1961,6 +2158,9 @@ function rideForm(r, pre) {
       <div class="route-box" id="f_route"></div>
       <button type="button" class="cell blue" id="f_addstop"><span class="ic sm">${I.plus}</span><span class="grow">Add a Stop</span></button>
       </div>
+    <div class="grp fgap flt-f" id="f_fltbox" style="position:relative;z-index:3" hidden>
+      <label class="fr sug"><span class="flt-fl"><span class="flt-ic">${FLT_PLANE}</span><span><span style="display:block">Flight</span><small class="sec f13" id="f_fltwhy"></small></span></span><input id="f_flt" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. B6 1124" value="${esc(src.flight_no || '')}"><ul hidden></ul></label>
+      <div class="flt-prev" id="f_fltprev" hidden></div></div>
     <div class="tiles fgap"><label class="tile tmi"><span class="tl">Distance</span><span class="tv"><input id="f_mi" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" value="${esc(src.miles ?? '')}" class="rv"><span class="unit">mi</span></span><small class="sec f13" id="f_estnote" hidden>${C.GOOGLE_KEY ? 'Google Maps with traffic' : 'Demo estimate'}</small></label>
       <div class="tile teta" id="f_eta"><span class="tl">Drive time<b id="f_delay"></b></span><span class="tv"><span class="hmbox"><input id="f_h" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="${mins0 != null ? Math.floor(mins0 / 60) : ''}" aria-label="Hours"><span class="unit">h</span><input id="f_m" type="number" inputmode="numeric" min="0" max="59" step="1" placeholder="0" value="${mins0 != null ? mins0 % 60 : ''}" aria-label="Minutes"><span class="unit">min</span></span></span></div></div>
     <div class="grp fgap" id="f_pricebox">
@@ -2071,6 +2271,60 @@ function rideForm(r, pre) {
     inp.onblur = () => setTimeout(() => { ul.hidden = true; estimate(); }, 200);
   }
 
+  /* ---- flight: the box shows when the pickup or the drop-off is an airport ---- */
+  const fl = {ap: null, list: null, key: '', n: 0, shown: '', items: [], act: -1};
+  const fltDate = () => { const v = g('f_at').value; return v ? v.slice(0, 10) : ''; };
+  function fltSync() {
+    const p = pts(), a = airportCode(p[0]), b = airportCode(p[p.length - 1]);
+    const ap = a ? {code: a, dir: 'arr'} : b ? {code: b, dir: 'dep'} : null, was = fl.ap ? fl.ap.dir + fl.ap.code : '';
+    fl.ap = ap; g('f_fltbox').hidden = !ap && !g('f_flt').value.trim();
+    g('f_fltwhy').textContent = ap ? (ap.dir === 'arr' ? `Pickup at ${ap.code}: landing time` : `Drop-off at ${ap.code}: departure time`) : 'Not an airport ride';
+    if ((ap ? ap.dir + ap.code : '') !== was) { fl.shown = ''; fltCheck(); }
+  }
+  /* flights in the air now heading to that airport (one request per airport, when the field is first used) */
+  const fltList = () => { const ap = fl.ap; if (!ap || ap.dir !== 'arr' || fl.key === ap.code) return; fl.key = ap.code; fl.list = null;
+    api.flight({action: 'inbound', airport: ap.code, dir: 'arr'}).then(v => { if (fl.key !== ap.code) return; fl.list = (v && v.flights) || []; if (document.activeElement === g('f_flt')) fltFill(); }).catch(() => { fl.list = []; }); };
+  const fltUl = () => g('f_fltbox').querySelector('ul');
+  const fltDraw = () => { const ul = fltUl(); ul.innerHTML = fl.items.map((x, i) => `<li data-i="${i}" class="${i === fl.act ? 'act' : ''}">${FLT_PLANE}<span class="grow">${x.html}</span><em>${esc(x.tag)}</em></li>`).join(''); ul.hidden = !fl.items.length; };
+  const fltFill = () => {
+    const raw = g('f_flt').value.trim(), q = flightClean(raw), low = raw.toLowerCase();
+    if (!q) { fl.items = []; return fltDraw(); }
+    const live = (fl.list || []).filter(f => flightClean(f.no).startsWith(q)).slice(0, 5).map(f => ({no: f.no, tag: f.on_ground ? 'On the ground' : 'In the air',
+      html: `<b>${esc(f.no)}</b>${airlineOf(f.no) ? ' · ' + esc(airlineOf(f.no)) : ''}<small class="sec" style="display:block">From ${esc(f.from || '?')} to ${esc(fl.ap ? fl.ap.code : '')}</small>`}));
+    const lines = q.length <= 2 || /^[a-z][a-z .-]*$/.test(low) ? AIRLINES.filter(([c, n, ic]) => c.startsWith(q.slice(0, 2)) || (q.length >= 2 && ic.startsWith(q.slice(0, 3))) || n.toLowerCase().startsWith(low) || n.toLowerCase().includes(' ' + low))
+      .slice(0, Math.max(0, 6 - live.length)).map(([c, n]) => ({code: c, tag: 'Airline', html: `<b>${c}</b> · ${esc(n)}<small class="sec" style="display:block">Type the flight number after ${c}</small>`})) : [];
+    fl.items = [...live, ...lines]; fl.act = -1; fltDraw();
+  };
+  const fltPick = it => { const inp = g('f_flt');
+    if (it.code) { inp.value = it.code + ' '; inp.focus(); fltFill(); return; }
+    inp.value = it.no; fl.items = []; fltDraw(); fltCheck(); };
+  /* once a whole flight number is in, check it and show where it comes from and when it lands */
+  async function fltCheck() {
+    const inp = g('f_flt'), prev = g('f_fltprev'), no = flightFmt(inp.value), date = fltDate(), key = no + '|' + date;
+    if (!no || !fl.ap) { prev.hidden = true; fl.shown = ''; return; }
+    if (fl.shown === key) return; fl.shown = key; const n = ++fl.n;
+    if (document.activeElement !== inp) inp.value = no;
+    prev.hidden = false; prev.className = 'flt-prev busy'; prev.innerHTML = `<span class="uring"></span>Checking ${esc(no)}…`;
+    try {
+      const v = await api.flight({action: 'status', flight_no: no, date, airport: fl.ap.code, dir: fl.ap.dir, ride_no: r && !draft ? r.ride_no : undefined});
+      if (n !== fl.n) return;
+      if (!v || !v.ok) { prev.className = 'flt-prev warn'; prev.textContent = `No flight ${no} found${date ? ' on ' + fltDay(date) : ''}. Check the number.`; return; }
+      const f = fltDir(v, fl.ap.code, fl.ap.dir), s = fltState(f), ours = f.dir === 'dep' ? f.dep || {} : f.arr || {};
+      prev.className = f.off ? 'flt-prev warn' : 'flt-prev ok';
+      prev.innerHTML = `<b>${esc(f.airline || airlineOf(no) || no)}</b> · ${esc((f.dep && f.dep.id) || '?')} → ${esc((f.arr && f.arr.id) || '?')}<br>${f.dir === 'dep' ? 'Leaves' : 'Lands'} ${esc(ours.time_label || '?')}${f.other_date ? ' on ' + esc(fltDay(f.date)) : ''}${f.off ? `<br>This flight ${f.dir === 'dep' ? 'leaves from' : 'lands at'} ${esc(f.off)}, not ${esc(fl.ap.code)}. Check the number.` : ''}${ours.terminal ? ' · Terminal ' + esc(ours.terminal) : ''} · <span class="flt-tag ${s.tag[1]}">${esc(s.tag[0])}</span>`;
+    } catch (e) { if (n !== fl.n) return; fl.shown = ''; prev.className = 'flt-prev warn'; prev.textContent = 'Could not check the flight right now (' + ((e && e.message) || 'no answer') + '). It is still saved with the ride.'; }
+  }
+  { const inp = g('f_flt'), ul = fltUl(); let t;
+    inp.addEventListener('focus', () => { fltList(); fltFill(); });
+    inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(fltFill, 80); if (!flightFmt(inp.value)) { g('f_fltprev').hidden = true; fl.shown = ''; } });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (fl.act >= 0) fltPick(fl.items[fl.act]); else { fl.items = []; fltDraw(); inp.blur(); } return; }
+      if (ul.hidden) return; if (e.key === 'ArrowDown') { fl.act = Math.min(fl.items.length - 1, fl.act + 1); fltDraw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { fl.act = Math.max(0, fl.act - 1); fltDraw(); e.preventDefault(); } else if (e.key === 'Escape') ul.hidden = true; });
+    const choose = e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); fltPick(fl.items[+li.dataset.i]); } };
+    ul.addEventListener('mousedown', choose); ul.addEventListener('touchstart', choose, {passive: false});
+    inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement === inp) return; ul.hidden = true; fltCheck(); }, 200));
+    g('f_route').addEventListener('input', () => { clearTimeout(fl.rt); fl.rt = setTimeout(fltSync, 250); });
+    g('f_at').addEventListener('change', () => { fl.shown = ''; fltCheck(); }); }
+
   /* ---- distance, time, suggested price ---- */
   const minutes = () => g('f_h').value === '' && g('f_m').value === '' ? null : Math.round(num(g('f_h').value) * 60 + num(g('f_m').value));
   let estN = 0;
@@ -2079,6 +2333,7 @@ function rideForm(r, pre) {
     t.classList.remove('t-ok', 't-slow', 't-jam'); d.textContent = '';
     if (!lv) return; t.classList.add('t-' + lv.level); if (lv.delay >= 2) d.textContent = ' · +' + hm(lv.delay) + ' traffic'; };
   const estimate = async () => {
+    fltSync();
     const p = pts(); if (!p[0] || !p[p.length - 1]) return showQuote();
     if (!distTouched) {
       const n = ++estN, key = p.filter(Boolean).join('|');
@@ -2168,7 +2423,7 @@ function rideForm(r, pre) {
   g('f_at').addEventListener('click', () => { try { g('f_at').showPicker(); } catch (e) {} });
   g('f_at').onchange = () => { drawAt(); estimate(); };
   if (isNew && st.driver && src.driver_share == null) applyPay();
-  drawRoute(); drawRider(); drawDriver(); drawAt(); update(); showQuote();
+  drawRoute(); drawRider(); drawDriver(); drawAt(); update(); showQuote(); fltSync();
   fold('f_paytog', 'f_drvbox'); fold('f_notetog', 'f_notebox'); fold('f_paidtog', 'f_paidbox'); moreSum();
   ['f_dnote', 'f_notes'].forEach(id => g(id).addEventListener('input', moreSum)); ['f_rpaid', 'f_dpaid'].forEach(id => g(id).addEventListener('change', moreSum));
 
@@ -2180,6 +2435,7 @@ function rideForm(r, pre) {
       price: x.price, tolls: x.tolls, tolls_paid_by: drv ? tby : 'company', driver_share: drv ? x.driver_share : 0, driver_percent: drv ? r2(num(g('f_pct').value)) : null, driver_expenses: drv ? x.driver_expenses : 0,
       miles: g('f_mi').value === '' ? null : num(g('f_mi').value), minutes: minutes(), rider_paid: g('f_rpaid').checked, driver_settled: drv ? g('f_dpaid').checked : true,
       notes: g('f_notes').value.trim(), driver_instructions: g('f_dnote').value.trim() || null};
+    { const fv = g('f_flt').value.trim(); if (fv || (r && r.flight_no)) row.flight_no = fv ? flightFmt(fv) || fv.toUpperCase().slice(0, 12) : null; }
     return row;
   };
   /* ---- drafts: New Ride takes its number now; closing without saving keeps it as a draft ---- */
@@ -2707,6 +2963,7 @@ function renderTrip(token) {
         <div class="tp-who"><b>Trip ${esc(t.code)}</b><span>${esc(t.driver || '')}</span><small id="t_when">${t.started ? 'Started ' + esc(tm(t.started)) : 'Pickup ' + esc(tm(when))}</small>${admin ? '<span class="office-pill">Office view</span>' : ''}</div></header>
       <div class="grp tp tp-client"><span class="av">${esc(initials(t.rider || '?'))}</span><span class="grow"><span style="display:block" class="b">${esc(t.rider || 'Client')}</span><span class="sec f13" style="display:block">${esc(t.rider_phone || 'No phone number saved')}</span></span>
         ${tel ? `<a class="tp-cbtn" href="tel:${esc(tel)}" id="t_call" aria-label="Call"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></a><a class="tp-cbtn wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" id="t_wa" aria-label="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.6 2 1.1 1 2 1.3 2.3 1.4.3.2.5.1.6 0l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.6-.1 1.2z"/></svg></a><a class="tp-cbtn" href="sms:${esc(tel)}" id="t_sms" aria-label="Text"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.5 3 2 6.8 2 11.5c0 2.4 1.2 4.6 3.1 6.1L4 21.5l4.6-2.2c1.1.3 2.2.5 3.4.5 5.5 0 10-3.8 10-8.5S17.5 3 12 3z"/></svg></a>` : ''}</div>
+      ${t.flight_no ? '<div class="grp tp" id="t_flt"></div>' : ''}
       <div class="grp tp tp-route" id="t_route">${PTS.map((_, i) => place(i)).join('')}</div>
 
       <div class="grp tp tp-office">
@@ -2720,6 +2977,7 @@ function renderTrip(token) {
       <div class="tp-bar"><button type="button" class="big-btn tp-main" id="t_main"></button><button type="button" class="big-btn tp-main" id="t_fin" hidden>Finish Trip</button></div>
       ${admin ? `<div class="tp-adm">${R ? '<button type="button" id="t_edit">Edit Ride</button>' : ''}<a href="${esc(location.pathname)}">Open the App</a>${R ? '<button type="button" class="red" id="t_del">Delete</button>' : ''}</div>` : ''}`, true);
     clock(); fitTrip(); setTimeout(fitTrip, 300); window.onresize = () => fitTrip(); 
+    if (t.flight_no && $('#t_flt')) { const ap = rideAirport(t) || {}; let fitT; mountFlight($('#t_flt'), {token, flight_no: t.flight_no, airport: ap.code || '', dir: ap.dir || 'arr'}, t.flight, () => { clearTimeout(fitT); fitT = setTimeout(fitTrip, 30); }); }
     if (!admin) shareLocation(token);
     if (!admin && !sessionStorage.getItem(okKey + '-open')) { sessionStorage.setItem(okKey + '-open', '1'); api.tripOpened(token).catch(() => {}); }
     if (admin && R) {
@@ -2732,37 +2990,7 @@ function renderTrip(token) {
     const dirty = new Set();
     // Saving ribbon: an SVG line that runs around the box at one even speed (same speed on every side),
     // eases to a stop when the save lands and fades from orange to green.
-    const NS = 'http://www.w3.org/2000/svg', ORG = [255, 159, 10], GRN = [52, 199, 89], LAP = 3000, SEG = 5;
-    const mix = (a, b, t) => 'rgb(' + a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(',') + ')';
-    const rimFor = b => b._rim || (b._rim = (() => {
-      const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'tp-rim'); svg.setAttribute('aria-hidden', 'true'); svg.style.display = 'none';
-      const segs = [1, .65, .4, .22, .1].map(o => { const r = document.createElementNS(NS, 'rect'); r.setAttribute('pathLength', '100'); r.setAttribute('rx', '11.25'); r.setAttribute('stroke-dasharray', (SEG + .4) + ' ' + (100 - SEG - .4)); r._o = o; svg.appendChild(r); return r; });
-      b.prepend(svg);
-      let pos = 0, sp = 0, mode = 'off', from = 0, t0 = 0, last = 0, raf = 0, toCol = GRN;
-      const size = () => { const w = b.clientWidth, h = b.clientHeight; segs.forEach(r => { r.setAttribute('x', '.875'); r.setAttribute('y', '.875'); r.setAttribute('width', Math.max(0, w - 1.75)); r.setAttribute('height', Math.max(0, h - 1.75)); }); };
-      if (window.ResizeObserver) new ResizeObserver(() => mode !== 'off' && size()).observe(b);
-      const frame = now => {
-        const dt = last ? Math.min(now - last, 50) : 16; last = now;
-        let col = ORG, alpha = 1;
-        if (mode === 'spin') { sp = Math.min(1, sp + dt / 350); alpha = Math.min(1, sp * 1.5); }
-        else {
-          const t = Math.min(1, (now - t0) / 1300), e = 1 - t;
-          sp = from * e * e;                                    // glide to a stop
-          col = mix(ORG, toCol, Math.min(1, t * 1.6)).match(/\d+/g).map(Number);
-          alpha = t < .5 ? 1 : 1 - (t - .5) / .5;               // then fade away into the green rim
-          if (t >= 1) { mode = 'off'; svg.style.display = 'none'; raf = 0; last = 0; return; }
-        }
-        pos = (pos + dt / LAP * 100 * sp) % 100;
-        const c = 'rgb(' + col.join(',') + ')';
-        segs.forEach((r, i) => { r.setAttribute('stroke-dashoffset', String(-(pos - (i + 1) * SEG))); r.setAttribute('stroke', c); r.setAttribute('stroke-opacity', String(r._o * alpha)); });
-        raf = requestAnimationFrame(frame);
-      };
-      const run = () => { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } };
-      return {
-        spin() { if (mode === 'spin') return; if (mode === 'off') { size(); svg.style.display = ''; } mode = 'spin'; run(); },
-        stop(ok) { if (mode !== 'spin') return; mode = 'settle'; from = sp; t0 = performance.now(); toCol = ok ? GRN : ORG; run(); }
-      };
-    })());
+    const rimFor = makeRim;   // the same running line as the flight card (see makeRim)
     const sync = state => { dirty.forEach(b => { const r = rimFor(b); state === 'busy' ? r.spin() : r.stop(state === 'ok'); b.classList.toggle('busy', state === 'busy'); b.classList.toggle('err', state === 'err'); }); if (state === 'ok') dirty.clear(); };
     let saveN = 0, pend = false;
     const saveStatus = now => { clearTimeout(saveT); const go = async () => {
@@ -3007,7 +3235,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.12';
+const APP_VERSION = '1.13';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
