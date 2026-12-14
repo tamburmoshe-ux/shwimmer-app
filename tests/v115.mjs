@@ -1,8 +1,8 @@
-// 1.14: New Ride button on Home, no auto-filled address, 0 clears when typing, pay per hour,
+// 1.15: New Ride button on Home, no auto-filled address, 0 clears when typing, pay per hour,
 // WhatsApp for the driver link, "Layout money for client", keyboard keeps the box in view.
-// Demo build, no network.  Run: node v114.mjs [light|dark]   (needs /tmp/demo.html)
+// Demo build, no network.  Run: node v115.mjs [light|dark]   (needs /tmp/demo.html)
 import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
-const scheme = process.argv[2] || 'light', out = `/tmp/t/v114/${scheme}`;
+const scheme = process.argv[2] || 'light', out = `/tmp/t/v115/${scheme}`;
 const b = await chromium.launch(); const ctx = await b.newContext({...devices['iPhone 14'], viewport: {width: 390, height: 844}, deviceScaleFactor: 2, colorScheme: scheme});
 /* a stand-in for the phone's visible area, so the test can "open" a keyboard */
 await ctx.addInitScript(() => { const vv = new EventTarget(); vv.height = innerHeight; vv.width = innerWidth; vv.offsetTop = 0; Object.defineProperty(window, 'visualViewport', {get: () => vv}); window.__vv = vv; });
@@ -108,4 +108,4 @@ check('driver page, keyboard up: the page fits above it and the Notes box shows'
 await d.screenshot({path: `${out}-8driver-kb.png`, clip: {x: 0, y: 0, width: 390, height: 420}});
 
 check('no page errors', !errs.length, errs.join(' / '));
-console.log(`${pass} of ${pass + fail} v1.14 checks passed (${scheme})`); await b.close(); process.exit(fail ? 1 : 0);
+console.log(`${pass} of ${pass + fail} v1.15 checks passed (${scheme})`); await b.close(); process.exit(fail ? 1 : 0);

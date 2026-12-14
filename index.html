@@ -620,7 +620,7 @@ html.tp-lock,html.tp-lock body{overflow:hidden;overscroll-behavior:none;height:1
 .tp-fix .tp-cbtn svg{width:25px;height:25px}
 .tp-fix .tp-client{gap:8px}
 
-/* ---- v1.14 ---- */
+/* ---- v1.15 ---- */
 .ic.wa{background:#25d366!important;color:#fff}
 a.cell.ico-row{text-decoration:none;color:var(--label)}
 /* phone keyboard open: the app is only as tall as the space above the keyboard */
@@ -1030,7 +1030,7 @@ function quote(s, mode, miles, minutes) {   /* by hour: charged to the minute (1
 /* "None" is stored as pay_type 'amount' with no value (no database change needed): no pay is filled in on rides */
 function driverPay(d, s) {
   if (d && d.pay_type === 'amount' && d.pay_value != null) return {type: 'amount', value: num(d.pay_value)};
-  if (d && d.pay_type === 'hour' && d.pay_value != null) return {type: 'hour', value: num(d.pay_value)};   /* v1.14: a fixed amount per hour of the ride */
+  if (d && d.pay_type === 'hour' && d.pay_value != null) return {type: 'hour', value: num(d.pay_value)};   /* v1.15: a fixed amount per hour of the ride */
   if (d && d.pay_type === 'amount') return {type: 'none', value: null};
   return {type: 'percent', value: d && d.pay_type === 'percent' && d.pay_value != null ? num(d.pay_value) : num(s.driver_percent)};
 }
@@ -1276,10 +1276,10 @@ function render(keepScroll) {
 function onScroll() {
   const n = $('#nav'), c = $('#sc'), f = $('#fab'); if (!n || !c) return;
   n.classList.toggle('sc', c.scrollTop > 30);
-  /* the New Ride button stays put on Home and Rides (v1.14): no hiding while scrolling or at the end of the list */
+  /* the New Ride button stays put on Home and Rides (v1.15): no hiding while scrolling or at the end of the list */
 }
 addEventListener('scroll', () => { if (scrollY || document.documentElement.scrollTop) scrollTo(0, 0); }, {passive: true});
-/* ---- v1.14: typing on a phone ----
+/* ---- v1.15: typing on a phone ----
    1) The screen shrinks to the part above the keyboard, so nothing hides behind it, and the box being typed in scrolls into view.
    2) Tapping a box no longer makes the whole screen jump: the box gets the keyboard without the browser shifting the page.
    3) A box that shows 0 is emptied when tapped, so typing 55 gives 55, not 055 (the 0 comes back if nothing is typed). */
@@ -2207,7 +2207,7 @@ function rideForm(r, pre) {
     return peopleSearch(el, {list: riderList, noun: 'client', places: true, selId: () => st.rider,
       onAdd: async (name, phone, x) => { const nr = await api.save('riders', {name, phone: phone || '', ...(x || {})}); S.riders.push(nr); return nr.id; },
       onClose: p ? () => drawRider() : null,
-      onPick: id => { st.rider = id; drawRider(); }});   /* v1.14: nothing is typed into the address lines for you; the client's addresses show as suggestions */
+      onPick: id => { st.rider = id; drawRider(); }});   /* v1.15: nothing is typed into the address lines for you; the client's addresses show as suggestions */
   };
   const drawDriver = search => {
     const el = g('f_drv'), p = S.drivers.find(x => x.id === st.driver);
@@ -3065,7 +3065,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.14';
+const APP_VERSION = '1.15';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };

@@ -1,4 +1,4 @@
--- ====== UPDATE v15 (app 1.14): pay a driver a fixed amount per hour ======
+-- ====== UPDATE v16 (app 1.15): pay a driver a fixed amount per hour ======
 -- Adds a third pay rule on each driver: 'hour' (a fixed $ per hour of the ride),
 -- next to 'percent' and 'amount' (a fixed $ per ride).
 -- It only widens the allowed values. It changes no drivers, rides or prices.
