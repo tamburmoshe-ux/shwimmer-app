@@ -368,6 +368,7 @@ main{padding-bottom:24px}
 .grp.ppl .sx{border:0;background:none;color:var(--label);font-size:16px;padding:0 2px}
 .pres{border-top:.5px solid var(--sep);max-height:52vh;overflow-y:auto}.pres .cell{width:100%}
 .pres mark{background:none;color:var(--label);font-weight:700}
+.carm .pres .cell{min-height:44px;padding-top:6px;padding-bottom:6px}.carm .pres .cell .sec{margin-left:auto;padding-left:8px}
 .pres .sec svg{width:13px;height:13px;vertical-align:-1px;margin-right:3px}
 .pres .tagx{font-style:normal;font-size:12px;background:var(--fill);border-radius:5px;padding:1px 5px;margin-left:4px}
 .tp-contact{display:flex;gap:8px;padding:2px 16px 12px}.tp-contact a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:10px;background:var(--fill);color:var(--label);text-decoration:none;font-size:15px;font-weight:600}
@@ -709,7 +710,7 @@ function supaApi() {
       let res = await go(r);
       if (res.error && t === 'riders' && /active/.test(res.error.message || '')) { delete r.active; res = await go(r); }
       /* columns that only exist after the database update: retry without them, and say what was skipped */
-      const later = {rides: ['driver_instructions', 'stops', 'driver_expenses', 'tolls_paid_by', 'driver_percent', 'invoice_id'], riders: ['addresses', 'email'], drivers: ['pay_type', 'pay_value', 'email', 'car_type']}[t] || [];
+      const later = {rides: ['driver_instructions', 'stops', 'driver_expenses', 'tolls_paid_by', 'driver_percent', 'invoice_id'], riders: ['addresses', 'email'], drivers: ['pay_type', 'pay_value', 'email', 'car_type', 'car_model']}[t] || [];
       const skipped = [];
       for (let i = 0; res.error && i < later.length; i++) {
         const col = later.find(c => c in r && new RegExp(c).test(res.error.message || ''));
@@ -793,7 +794,7 @@ function demoApi() {
       {id: 'me', full_name: 'Moshe', email: 'you@example.com', is_owner: true, is_admin: true, can_add_logins: false, see_rides: true, see_drivers: true, see_riders: true, see_reports: true},
       {id: 'p2', full_name: 'Dispatcher Dana', email: 'dana@example.com', is_admin: false, can_add_logins: true, see_rides: true, see_drivers: true, see_riders: true, see_reports: false}
     ],
-    drivers: [['David Cohen', '(347) 555-0141'], ['Yossi Levi', '(718) 555-0199', 'percent', 75], ['Marcus Reed', '(917) 555-0123', 'amount', 60], ['Ahmed Khan', '(646) 555-0177']].map(([name, phone, pay_type, pay_value], i) => ({id: uid(), name, phone, notes: '', active: true, car_type: ['Large SUV', 'Minivan', 'SUV', 'Car'][i], pay_type: pay_type || 'percent', pay_value: pay_value ?? null})),
+    drivers: [['David Cohen', '(347) 555-0141'], ['Yossi Levi', '(718) 555-0199', 'percent', 75], ['Marcus Reed', '(917) 555-0123', 'amount', 60], ['Ahmed Khan', '(646) 555-0177']].map(([name, phone, pay_type, pay_value], i) => ({id: uid(), name, phone, notes: '', active: true, car_type: ['Large SUV', 'Minivan', 'SUV', 'Car'][i], car_model: ['Chevrolet Suburban', 'Chrysler Pacifica', '', ''][i] || null, pay_type: pay_type || 'percent', pay_value: pay_value ?? null})),
     riders: [['Sarah Goldberg', '(212) 555-0110'], ['Mr. Weiss', '(845) 555-0162'], ['Rachel Adler', '(917) 555-0188'], ['Brian Murphy', '(201) 555-0134'], ['Lisa Chen', '(718) 555-0156'], ['Avi Friedman', '(347) 555-0191']].map(([name, phone]) => ({id: uid(), name, phone, notes: '', active: true, addresses: []})),
     rides: [], invoices: []
   };
@@ -1327,6 +1328,17 @@ function viewRides(m) {
 /* driver car types, smallest to biggest (database update v13: drivers.car_type) */
 const CAR_TYPES = ['Car', 'Midsize SUV', 'SUV', 'Large SUV', 'Minivan', 'Van'];
 const carOf = p => (p && p.car_type) || '';
+/* the driver's car model (database update v15: drivers.car_model), shown with the type: "Chevrolet Suburban · Large SUV" */
+const carName = p => [p && p.car_model, carOf(p)].filter(Boolean).join(' · ');
+/* typical US livery and rideshare cars, suggested when typing the car model. Any other model can still be typed. */
+const CAR_MODELS = Object.entries({
+  'Car': 'Toyota Camry|Toyota Corolla|Toyota Prius|Toyota Avalon|Honda Accord|Honda Civic|Nissan Altima|Nissan Sentra|Hyundai Sonata|Hyundai Elantra|Kia K5|Chevrolet Malibu|Chrysler 300|Lincoln Continental|Lincoln MKZ|Cadillac CT5|Cadillac CT6|Cadillac XTS|Genesis G80|Genesis G90|Lexus ES|Lexus LS|Mercedes-Benz E-Class|Mercedes-Benz S-Class|Mercedes-Benz Maybach S-Class|BMW 5 Series|BMW 7 Series|Audi A6|Audi A8|Volvo S90|Tesla Model 3|Tesla Model S',
+  'Midsize SUV': 'Toyota RAV4|Honda CR-V|Nissan Rogue|Ford Escape|Ford Edge|Chevrolet Equinox|Jeep Cherokee|Jeep Grand Cherokee|Hyundai Tucson|Hyundai Santa Fe|Kia Sportage|Kia Sorento|Mazda CX-5|Subaru Forester|Volkswagen Tiguan|Lexus NX|Cadillac XT5|Lincoln Nautilus|Mercedes-Benz GLC|BMW X3|Audi Q5|Tesla Model Y',
+  'SUV': 'Chevrolet Traverse|Ford Explorer|Toyota Highlander|Toyota Grand Highlander|Honda Pilot|Kia Telluride|Hyundai Palisade|Nissan Pathfinder|GMC Acadia|Jeep Grand Cherokee L|Mazda CX-90|Subaru Ascent|Volkswagen Atlas|Lincoln Aviator|Cadillac XT6|Lexus RX|Lexus TX|Acura MDX|Volvo XC90|Mercedes-Benz GLE|BMW X5|Audi Q7|Tesla Model X|Rivian R1S',
+  'Large SUV': 'Chevrolet Suburban|Chevrolet Tahoe|GMC Yukon|GMC Yukon XL|GMC Yukon Denali|Cadillac Escalade|Cadillac Escalade ESV|Lincoln Navigator|Lincoln Navigator L|Ford Expedition|Ford Expedition Max|Jeep Wagoneer|Jeep Grand Wagoneer|Toyota Sequoia|Nissan Armada|Infiniti QX80|Lexus LX|Mercedes-Benz GLS|BMW X7|Range Rover',
+  'Minivan': 'Chrysler Pacifica|Chrysler Voyager|Honda Odyssey|Toyota Sienna|Kia Carnival|Dodge Grand Caravan',
+  'Van': 'Mercedes-Benz Sprinter|Mercedes-Benz Metris|Ford Transit|Ford Transit Connect|Ford E-350|Ram ProMaster|Chevrolet Express|GMC Savana'
+}).flatMap(([type, list]) => list.split('|').map(name => ({name, type})));
 function owed(t, id) {
   const col = t === 'drivers' ? 'driver_id' : 'rider_id';
   const rs = S.rides.filter(r => r[col] === id);
@@ -1339,7 +1351,7 @@ function viewBook(t) {
   const types = isD ? [...CAR_TYPES, ...new Set(S.drivers.map(carOf).filter(c => c && !CAR_TYPES.includes(c)))].filter(c => S.drivers.some(d => carOf(d) === c)) : [];
   if (isD && S.car && !types.includes(S.car)) S.car = '';
   const car = isD ? S.car : '';
-  const list = S[t].filter(p => (!car || carOf(p) === car) && (!q || (p.name + ' ' + (p.phone || '') + ' ' + carOf(p)).toLowerCase().includes(q)));
+  const list = S[t].filter(p => (!car || carOf(p) === car) && (!q || (p.name + ' ' + (p.phone || '') + ' ' + carName(p)).toLowerCase().includes(q)));
   const carBar = types.length ? `<div class="cars" role="tablist" aria-label="Car type">${['', ...types].map(c => `<button type="button" class="${car === c ? 'on' : ''}" data-car="${esc(c)}">${c ? esc(c) + ` <span class="n">${S.drivers.filter(d => carOf(d) === c).length}</span>` : 'All cars'}</button>`).join('')}</div>` : '';
   const groups = {}; list.forEach(p => { const L = (p.name || '#')[0].toUpperCase(); (groups[/[A-Z]/.test(L) ? L : '#'] = groups[/[A-Z]/.test(L) ? L : '#'] || []).push(p); });
   const [sb, bind] = searchBox(isD ? 'Search name, phone or car' : 'Search', () => viewBook(t));
@@ -1347,7 +1359,7 @@ function viewBook(t) {
   m.innerHTML = `${sb}${carBar}${list.length ? keys.map(L => `${L ? `<div class="idx">${L}</div>` : '<div style="height:14px"></div>'}<div class="grp">${groups[L].map(p => {
     const {rs, owe} = owed(t, p.id);
     return `<button class="cell av-row" data-act="person" data-t="${t}" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span>
-      <span class="grow"><span style="display:block">${esc(p.name)}${p.active === false ? ' <span class="sec f13">· Inactive</span>' : ''}</span><span class="sec f15">${rs.length} ride${rs.length === 1 ? '' : 's'}${carOf(p) ? ' · ' + esc(carOf(p)) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}</span></span>
+      <span class="grow"><span style="display:block">${esc(p.name)}${p.active === false ? ' <span class="sec f13">· Inactive</span>' : ''}</span><span class="sec f15">${rs.length} ride${rs.length === 1 ? '' : 's'}${carName(p) ? ' · ' + esc(carName(p)) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}</span></span>
       ${owe ? `<span class="owe-r"><span class="money orange f15">${money(Math.abs(owe))}</span><span class="sec f13">${t === 'riders' ? 'owed to you' : owe < 0 ? 'owes you' : 'you owe'}</span></span>` : ''}${chev}</button>`; }).join('')}</div>`).join('')
     : car && !q ? `<div class="empty"><b>No ${esc(car)} drivers</b>Tap All cars to see everyone.</div>` : q || car ? `<div class="empty"><b>No matches</b>Nobody matches “${esc(S.q)}”${car ? ' with a ' + esc(car) : ''}.</div>` : `<div class="empty"><b>No ${t === 'drivers' ? 'Drivers' : 'Clients'}</b>Tap + at the top to add one.</div>`}
     ${list.length ? `<p class="ft" style="padding-top:12px">${t === 'drivers' ? 'Orange amounts are what you still owe the driver, including money they paid for clients.' : 'Orange amounts are what the client still owes you.'}</p>` : ''}`;
@@ -1776,7 +1788,7 @@ function peopleSearch(el, o) {
     if ((p.name || '').toLowerCase().includes(ql)) return {p, why: 'name'};
     if (qd.length >= 3 && digits(p.phone).includes(qd)) return {p, why: 'phone'};
     if ((p.phone || '').toLowerCase().includes(ql)) return {p, why: 'phone'};
-    if (!isC && carOf(p).toLowerCase().includes(ql)) return {p, why: 'car'};
+    if (!isC && carName(p).toLowerCase().includes(ql)) return {p, why: 'car'};
     const a = places(p).find(x => x.text.toLowerCase().includes(ql) || x.tag.toLowerCase().includes(ql));
     return a ? {p, why: 'addr', addr: a} : null;
   };
@@ -1797,7 +1809,7 @@ function peopleSearch(el, o) {
       const nm = res.querySelector('#pk_nm'); (nm.value ? res.querySelector('#pk_ph') : nm).focus(); return;
     }
     res.innerHTML = `${o.me && !ql ? `<button type="button" class="cell av-row" data-id=""><span class="av me">${I.drivers(1)}</span><span class="grow"><span style="display:block">Me</span><span class="sec f15">I drove this ride</span></span>${o.selId() == null ? check : ''}</button>` : ''}
-      ${items.map(({p, why, addr}) => `<button type="button" class="cell av-row" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span><span class="grow"><span style="display:block">${why === 'name' ? mark(p.name, ql) : esc(p.name)}</span><span class="sec f15">${why === 'addr' ? `${I.pin}${mark(addr.text, ql)} <em class="tagx">${esc(addr.tag)}</em>` : why === 'phone' ? '<mark>' + esc(p.phone) + '</mark>' : why === 'car' ? mark(carOf(p), ql) + (p.phone ? ' · ' + esc(p.phone) : '') : esc((isC || !carOf(p) ? '' : carOf(p) + ' · ') + (p.phone || 'No phone'))}</span></span>${p.id === o.selId() ? check : ''}</button>`).join('')}
+      ${items.map(({p, why, addr}) => `<button type="button" class="cell av-row" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span><span class="grow"><span style="display:block">${why === 'name' ? mark(p.name, ql) : esc(p.name)}</span><span class="sec f15">${why === 'addr' ? `${I.pin}${mark(addr.text, ql)} <em class="tagx">${esc(addr.tag)}</em>` : why === 'phone' ? '<mark>' + esc(p.phone) + '</mark>' : why === 'car' ? mark(carName(p), ql) + (p.phone ? ' · ' + esc(p.phone) : '') : esc((isC || !carName(p) ? '' : carName(p) + ' · ') + (p.phone || 'No phone'))}</span></span>${p.id === o.selId() ? check : ''}</button>`).join('')}
       ${q && !items.length ? `<div class="cell sec f15">No ${o.noun} matches “${esc(q)}”</div>` : ''}
       <button type="button" class="cell" data-add="1"><span class="av me">${I.plus}</span><span class="grow">${q && !items.length ? `Add “${esc(q)}”` : `New ${o.noun}`}<span class="sec f15" style="display:block">${q && !items.length ? 'as a new ' + o.noun : 'Create one here'}</span></span></button>`;
   };
@@ -2339,6 +2351,36 @@ const Contacts = {
   }
 };
 
+/* Car model on a driver: suggests typical US cars as you type ("sub" → Chevrolet Suburban), plus models other drivers already have.
+   Picking one also sets the car type. Anything else can be typed as is. */
+function wireCarModel(root) {
+  const inp = root.querySelector('#p_model'), sel = root.querySelector('#p_car'); if (!inp) return;
+  const res = inp.closest('.carm').querySelector('.pres');
+  const words = t => t.toLowerCase().split(/[\s-]+/).filter(Boolean);
+  const pool = () => { const seen = new Set(CAR_MODELS.map(m => m.name.toLowerCase()));
+    return [...CAR_MODELS, ...S.drivers.filter(d => d.car_model && !seen.has(d.car_model.toLowerCase()) && seen.add(d.car_model.toLowerCase())).map(d => ({name: d.car_model, type: carOf(d)}))]; };
+  /* every typed word must start a word of the make or model ("chev sub", "escalade", "cx-5") */
+  const find = q => { const qs = words(q); if (!qs.length) return [];
+    return pool().map(m => { const ws = words(m.name), modelAt = ws.findIndex(w => w.startsWith(qs[0]));
+      return qs.every(x => ws.some(w => w.startsWith(x))) || m.name.toLowerCase().includes(q.toLowerCase()) ? {m, rank: modelAt > 0 ? 0 : modelAt === 0 ? 1 : 2} : null; })
+      .filter(Boolean).sort((x, y) => x.rank - y.rank || x.m.name.localeCompare(y.m.name)).slice(0, 6).map(x => x.m); };
+  const mark = (name, q) => { const qs = words(q); return name.split(/(\s+)/).map(w => { const x = qs.find(x => w.toLowerCase().startsWith(x)); return x ? '<mark>' + esc(w.slice(0, x.length)) + '</mark>' + esc(w.slice(x.length)) : esc(w); }).join(''); };
+  let list = [];
+  const close = () => { res.hidden = true; document.removeEventListener('pointerdown', away, true); };
+  const away = e => { if (!e.target.closest('.carm')) close(); };
+  const draw = () => { const q = inp.value.trim(); list = find(q);
+    if (!list.length || (list.length === 1 && list[0].name.toLowerCase() === q.toLowerCase())) return close();
+    res.innerHTML = list.map((m, i) => `<button type="button" class="cell" data-i="${i}"><span class="grow">${mark(m.name, q)}</span><span class="sec f15">${esc(m.type)}</span></button>`).join('');
+    res.hidden = false; document.removeEventListener('pointerdown', away, true); document.addEventListener('pointerdown', away, true); };
+  const setType = type => { if (!type || !sel) return; if (![...sel.options].some(o => o.value === type)) sel.add(new Option(type, type)); sel.value = type; };
+  const pick = m => { inp.value = m.name; setType(m.type); close(); };
+  inp.oninput = draw; inp.onfocus = () => { if (inp.value.trim()) draw(); };
+  inp.onkeydown = e => { if (e.key === 'Enter' && !res.hidden && list[0]) { e.preventDefault(); pick(list[0]); } else if (e.key === 'Escape') close(); };
+  /* typed a known model in full without tapping it: still set the car type */
+  inp.onchange = () => { const m = pool().find(m => m.name.toLowerCase() === inp.value.trim().toLowerCase()); if (m) { inp.value = m.name; setType(m.type); } };
+  res.addEventListener('pointerdown', e => e.preventDefault());   /* keep the keyboard up while tapping a suggestion */
+  res.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) pick(list[+b.dataset.i]); });
+}
 function personForm(t, p) {
   const isNew = !p; p = p || {name: '', phone: '', notes: '', active: true, addresses: []};
   const isC = t === 'riders', col = isC ? 'rider_id' : 'driver_id', word = isC ? 'Client' : 'Driver';
@@ -2366,6 +2408,7 @@ function personForm(t, p) {
       <label class="fr"><span>Name</span><input id="p_name" value="${esc(p.name)}" placeholder="Required"></label>
       <label class="fr"><span>Phone</span><input id="p_phone" inputmode="tel" value="${esc(p.phone || '')}" placeholder="Optional"></label>
       ${`<label class="fr"><span>Email</span><input id="p_email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" value="${esc(p.email || '')}" placeholder="Optional"></label>`}
+      ${isC ? '' : `<div class="carm"><label class="fr"><span>Car</span><input id="p_model" autocomplete="off" autocapitalize="words" spellcheck="false" value="${esc(p.car_model || '')}" placeholder="Model, e.g. Suburban"></label><div class="pres" hidden></div></div>`}
       ${isC ? '' : `<label class="fr"><span>Car type</span><select id="p_car">${['', ...CAR_TYPES, ...(carOf(p) && !CAR_TYPES.includes(carOf(p)) ? [carOf(p)] : [])].map(c => `<option value="${esc(c)}"${carOf(p) === c ? ' selected' : ''}>${c ? esc(c) : 'Not set'}</option>`).join('')}</select></label>`}
       ${tg('p_active', 'Active', p.active !== false)}</div>
     <p class="ft">Inactive ${isC ? 'clients' : 'drivers'} are hidden when you add a ride. Their old rides stay.</p>
@@ -2373,7 +2416,7 @@ function personForm(t, p) {
     <div class="hd">Notes</div><div class="grp"><label class="fr"><textarea id="p_notes" placeholder="Preferences, anything">${esc(p.notes || '')}</textarea></label></div>`;
   const bg = sheet(isNew ? `New ${word}` : p.name, isNew ? `${fields()}
     ${isC ? `<div class="hd">Saved addresses</div><div class="grp" id="p_addr"></div><p class="ft">Saved with the client when you tap Add.</p>` : ''}` : `
-    <div class="ph-head"><span class="av lg">${esc(initials(p.name))}</span><div class="ph-name">${esc(p.name)}</div>${tel ? `<div class="sec f15">${esc(p.phone)}</div>` : ''}${p.email ? `<div class="f15"><a class="blue" href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>` : ''}${p.active === false || carOf(p) ? `<div class="chips" style="justify-content:center">${carOf(p) ? chip(esc(carOf(p))) : ''}${p.active === false ? chip('Inactive', 'warn') : ''}</div>` : ''}</div>
+    <div class="ph-head"><span class="av lg">${esc(initials(p.name))}</span><div class="ph-name">${esc(p.name)}</div>${tel ? `<div class="sec f15">${esc(p.phone)}</div>` : ''}${p.email ? `<div class="f15"><a class="blue" href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>` : ''}${p.active === false || carName(p) ? `<div class="chips" style="justify-content:center">${p.car_model ? chip(esc(p.car_model)) : ''}${carOf(p) ? chip(esc(carOf(p))) : ''}${p.active === false ? chip('Inactive', 'warn') : ''}</div>` : ''}</div>
       ${tel ? `<div class="call"><a href="tel:${esc(tel)}">${I.phone}Call</a><a href="https://wa.me/${esc(waNum)}" target="_blank" rel="noopener">${I.wa}WhatsApp</a><a href="sms:${esc(tel)}">${I.msg}Text</a></div>` : ''}
       <div class="hd">${isC ? 'Billing' : 'Payment and billing'}</div><div class="grp">
         ${isC ? '' : navRow('p_pay', I.dollar, 'Pay Rate', esc(payText(p, S.settings)))}
@@ -2426,7 +2469,7 @@ function personForm(t, p) {
     if (g('p_addr')) addrList(g('p_addr'));
     Contacts.phoneOf(c, num => { if (num && g('p_phone')) g('p_phone').value = num; toast('Filled in from contacts'); });
   });
-  if (isNew) wirePay(bg);
+  if (isNew) { wirePay(bg); wireCarModel(bg); }
   if (g('p_pay')) g('p_pay').onclick = () => {
     const L = layer('Pay Rate', 'Back', payFields(), 'Done'); wirePay(L.el);
     L.el.querySelector('[data-ok]').onclick = async () => {
@@ -2484,7 +2527,7 @@ function personForm(t, p) {
     const row = {name, phone: q('p_phone').value.trim(), notes: q('p_notes').value.trim(), active: q('p_active').checked};
     row.email = q('p_email').value.trim();
     if (isC) row.addresses = addrs;
-    else { Object.assign(row, readPay(root)); row.car_type = q('p_car').value || null; }
+    else { Object.assign(row, readPay(root)); row.car_type = q('p_car').value || null; row.car_model = q('p_model').value.trim() || null; }
     if (!isNew) row.id = p.id;
     try { const sv = await api.save(t, row); S[t] = await api.list(t); if (done) done(); toast(sv && sv._skipped ? 'Saved. Not kept until the database update: ' + sv._skipped.join(', ').replace(/_/g, ' ') + '.' : isNew ? `${word} added` : 'Saved'); } catch (e) { fail(e); }
   };
@@ -2493,7 +2536,7 @@ function personForm(t, p) {
     const L = layer('Edit ' + word, 'Back', `${fields()}<div class="grp danger-zone"><button class="cell center red" id="p_del">Delete ${word}</button></div>`, 'Save');
     L.el.querySelector('[data-ok]').onclick = () => saveFrom(L.el, () => { L.close(); render(true); personForm(t, S[t].find(x => x.id === p.id)); });
     L.el.querySelector('#p_del').onclick = () => { L.close(); afterNav(del); };
-    wirePay(L.el);
+    wirePay(L.el); wireCarModel(L.el);
   };
   if (isNew) g('sv').onclick = () => { g('sv').disabled = true; saveFrom(bg, () => { closeSheet(); render(true); }).finally(() => { if (g('sv')) g('sv').disabled = false; }); };
   else g('sv').onclick = () => actionSheet(p.name, [{label: 'Edit Contact', run: () => afterNav(editContact)}, {label: `Delete ${word}`, danger: true, run: () => afterNav(del)}]);
@@ -3007,7 +3050,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.12';
+const APP_VERSION = '1.14';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
