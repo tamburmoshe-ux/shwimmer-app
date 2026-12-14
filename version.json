@@ -1,8 +1,8 @@
 {
-  "version": "1.13",
+  "version": "1.14",
   "notes": [
-    "Airport rides: New Ride asks for the flight number, with suggestions as you type",
-    "Flight card on the ride and on the driver's link: when it lands or leaves, how far along, gate and terminal",
-    "Tap the reload button on the card to check the flight again"
+    "Drivers: type the car model and pick it from a list of typical US cars (Suburban, Escalade, Sprinter, Camry and more), or type any other model",
+    "Picking a model also fills in the car type",
+    "Search drivers by car model, in the Drivers list and in New Ride"
   ]
 }

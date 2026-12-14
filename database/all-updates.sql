@@ -845,3 +845,11 @@ notify pgrst, 'reload schema';
 -- Check (read-only): should show flight_no and ride_flights.
 select 'flight_no' as added from information_schema.columns where table_schema = 'public' and table_name = 'rides' and column_name = 'flight_no'
 union all select 'ride_flights' where to_regclass('public.ride_flights') is not null;
+
+-- ====== UPDATE v15 (app 1.14): each driver's car model ======
+-- Keeps the car model you pick or type on each driver (like "Chevrolet Suburban"),
+-- next to the car type from update v13. Searching drivers finds them by model too.
+-- Safe to run more than once.
+alter table public.drivers add column if not exists car_model text;
+
+-- Done. You should see "Success. No rows returned".
