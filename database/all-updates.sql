@@ -777,3 +777,15 @@ revoke execute on function public.request_header(text), public.request_ip(), pub
 -- and filter or search the Drivers list and the New Ride driver search by it.
 -- Safe to run more than once.
 alter table public.drivers add column if not exists car_type text;
+
+-- ====== UPDATE v15 (app 1.14): pay a driver a fixed amount per hour ======
+-- Adds a third pay rule on each driver: 'hour' (a fixed $ per hour of the ride),
+-- next to 'percent' and 'amount' (a fixed $ per ride).
+-- It only widens the allowed values. It changes no drivers, rides or prices.
+-- Safe to run more than once.
+alter table public.drivers drop constraint if exists drivers_pay_type_check;
+alter table public.drivers add constraint drivers_pay_type_check check (pay_type in ('percent', 'amount', 'hour'));
+
+-- Let the app see it right away.
+notify pgrst, 'reload schema';
+

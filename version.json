@@ -1,8 +1,12 @@
 {
-  "version": "1.12",
+  "version": "1.14",
   "notes": [
-    "Every driver has a car type (Car, Midsize SUV, SUV, Large SUV, Minivan, Van)",
-    "Drivers list: tap a car type to see only those drivers, or type it in the search",
-    "New Ride: type a car type like \"minivan\" in the driver search"
+    "New Ride button always shows on the Home screen too",
+    "Addresses are only suggested, never typed in for you",
+    "Phone keyboard no longer covers the boxes at the bottom, and tapping a box doesn't make the screen jump",
+    "Tapping a box that shows 0 clears it, so 55 stays 55 (not 055)",
+    "Drivers can be paid a fixed amount per hour",
+    "Send the driver link by WhatsApp",
+    "Driver link: \"Paid for client\" is now \"Layout money for client\""
   ]
 }
