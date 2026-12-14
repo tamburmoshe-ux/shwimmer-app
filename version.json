@@ -1,8 +1,8 @@
 {
-  "version": "1.12",
+  "version": "1.13",
   "notes": [
-    "Every driver has a car type (Car, Midsize SUV, SUV, Large SUV, Minivan, Van)",
-    "Drivers list: tap a car type to see only those drivers, or type it in the search",
-    "New Ride: type a car type like \"minivan\" in the driver search"
+    "Airport rides: New Ride asks for the flight number, with suggestions as you type",
+    "Flight card on the ride and on the driver's link: when it lands or leaves, how far along, gate and terminal",
+    "Tap the reload button on the card to check the flight again"
   ]
 }
