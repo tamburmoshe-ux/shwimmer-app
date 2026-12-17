@@ -1,13 +1,8 @@
 {
-  "version": "1.16",
+  "version": "1.17",
   "notes": [
-    "New look: every section is a card, and the main pages stay still while only the list inside a card scrolls",
-    "The New Ride button no longer covers anything, including Mark paid",
-    "Home: Earned, Owed to you and Rides this month at the top. Tap Owed to you to see who owes, sorted by amount or A-Z",
-    "Rides: tabs are All, Drivers unpaid and Client owes. This month / All time is its own switch",
-    "Drivers: each driver shows what you owe them, or Settled. Sort by Owed or A-Z",
-    "Reports: the comparison with last month is gone",
-    "Flight card says Departing or Landing above the time. The countdown always counts to the landing",
-    "Driver checkout says \"Nothing to settle with the office\" instead of \"Nobody owes anything\""
+    "Waiting time no longer counts by itself from Drive to Pickup until Picked Up. It only counts at stops once the client is in the car",
+    "Trip history on every ride: when the link was opened, trip started, arrived, picked up, each stop, dropped off and finished, with times, addresses and how long each part took",
+    "Trip history also shows on the Live screen while the trip is going"
   ]
 }
