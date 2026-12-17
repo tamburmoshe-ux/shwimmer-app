@@ -15,7 +15,7 @@ const mk = async (perm) => {
 // --- admin dashboard ---
 { const {p, frames} = await mk(false);
   await p.goto('file:///tmp/demo.html'); await p.fill('#le', 'a@b.c'); await p.fill('#lp', 'x'); await p.click('#lb'); await p.waitForTimeout(700);
-  const hd = await p.textContent('#livebox .hd');
+  const hd = await p.textContent('#livebox .ch');
   check('dashboard shows "Live now" with the live ride', /Live now · 1/.test(hd), hd.trim());
   const row = await p.textContent('#livebox [data-act=live]');
   check('live row: driver, client, started, last location', /Yossi Levi/.test(row) && /Brian Murphy/.test(row) && /On the way to stop 1 · wait 12 min · paid \$8 · seen just now/.test(row), row.replace(/\s+/g, ' ').trim());

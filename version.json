@@ -1,16 +1,13 @@
 {
-  "version": "1.15",
+  "version": "1.16",
   "notes": [
-    "New Ride button always shows on the Home screen too",
-    "Addresses are only suggested, never typed in for you",
-    "Phone keyboard no longer covers the boxes at the bottom, and the form no longer jumps while you add the route",
-    "Tapping a box that shows 0 clears it, so 55 stays 55 (not 055)",
-    "Drivers can be paid a fixed amount per hour (Per ride is no longer offered)",
-    "Send the driver link by WhatsApp",
-    "Driver link: \"Paid for client\" is now \"Layout money for client\"",
-    "Airport rides: New Ride asks for the flight number, with suggestions as you type",
-    "Flight card on the ride and on the driver's link: when it lands or leaves, how far along, gate and terminal",
-    "Drivers: pick the car model from a list of typical US cars (Suburban, Escalade, Sprinter, Camry and more), or type any other model",
-    "Search drivers by car model, in the Drivers list and in New Ride"
+    "New look: every section is a card, and the main pages stay still while only the list inside a card scrolls",
+    "The New Ride button no longer covers anything, including Mark paid",
+    "Home: Earned, Owed to you and Rides this month at the top. Tap Owed to you to see who owes, sorted by amount or A-Z",
+    "Rides: tabs are All, Drivers unpaid and Client owes. This month / All time is its own switch",
+    "Drivers: each driver shows what you owe them, or Settled. Sort by Owed or A-Z",
+    "Reports: the comparison with last month is gone",
+    "Flight card says Departing or Landing above the time. The countdown always counts to the landing",
+    "Driver checkout says \"Nothing to settle with the office\" instead of \"Nobody owes anything\""
   ]
 }

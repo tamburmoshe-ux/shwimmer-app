@@ -695,6 +695,73 @@ html.kb .scroller{padding-bottom:16px}
 html.kb .sfoot{padding-bottom:8px}
 html.kb .tpage.tp-fix{overflow-y:auto;justify-content:flex-start;padding-bottom:16px}
 html.kb .tpage.tp-fix .tp-sp{display:none}
+/* ---- r26 (1.17): card layout. Every section is a card; on the five main pages the page stays still and only the last card scrolls inside itself ---- */
+:root{--cline:light-dark(#000,#545458);--cshadow:0 2px 8px #0000001a}
+.grp,.card{border:1px solid var(--cline);border-radius:16px;box-shadow:var(--cshadow)}
+.grp>:first-child{border-radius:15px 15px 0 0}.grp>:last-child{border-radius:0 0 15px 15px}.grp>:only-child{border-radius:15px}
+.grp+.grp,.card+.grp,.grp+.card,.card+.card{margin-top:12px}
+.card{position:relative;background:var(--cell);margin:0 16px}
+.card>.grp{margin:0!important;border:0;box-shadow:none;background:none;border-radius:0 0 15px 15px}
+.card>.hd{padding:12px 16px 4px}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;color:var(--sec);padding:12px 16px 4px;flex:none}
+.ch .money{font-weight:600}
+.as .grp{border:0}
+.tile{border:1px solid var(--cline);box-shadow:var(--cshadow)}
+.call{margin-bottom:12px}
+.card:not(:has(>:not([hidden],.sbar,.sbar-t))){display:none}
+:root[data-theme=dark] .card{box-shadow:none}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .card{box-shadow:none}}
+.fab{bottom:calc(80px + env(safe-area-inset-bottom))}
+.app.fx .scroller{overflow:hidden;padding-bottom:0;display:flex;flex-direction:column}
+.app.fx main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column;gap:12px;padding:2px 16px calc(80px + env(safe-area-inset-bottom))}
+.app.fx.hasfab main{padding-bottom:calc(144px + env(safe-area-inset-bottom))}
+html.kb .app.fx main{padding-bottom:12px}
+.app.fx main>*{flex:none;margin:0!important}.app.fx main>.card,.wo{overflow:hidden}
+.app.fx main>.fill{flex:1 1 0;min-height:110px;display:flex;flex-direction:column}
+.app.fx main>.greet{margin-top:-6px!important;margin-bottom:-4px!important}
+.app.fx main>.empty{padding:24px}
+.cin{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:0 0 15px 15px}
+.cin::-webkit-scrollbar{display:none}
+.cin.cap{flex:none;max-height:var(--cap,150px)}
+.sbar{position:absolute;right:3px;width:4px;border-radius:2px;background:light-dark(#00000047,#ffffff59);pointer-events:none;z-index:2}
+.sbar-t{position:absolute;right:3px;width:4px;border-radius:2px;background:light-dark(#0000000f,#ffffff14);pointer-events:none}
+.card .seg{margin:0}.card .sf{margin:0}.card .cars{padding:0;margin:0 -12px;padding:0 12px}
+.ctl{padding:12px;display:flex;flex-direction:column;gap:10px}
+.ctl-row{display:flex;align-items:center;gap:8px}
+.sortl{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--sec);flex:none}.sortl svg{width:16px;height:16px}
+.mstep{flex:1;display:flex;align-items:center;justify-content:space-between;height:36px;border-radius:var(--rad);background:var(--fill);padding:0 2px}
+.mstep b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mstep button{border:0;background:none;width:36px;height:36px;display:grid;place-items:center;color:var(--label)}.mstep svg{width:16px;height:16px}
+.seg.tm{flex:0 0 auto}.seg.tm button{padding:0 10px}
+.hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.hstats .card{margin:0;padding:10px 10px 10px 12px;text-align:left;color:var(--label);font:inherit;min-height:64px}
+.hstats span{display:block;font-size:12.5px;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hstats b{display:flex;align-items:center;gap:1px;font-size:20px;font-weight:700;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.hstats b svg{width:14px;height:14px;flex:none}
+.hstats button:active{background:var(--fill)}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.prow-n{display:flex;align-items:baseline;gap:4px;min-width:0}
+.pmeta{font-size:13px;color:var(--sec);margin-top:2px}
+.settled{font-size:15px;color:var(--sec);flex:none}
+.card .ft{padding:8px 16px 14px;border-top:.5px solid var(--sep)}
+.card .idx{padding:10px 16px 2px;font-size:13px}
+.card .empty{padding:28px 20px}
+.subh{font-size:13px;font-weight:600;color:var(--sec);padding:14px 16px 4px;border-top:.5px solid var(--sep)}
+.cin>.subh:first-child{border-top:0;padding-top:4px}
+.hero-sub.why{padding-top:8px;border-top:.5px solid var(--sep)}
+.card.mon .cell{min-height:44px;padding:2px 4px}
+.wo-bg{position:fixed;inset:0;z-index:21;background:#00000059;animation:fade .2s}
+.wo{position:absolute;left:max(16px,calc(50% - 284px));right:max(16px,calc(50% - 284px));margin:0;display:flex;flex-direction:column;bottom:calc(24px + env(safe-area-inset-bottom))}
+.wo-h{display:flex;align-items:center;gap:10px;padding:14px 12px 4px 16px}.wo-h b{font-size:20px;display:block}
+.wo-done{border:0;height:34px;padding:0 14px;border-radius:17px;background:var(--fill);font-size:15px;font-weight:600;color:var(--label)}
+.wo .ctl-row{padding:8px 12px 10px}
+.wo .cin{border-top:.5px solid var(--sep);border-radius:0}
+.wo-foot{font-size:13px;color:var(--sec);padding:10px 16px 14px;border-top:.5px solid var(--sep);margin:0}
+.wo-row{display:flex;align-items:center;gap:12px;padding:10px 6px 10px 16px;position:relative}
+.wo-row+.wo-row:before{content:"";position:absolute;top:0;left:64px;right:0;border-top:.5px solid var(--sep)}
+.wo-row .av{width:36px;height:36px;font-size:14px}
+.wo-c{flex:none;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;color:var(--label);border-radius:50%}
+.wo-c svg{width:24px;height:24px}.wo-c:active{background:var(--fill)}
+.flt-lbl{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.02em;padding:2px 8px;border-radius:6px;background:var(--label);color:var(--bg);margin:6px 0 -2px}
 </style>
 </head>
 <body>
@@ -771,7 +838,7 @@ function fltState(f) {
   const late = f.dir === 'dep' ? f.delay_dep ?? f.delay_arr : f.delay_arr ?? f.delay_dep;
   const tag = cancelled ? ['Cancelled', 'red'] : diverted ? ['Diverted', 'red'] : landed ? ['Landed', 'green'] : late >= 15 ? [hm(late) + ' late', 'orange'] : late <= -10 ? [hm(-late) + ' early', 'green'] : /delay/i.test(txt) ? ['Delayed', 'orange'] : ['On time', 'green'];
   const left = arrAt ? Math.max(0, Math.round((arrAt - now) / 60000)) : null, toGo = depAt ? Math.max(0, Math.round((depAt - now) / 60000)) : null;
-  const mid = cancelled ? 'Cancelled' : landed ? 'Landed' : departed ? (left != null ? hm(left) + ' left' : 'In the air') : f.dir === 'dep' && toGo != null ? 'Departs in ' + hm(toGo) : 'Not departed yet';
+  const mid = cancelled ? 'Cancelled' : landed ? 'Landed' : departed ? (left != null ? hm(left) + ' left' : 'In the air') : left != null ? 'Lands in ' + hm(left) : 'Not departed yet';   /* 1.17: always counts down to the landing */
   return {p, tag, mid, landed, departed, cancelled};
 }
 /* the address decides: pickup at the airport = show the landing, drop-off at the airport = show the departure.
@@ -794,6 +861,7 @@ function flightCardHTML(f, no, state, why) {
   const chips = [ours.gate ? `Gate <b>${esc(ours.gate)}</b>` : '', ours.terminal ? `Terminal <b>${esc(ours.terminal)}</b>` : '', f.airline ? esc(f.airline) : ''].filter(Boolean);
   const ago = f.fetched_at ? `<span class="flt-ago">Checked ${esc(agoText(f.fetched_at))}</span>` : '';
   return head(title) + `
+    <span class="flt-lbl">${arr ? 'Landing' : 'Departing'}</span>
     <div class="flt-eta"><b>${big}</b>${was}<span class="flt-tag ${s.tag[1]}">${esc(s.tag[0])}</span></div>
     ${f.off ? `<div class="flt-warn">This flight ${arr ? 'lands at' : 'leaves from'} ${esc(f.off)}, not ${esc(f.airport || 'this ride\'s airport')}. Check the number.</div>` : ''}${f.other_date ? `<div class="flt-warn">Showing ${esc(fltDay(f.date))}. No flight on the ride's date.</div>` : ''}
     <div class="flt-track${s.cancelled ? ' off' : ''}${s.departed && !s.landed && !s.cancelled ? ' air' : ''}" style="--p:${(s.p * 100).toFixed(1)}%"><i class="flt-line"></i><i class="flt-done"></i><i class="flt-dot a"></i><i class="flt-dot b${s.landed ? ' on' : ''}"></i><i class="flt-trail t"></i><i class="flt-trail u"></i><span class="flt-pl">${FLT_PLANE}</span></div>
@@ -1249,7 +1317,7 @@ function applyLook() {
 applyLook();
 /* ---------------- STATE ---------------- */
 const MANUAL = !C.GOOGLE_KEY && !DEMO;
-const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], drafts: [], profiles: [], settings: null, filter: 'month', q: '', car: '', repMonth: monthKey(new Date()), rideMonth: monthKey(new Date())};
+const S = {me: null, tab: 'home', sub: null, drivers: [], riders: [], rides: [], drafts: [], profiles: [], settings: null, filter: 'all', rmode: 'month', dsort: 'owed', woSort: 'amt', q: '', car: '', repMonth: monthKey(new Date()), rideMonth: monthKey(new Date())};
 const can = sec => S.me && (S.me.is_admin || S.me['see_' + sec]);
 const canLogins = () => !!S.me && (S.me.is_admin || S.me.can_add_logins);
 const roleOf = p => p.is_admin || p.is_owner ? 'Admin' : '';
@@ -1445,26 +1513,47 @@ async function pkSettings() {
 }
 
 /* ---------------- MAIN FRAME ---------------- */
+const IC_CONTACT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18c1.3-2 3.2-3 5.5-3s4.2 1 5.5 3"/></svg>';
+const IC_SORT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/></svg>';
+const IC_DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+/* 1.17: the five main pages keep still; only the last card scrolls inside itself */
+const FIXED_TABS = ['home', 'rides', 'drivers', 'riders', 'reports'];
+/* the small grey bar on the right of a card that scrolls inside (phones hide their own scrollbars) */
+function sbarFit(c) {
+  const card = c.parentElement; if (!card) return;
+  let b = c._sb; if (!b) { const t = document.createElement('i'); t.className = 'sbar-t'; b = document.createElement('i'); b.className = 'sbar'; card.append(t, b); c._sb = b; c._st = t;
+    c.addEventListener('scroll', () => sbarFit(c), {passive: true});
+    if (window.ResizeObserver) new ResizeObserver(() => sbarFit(c)).observe(c);
+    new MutationObserver(() => sbarFit(c)).observe(c, {childList: true, subtree: true}); }
+  const h = c.clientHeight, H = c.scrollHeight;
+  if (H <= h + 2 || !h) { b.hidden = c._st.hidden = true; return; }
+  b.hidden = c._st.hidden = false;
+  const top = c.offsetTop + 6, len = h - 12, th = Math.max(28, len * h / H), y = top + (len - th) * c.scrollTop / (H - h);
+  c._st.style.cssText = `top:${top}px;height:${len}px`; b.style.cssText = `top:${y}px;height:${th}px`;
+}
+const sbars = root => (root || document).querySelectorAll('.cin').forEach(sbarFit);
 function render(keepScroll) {
   if (S.trip) return renderTrip(S.trip);
   if (S.me && !S.trip) startLivePoll();
-  const y = $('#sc') ? $('#sc').scrollTop : 0;
+  const y = $('#sc') ? $('#sc').scrollTop : 0, cy = {}; document.querySelectorAll('#main .cin[data-k]').forEach(c => cy[c.dataset.k] = c.scrollTop);
   const tabs = visibleTabs();
   if (S.tab !== 'settings' && !tabs.some(([k]) => k === S.tab)) S.tab = 'home';
   const title = S.sub ? SUBS[S.sub] : TITLES[S.tab] || 'YL';
   const add = S.sub ? null : {drivers: 'drivers', riders: 'riders'}[S.tab];
   const left = S.sub ? backBtn(TITLES[S.tab] || '', 'data-act="back"') : S.tab === 'settings' ? backBtn(TITLES[S.prevTab] || 'Home', 'data-act="back"') : '';
   const right = `<span class="nbr">${add ? `<button class="nb" data-act="newperson" data-t="${add}" aria-label="Add"><span class="bk">${I.plus}</span></button>` : ''}${S.tab !== 'settings' && !S.sub ? `<button class="nb prof-btn" data-act="profile" aria-label="Profile and settings"><span class="av sm">${esc(initials(S.me.full_name || S.me.email))}</span></button>` : ''}</span>`;
-  $('#root').innerHTML = `<div class="app">${DEMO ? '<div class="demo">Sample data. Nothing is saved.</div>' : ''}
+  const fx = !S.sub && FIXED_TABS.includes(S.tab), hasFab = !S.sub && (S.tab === 'home' || S.tab === 'rides') && can('rides');
+  $('#root').innerHTML = `<div class="app${fx ? ' fx' : ''}${hasFab ? ' hasfab' : ''}">${DEMO ? '<div class="demo">Sample data. Nothing is saved.</div>' : ''}
     ${topBar('nav pg', left, title, right, 'nav')}
     <div class="scroller" id="sc"><div class="ptr" id="ptr">${I.refresh}</div>
     <main id="main"></main></div></div>
-    ${!S.sub && (S.tab === 'home' || S.tab === 'rides') && can('rides') ? `<button class="fab" id="fab" data-act="newride">${I.plus}<span>New Ride</span></button>` : ''}
+    ${hasFab ? `<button class="fab" id="fab" data-act="newride">${I.plus}<span>New Ride</span></button>` : ''}
     <nav class="tabs"><div>${tabs.map(([k, l]) => k === 'home' ? `<button data-act="home" class="mid ${S.tab === 'home' && !S.sub ? 'on' : ''}" aria-label="Home and refresh"><span class="mid-c" id="midc">${I.home()}</span></button>` : `<button data-act="tab" data-k="${k}" class="${k === S.tab ? 'on' : ''}">${I[k](k === S.tab)}${l}</button>`).join('')}</div></nav>`;
   const m = $('#main');
   if (S.sub) ({activity: viewActivity, prices: viewPrices, logins: viewLogins, about: viewAbout, maps: viewMaps, look: viewLook})[S.sub](m);
   else ({home: viewHome, rides: viewRides, drivers: () => viewBook('drivers'), riders: () => viewBook('riders'), reports: viewReports, settings: viewSettings})[S.tab](m);
-  if (keepScroll) $('#sc').scrollTop = y;
+  if (keepScroll) { $('#sc').scrollTop = y; document.querySelectorAll('#main .cin[data-k]').forEach(c => { if (cy[c.dataset.k]) c.scrollTop = cy[c.dataset.k]; }); }
+  sbars($('#main'));
   $('#sc').addEventListener('scroll', onScroll, {passive: true});
   onScroll();
 }
@@ -1527,7 +1616,7 @@ async function refresh(quiet) {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.me && !$('#sheet') && Date.now() - (S.loadedAt || 0) > 60000) refresh(true); });
 /* pull down to refresh */
 { let y0 = null, d = 0;
-  addEventListener('touchstart', e => { y0 = ($('#sc') && $('#sc').scrollTop <= 0 && !$('#sheet') && !$('#picker') && $('#ptr')) ? e.touches[0].clientY : null; d = 0; }, {passive: true});
+  addEventListener('touchstart', e => { const ci = e.target.closest && e.target.closest('.cin'); y0 = ($('#sc') && $('#sc').scrollTop <= 0 && !(ci && ci.scrollTop > 0) && !$('#sheet') && !$('#picker') && !$('#wo') && $('#ptr')) ? e.touches[0].clientY : null; d = 0; }, {passive: true});
   addEventListener('touchmove', e => { if (y0 == null) return; d = Math.max(0, e.touches[0].clientY - y0); const p = $('#ptr'); if (p) { p.style.height = Math.min(70, d / 2) + 'px'; p.style.opacity = Math.min(1, d / 120); p.firstChild.style.transform = `rotate(${d * 2}deg)`; } }, {passive: true});
   addEventListener('touchend', () => { const p = $('#ptr'); if (p) { p.style.height = '0'; p.style.opacity = 0; } if (y0 != null && d > 120) refresh(); y0 = null; });
 }
@@ -1541,7 +1630,8 @@ function searchBox(ph, redraw) {
 /* ---------------- RIDES ---------------- */
 function inFilter(r) {
   const k = monthKey(r.ride_at), now = new Date();
-  if (S.filter === 'month') return k === (S.rideMonth || monthKey(now));
+  /* 1.17: the month is its own switch (This month / All time); the tabs are status only */
+  if (S.rmode === 'month' && k !== (S.rideMonth || monthKey(now))) return false;
   if (S.filter === 'rowes') return !r.rider_paid;
   if (S.filter === 'dowes') return !!r.driver_id && !r.driver_settled;
   return true;
@@ -1560,12 +1650,14 @@ function viewRides(m) {
   const q = S.q.toLowerCase();
   const list = S.rides.filter(inFilter).filter(r => !q || [r.ride_code, r.pickup, r.dropoff, riderName(r.rider_id), driverName(r.driver_id)].join(' ').toLowerCase().includes(q));
   const tot = list.reduce((a, r) => (a.p += num(r.price), a.m += rideMath(r).kept, a), {p: 0, m: 0});
-  const [sb, bind] = searchBox('Search', () => viewRides(m));
-  m.innerHTML = `<div class="seg rtabs" role="tablist">${[['all', 'All'], ['dowes', 'Drivers unpaid'], ['rowes', 'Client owes'], ['month', S.rideMonth === monthKey(new Date()) ? 'This month' : monthName(S.rideMonth, 1)]].map(([k, l]) => `<button class="${S.filter === k ? 'on' : ''}" data-act="filter" data-k="${k}">${esc(l)}</button>`).join('')}</div>
-    ${S.filter === 'month' ? `<div class="grp rmon"><div class="cell"><button class="nb bkonly" data-act="rmon" data-d="-1" aria-label="Previous month"><span class="bk">${I.chevL}</span></button><span class="grow b" style="text-align:center">${esc(monthName(S.rideMonth))}</span><button class="nb bkonly" data-act="rmon" data-d="1" aria-label="Next month"><span class="bk">${I.chevR}</span></button></div></div>` : ''}
-    ${sb}
-    ${S.filter === 'rowes' ? `<div class="grp stats two"><div><span>Rides</span><b>${list.length}</b></div><div><span>Owed to you</span><b class="orange">${money(list.reduce((a, r) => a + rideMath(r).clientDue, 0))}</b></div></div>` : S.filter === 'dowes' ? (d => `<div class="grp stats two"><div><span>Rides</span><b>${list.length}</b></div><div><span>${d < 0 ? 'Drivers owe you' : 'You owe drivers'}</span><b class="orange">${money(Math.abs(d))}</b></div></div>`)(r2(list.reduce((a, r) => a + rideMath(r).driverDue, 0))) : `<div class="grp stats"><div><span>Rides</span><b>${list.length}</b></div><div><span>Total</span><b>${money(tot.p)}</b></div><div><span>You kept</span><b class="green">${money(tot.m)}</b></div></div>`}
-    ${list.length ? `<div class="hd">${list.length === 1 ? '1 ride' : list.length + ' rides'}</div><div class="grp">${list.map(rideRow).join('')}</div><div class="fab-space"></div>` : `<div class="empty"><b>${S.filter === 'rowes' || S.filter === 'dowes' ? 'All paid up' : 'No rides'}</b>${S.filter === 'rowes' || S.filter === 'dowes' ? 'Nothing is owed right now.' : 'Tap New Ride to add one.'}</div>`}`;
+  const [sb, bind] = searchBox('Search', () => { viewRides(m); sbars(m); });
+  const curM = S.rideMonth === monthKey(new Date()), mo = S.rmode === 'month';
+  m.innerHTML = `<div class="card ctl"><div class="seg rtabs" role="tablist">${[['all', 'All'], ['dowes', 'Drivers unpaid'], ['rowes', 'Client owes']].map(([k, l]) => `<button class="${S.filter === k ? 'on' : ''}" data-act="filter" data-k="${k}">${esc(l)}</button>`).join('')}</div>
+    <div class="ctl-row">${mo ? `<div class="mstep"><button type="button" data-act="rmon" data-d="-1" aria-label="Previous month">${I.chevL}</button><b>${esc(monthName(S.rideMonth, 1) + ' ' + S.rideMonth.slice(0, 4))}</b><button type="button" data-act="rmon" data-d="1" aria-label="Next month">${I.chevR}</button></div>` : '<span class="grow sec f15" style="padding-left:4px">Every month</span>'}
+      <div class="seg tm" role="tablist" aria-label="Time">${[['month', curM ? 'This month' : 'Month'], ['all', 'All time']].map(([k, l]) => `<button class="${S.rmode === k ? 'on' : ''}" data-act="rmode" data-k="${k}">${esc(l)}</button>`).join('')}</div></div>
+    ${sb}</div>
+    ${S.filter === 'rowes' ? `<div class="card stats two"><div><span>Rides</span><b>${list.length}</b></div><div><span>Owed to you</span><b class="orange">${money(list.reduce((a, r) => a + rideMath(r).clientDue, 0))}</b></div></div>` : S.filter === 'dowes' ? (d => `<div class="card stats two"><div><span>Rides</span><b>${list.length}</b></div><div><span>${d < 0 ? 'Drivers owe you' : 'You owe drivers'}</span><b class="orange">${money(Math.abs(d))}</b></div></div>`)(r2(list.reduce((a, r) => a + rideMath(r).driverDue, 0))) : `<div class="card stats"><div><span>Rides</span><b>${list.length}</b></div><div><span>Total</span><b>${money(tot.p)}</b></div><div><span>You kept</span><b class="green">${money(tot.m)}</b></div></div>`}
+    <div class="card fill"><div class="ch"><span>${list.length === 1 ? '1 ride' : list.length + ' rides'}</span></div><div class="cin" data-k="rides">${list.length ? list.map(rideRow).join('') : `<div class="empty"><b>${S.filter === 'rowes' || S.filter === 'dowes' ? 'All paid up' : 'No rides'}</b>${S.filter === 'rowes' || S.filter === 'dowes' ? 'Nothing is owed right now.' : 'Tap New Ride to add one.'}</div>`}</div></div>`;
   bind();
 }
 
@@ -1598,19 +1690,25 @@ function viewBook(t) {
   const car = isD ? S.car : '';
   const list = S[t].filter(p => (!car || carOf(p) === car) && (!q || (p.name + ' ' + (p.phone || '') + ' ' + carName(p)).toLowerCase().includes(q)));
   const carBar = types.length ? `<div class="cars" role="tablist" aria-label="Car type">${['', ...types].map(c => `<button type="button" class="${car === c ? 'on' : ''}" data-car="${esc(c)}">${c ? esc(c) + ` <span class="n">${S.drivers.filter(d => carOf(d) === c).length}</span>` : 'All cars'}</button>`).join('')}</div>` : '';
-  const groups = {}; list.forEach(p => { const L = (p.name || '#')[0].toUpperCase(); (groups[/[A-Z]/.test(L) ? L : '#'] = groups[/[A-Z]/.test(L) ? L : '#'] || []).push(p); });
-  const [sb, bind] = searchBox(isD ? 'Search name, phone or car' : 'Search', () => viewBook(t));
-  const keys = list.length > 20 ? Object.keys(groups).sort() : ['']; if (list.length <= 20) groups[''] = [...list].sort((a, b) => a.name.localeCompare(b.name));
-  m.innerHTML = `${sb}${carBar}${list.length ? keys.map(L => `${L ? `<div class="idx">${L}</div>` : '<div style="height:14px"></div>'}<div class="grp">${groups[L].map(p => {
-    const {rs, owe} = owed(t, p.id);
-    return `<button class="cell av-row" data-act="person" data-t="${t}" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span>
-      <span class="grow"><span style="display:block">${esc(p.name)}${p.active === false ? ' <span class="sec f13">· Inactive</span>' : ''}</span><span class="sec f15">${rs.length} ride${rs.length === 1 ? '' : 's'}${carName(p) ? ' · ' + esc(carName(p)) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}</span></span>
-      ${owe ? `<span class="owe-r"><span class="money orange f15">${money(Math.abs(owe))}</span><span class="sec f13">${t === 'riders' ? 'owed to you' : owe < 0 ? 'owes you' : 'you owe'}</span></span>` : ''}${chev}</button>`; }).join('')}</div>`).join('')
+  const [sb, bind] = searchBox(isD ? 'Search name, phone or car' : 'Search', () => { viewBook(t); sbars(m); });
+  const sorted = list.map(p => ({p, ...owed(t, p.id)}));
+  const byOwed = isD && S.dsort === 'owed';
+  if (byOwed) sorted.sort((a, b) => b.owe - a.owe || a.p.name.localeCompare(b.p.name));
+  const groups = {}; if (!byOwed) sorted.forEach(o => { const L = (o.p.name || '#')[0].toUpperCase(); (groups[/[A-Z]/.test(L) ? L : '#'] = groups[/[A-Z]/.test(L) ? L : '#'] || []).push(o); });
+  const keys = !byOwed && sorted.length > 20 ? Object.keys(groups).sort() : ['']; if (byOwed || sorted.length <= 20) groups[''] = byOwed ? sorted : [...sorted].sort((a, b) => a.p.name.localeCompare(b.p.name));
+  const total = r2(sorted.reduce((a, o) => a + Math.max(0, o.owe), 0));
+  const rowOf = ({p, rs, owe}) => `<button class="cell av-row" data-act="person" data-t="${t}" data-id="${esc(p.id)}"><span class="av">${esc(initials(p.name))}</span>
+      <span class="grow" style="min-width:0"><span class="one">${esc(p.name)}${p.active === false ? ' <span class="sec f13">· Inactive</span>' : ''}</span><span class="one pmeta">${rs.length} ride${rs.length === 1 ? '' : 's'}${carName(p) ? ' · ' + esc(carName(p)) : ''}${p.phone ? ' · ' + esc(p.phone) : ''}</span></span>
+      ${owe ? `<span class="owe-r"><span class="money orange f15">${money(Math.abs(owe))}</span><span class="sec f13">${t === 'riders' ? 'owed to you' : owe < 0 ? 'owes you' : 'you owe'}</span></span>` : isD ? '<span class="settled">Settled</span>' : ''}${chev}</button>`;
+  const sortBar = isD ? `<div class="ctl-row"><span class="sortl">${IC_SORT}Sort</span><div class="seg grow" role="tablist" aria-label="Sort drivers">${[['owed', 'Owed'], ['az', 'A–Z']].map(([k, l]) => `<button class="${S.dsort === k ? 'on' : ''}" data-act="dsort" data-k="${k}">${l}</button>`).join('')}</div></div>` : '';
+  const what = isD ? 'driver' : 'client';
+  m.innerHTML = `<div class="card ctl">${sb}${carBar}${sortBar}</div>
+    <div class="card fill"><div class="ch"><span>${sorted.length} ${what}${sorted.length === 1 ? '' : 's'}</span>${total ? `<span class="money orange">${money(total)} ${isD ? 'owed' : 'owed to you'}</span>` : ''}</div><div class="cin" data-k="book-${t}">${sorted.length ? keys.map(L => `${L ? `<div class="idx">${L}</div>` : ''}${groups[L].map(rowOf).join('')}`).join('')
     : car && !q ? `<div class="empty"><b>No ${esc(car)} drivers</b>Tap All cars to see everyone.</div>` : q || car ? `<div class="empty"><b>No matches</b>Nobody matches “${esc(S.q)}”${car ? ' with a ' + esc(car) : ''}.</div>` : `<div class="empty"><b>No ${t === 'drivers' ? 'Drivers' : 'Clients'}</b>Tap + at the top to add one.</div>`}
-    ${list.length ? `<p class="ft" style="padding-top:12px">${t === 'drivers' ? 'Orange amounts are what you still owe the driver, including money they paid for clients.' : 'Orange amounts are what the client still owes you.'}</p>` : ''}`;
+    ${sorted.length ? `<p class="ft">${t === 'drivers' ? 'Orange amounts are what you still owe the driver, including money they paid for clients.' : 'Orange amounts are what the client still owes you.'}</p>` : ''}</div></div>`;
   bind();
   const cb = m.querySelector('.cars'); if (cb) { if (S.carX) cb.scrollLeft = S.carX; cb.onscroll = () => S.carX = cb.scrollLeft; }
-  m.querySelectorAll('[data-car]').forEach(b => b.onclick = () => { S.car = b.dataset.car; viewBook(t); });
+  m.querySelectorAll('[data-car]').forEach(b => b.onclick = () => { S.car = b.dataset.car; viewBook(t); sbars(m); });
 }
 
 /* ---------------- REPORTS ---------------- */
@@ -1624,20 +1722,20 @@ function viewReports(m) {
   const byDrv = {}; rs.forEach(r => { const id = r.driver_id || '_me'; const o = byDrv[id] = byDrv[id] || {n: 0, d: 0, m: 0}; const x = rideMath(r); o.n++; o.d += x.driverGets; o.m += x.kept; });
   const prev = per[4].k, diff = t.kept - prev;
   const row = (l, v, c, sub) => `<div class="cell"><span class="grow">${l}${sub ? `<span class="sec f13" style="display:block">${sub}</span>` : ''}</span><span class="money ${c || 'sec'}">${v}</span></div>`;
-  m.innerHTML = `<div class="grp"><div class="cell"><button class="nb bkonly" data-act="mon" data-d="-1" aria-label="Previous month"><span class="bk">${I.chevL}</span></button><span class="grow b" style="text-align:center">${esc(monthName(k))}</span><button class="nb bkonly" data-act="mon" data-d="1" aria-label="Next month"><span class="bk">${I.chevR}</span></button></div></div>
-    <div class="grp" style="margin-top:20px"><div class="hero two"><div><span class="sec f15">You kept in ${esc(monthName(k, 1))}</span><div class="n green">${money(t.kept)}</div></div><div><span class="sec f15">Collected</span><div class="n">${money(t.col)}</div></div></div>
+  m.innerHTML = `<div class="card mon"><div class="cell"><button class="nb bkonly" data-act="mon" data-d="-1" aria-label="Previous month"><span class="bk">${I.chevL}</span></button><span class="grow b" style="text-align:center">${esc(monthName(k))}</span><button class="nb bkonly" data-act="mon" data-d="1" aria-label="Next month"><span class="bk">${I.chevR}</span></button></div></div>
+    <div class="card"><div class="hero two"><div><span class="sec f15">You kept in ${esc(monthName(k, 1))}</span><div class="n green">${money(t.kept)}</div></div><div><span class="sec f15">Collected</span><div class="n">${money(t.col)}</div></div></div>
       <div class="stats in"><div><span>Rides</span><b>${rs.length}</b></div><div><span>Total</span><b>${money(t.in)}</b></div>${k === monthKey(new Date()) ? `<div><span>Today</span><b>${money(rs.filter(r => new Date(r.ride_at).toDateString() === new Date().toDateString()).reduce((a, r) => a + rideMath(r).price, 0))}</b></div>` : `<div><span>Owed to you</span><b>${money(t.owe)}</b></div>`}</div>
-      <p class="hero-sub sec f13" style="padding-top:10px">${diff >= 0 ? '↑' : '↓'} ${money(Math.abs(diff))} kept compared with ${esc(monthName(per[4].mk, 1))}. “You kept” is what you earned, paid or not. “Collected” is money clients already paid.</p></div>
+      <p class="hero-sub why sec f13">“You kept” is what you earned, paid or not. “Collected” is money clients already paid.</p></div>
     ${needsAttention()}
-    <div class="hd">Summary</div><div class="grp">
-      ${row('Total from rides', money(t.in))}${row('Drivers’ share', money(t.drv), '', 'All driver pay this month, paid or not, incl. money they paid for clients')}${row('Paid out to drivers', money(t.paidOut))}${row('Rides', rs.length)}${row('Driven by you', t.self)}</div>
-    <div class="hd">Still open</div><div class="grp">${row('Clients', money(t.owe) + (t.owe ? ' owed to you' : ''), t.owe ? 'orange' : '')}${row('You owe drivers', money(t.unpaid), t.unpaid ? 'orange' : '')}</div>
-    <div class="hd">Last 6 months</div><div class="grp"><div class="legend"><span><i style="background:#34c759"></i>You kept</span><span><i style="background:var(--drv)"></i>Drivers and tolls</span></div>
+    <div class="card fill"><div class="cin" data-k="rep"><div class="subh">Summary</div>
+      ${row('Total from rides', money(t.in))}${row('Drivers’ share', money(t.drv), '', 'All driver pay this month, paid or not')}${row('Paid out to drivers', money(t.paidOut))}${row('Rides', rs.length)}${row('Driven by you', t.self)}
+    <div class="subh">Still open</div>${row('Clients', money(t.owe) + (t.owe ? ' owed to you' : ''), t.owe ? 'orange' : '')}${row('You owe drivers', money(t.unpaid), t.unpaid ? 'orange' : '')}
+    <div class="subh">Last 6 months</div><div><div class="legend"><span><i style="background:#34c759"></i>You kept</span><span><i style="background:var(--drv)"></i>Drivers and tolls</span></div>
       <div class="bars">${per.map(x => `<div class="r"><span class="${x.mk === k ? 'b' : 'sec'}">${esc(monthName(x.mk, 1))}</span><div class="t" style="width:${Math.max(2, x.p / max * 100)}%"><u style="width:${x.p ? Math.max(0, x.k) / x.p * 100 : 0}%"></u><i style="flex:1"></i></div><span class="money" style="text-align:right">${money(x.k)}</span></div>`).join('')}</div></div>
-    <div class="hd">By driver</div><div class="grp">${Object.keys(byDrv).length ? Object.entries(byDrv).sort((a, b) => b[1].m - a[1].m).map(([id, o]) => `<div class="cell"><span class="grow"><span style="display:block">${esc(id === '_me' ? 'Me' : driverName(id))}</span><span class="sec f15">${o.n} ride${o.n === 1 ? '' : 's'}${id === '_me' ? '' : ' · driver gets ' + money(o.d)}</span></span><span class="money green">${money(o.m)}</span></div>`).join('') : '<div class="cell sec">No rides this month</div>'}</div>
-    <div class="hd">Export</div><div class="grp">
+    <div class="subh">By driver</div><div>${Object.keys(byDrv).length ? Object.entries(byDrv).sort((a, b) => b[1].m - a[1].m).map(([id, o]) => `<div class="cell"><span class="grow"><span style="display:block">${esc(id === '_me' ? 'Me' : driverName(id))}</span><span class="sec f15">${o.n} ride${o.n === 1 ? '' : 's'}${id === '_me' ? '' : ' · driver gets ' + money(o.d)}</span></span><span class="money green">${money(o.m)}</span></div>`).join('') : '<div class="cell sec">No rides this month</div>'}</div>
+    <div class="subh">Export</div><div>
       <button class="cell ico-row" data-act="xls" data-k="month"><span class="ic">${I.xls}</span><span class="grow">Export ${esc(monthName(k))} to Excel</span>${chev}</button>
-      <button class="cell ico-row" data-act="xls" data-k="all"><span class="ic">${I.xls}</span><span class="grow">Export All Rides to Excel</span>${chev}</button></div>`;
+      <button class="cell ico-row" data-act="xls" data-k="all"><span class="ic">${I.xls}</span><span class="grow">Export All Rides to Excel</span>${chev}</button></div></div></div>`;
 }
 
 /* ---------------- HOME ---------------- */
@@ -1645,7 +1743,7 @@ function greet() { const h = new Date().getHours(); return h < 12 ? 'Good mornin
 function needsAttention() {
   const riderOwe = S.rides.filter(r => !r.rider_paid), drvOwe = S.rides.filter(r => r.driver_id && !r.driver_settled);
   const oweSum = r2(riderOwe.reduce((a, r) => a + rideMath(r).clientDue, 0)), drvSum = r2(drvOwe.reduce((a, r) => a + rideMath(r).driverDue, 0));
-  return `<div class="hd">Needs attention</div><div class="grp">
+  return `<div class="card"><div class="ch">Needs attention</div>
       <button class="cell ico-row" data-act="unpaid" data-k="rowes"><span class="ic">${I.dollar}</span><span class="grow">Clients owe you<span class="sec f13" style="display:block">${riderOwe.length} unpaid ride${riderOwe.length === 1 ? '' : 's'}</span></span><span class="owe-r"><span class="money ${oweSum ? 'orange' : 'sec'}">${money(oweSum)}</span>${oweSum ? '<span class="sec f13">owed to you</span>' : ''}</span>${chev}</button>
       <button class="cell ico-row" data-act="unpaid" data-k="dowes"><span class="ic">${I.drivers()}</span><span class="grow">${drvSum < 0 ? 'Drivers owe you' : 'You owe drivers'}<span class="sec f13" style="display:block">${drvOwe.length} ride${drvOwe.length === 1 ? '' : 's'} not settled</span></span><span class="money ${drvSum ? 'orange' : 'sec'}">${money(Math.abs(drvSum))}</span>${chev}</button></div>`;
 }
@@ -1659,13 +1757,48 @@ function viewHome(m) {
   const first = /@/.test(S.me.full_name || '') ? '' : String(S.me.full_name || '').split(/\s/)[0];
   const from = Date.now() - 864e5, to = Date.now();
   const recent = can('rides') ? S.rides.filter(r => { const t = new Date(r.ride_at).getTime(); return t >= from && t <= to; }).sort((a, b) => new Date(b.ride_at) - new Date(a.ride_at)) : [];
+  const mk = monthKey(new Date()), mon = monthName(mk, 1), ms = S.rides.filter(r => monthKey(r.ride_at) === mk);
+  const earned = r2(ms.reduce((a, r) => a + rideMath(r).price, 0)), oweSum = r2(owesList().reduce((a, o) => a + o.owe, 0));
   m.innerHTML = `<p class="greet">${greet()}${first ? ', ' + esc(first) : ''}</p>
-    ${can('rides') && S.drafts.length ? `<div class="hd">Drafts · not saved yet</div><div class="grp" id="drafts">${S.drafts.slice().sort((a, b) => b.ride_no - a.ride_no).map(draftRow).join('')}</div>` : ''}
-    ${can('rides') ? `<div id="livebox"></div>
-    <div class="hd">Last 24 hours</div>${recent.length ? `<div class="grp" id="recent">${recent.map(rideRow).join('')}</div><div class="fab-space"></div>` : '<div class="grp"><div class="cell sec">No rides in the last 24 hours</div></div><div class="fab-space"></div>'}` : ''}
+    ${can('rides') ? `<div class="hstats" id="hstats"><div class="card"><span>Earned in ${esc(mon)}</span><b>${money(earned)}</b></div>
+      <button type="button" class="card" data-act="whoowes" aria-label="Owed to you ${money(oweSum)}. Show who owes"><span>Owed to you</span><b class="${oweSum ? 'orange' : ''}">${money(oweSum)}${IC_DOWN}</b></button>
+      <div class="card"><span>Rides in ${esc(mon)}</span><b>${ms.length}</b></div></div>` : ''}
+    ${can('rides') && S.drafts.length ? `<div class="card"><div class="ch">Drafts · not saved yet</div><div class="cin cap" style="--cap:132px" data-k="drafts" id="drafts">${S.drafts.slice().sort((a, b) => b.ride_no - a.ride_no).map(draftRow).join('')}</div></div>` : ''}
+    ${can('rides') ? `<div id="livebox" class="card"></div>
+    <div class="card fill"><div class="ch"><span>Last 24 hours</span>${recent.length ? `<span>${recent.length === 1 ? '1 ride' : recent.length + ' rides'}</span>` : ''}</div><div class="cin" data-k="recent" id="recent">${recent.length ? recent.map(rideRow).join('') : '<div class="cell sec">No rides in the last 24 hours</div>'}</div></div>` : ''}
     ${!can('rides') && !can('reports') ? '<div class="empty"><b>Welcome</b>Your login has no sections turned on yet. Ask the admin.</div>' : ''}
 `;
   fillLive(); startLivePoll();
+}
+
+/* Home: every client with an unpaid balance */
+function owesList() {
+  const by = {};
+  S.rides.filter(r => !r.rider_paid).forEach(r => { const d = rideMath(r).clientDue; if (!(d > 0)) return; const o = by[r.rider_id || '_'] = by[r.rider_id || '_'] || {id: r.rider_id, owe: 0, n: 0}; o.owe += d; o.n++; });
+  return Object.values(by).map(o => ({...o, owe: r2(o.owe), name: o.id ? riderName(o.id) : 'No client on the ride'}));
+}
+function whoOwes() {
+  if ($('#wo')) return;
+  const bg = document.createElement('div'); bg.className = 'wo-bg'; bg.id = 'wo';
+  const anchor = $('#hstats'), top = anchor ? Math.round(anchor.getBoundingClientRect().bottom + 8) : 120;
+  let open = true; const close = fromNav => { if (!open) return; open = false; bg.remove(); if (!fromNav) dropNav(); };
+  const draw = () => {
+    const list = owesList(), tot = r2(list.reduce((a, o) => a + o.owe, 0)), az = S.woSort === 'az';
+    list.sort((a, b) => az ? a.name.localeCompare(b.name) : b.owe - a.owe || a.name.localeCompare(b.name));
+    bg.innerHTML = `<div class="card wo" role="dialog" aria-modal="true" aria-label="Who owes" style="top:${top}px"><div class="wo-h"><div class="grow"><b>Who owes</b><span class="sec f13">${list.length ? `${list.length} client${list.length === 1 ? '' : 's'} · ${money(tot)} unpaid` : 'Nobody owes you right now'}</span></div><button type="button" class="wo-done" data-wo="x">Done</button></div>
+      ${list.length > 1 ? `<div class="ctl-row"><span class="sortl">${IC_SORT}Sort</span><div class="seg grow" role="tablist" aria-label="Sort">${[['amt', 'Amount'], ['az', 'A–Z']].map(([k, l]) => `<button class="${S.woSort === k ? 'on' : ''}" data-wo="sort" data-k="${k}">${l}</button>`).join('')}</div></div>` : ''}
+      <div class="cin">${list.map(o => `<div class="wo-row"><span class="av">${esc(initials(o.name))}</span><span class="grow" style="min-width:0"><span class="one b">${esc(o.name)}</span><span class="sec f13">${o.n} unpaid ride${o.n === 1 ? '' : 's'}</span></span><b class="money orange">${money(o.owe)}</b>${o.id ? `<button type="button" class="wo-c" data-wo="p" data-id="${esc(o.id)}" aria-label="Open ${esc(o.name)}'s profile">${IC_CONTACT}</button>` : '<span style="width:44px"></span>'}</div>`).join('')}</div>
+      ${list.length ? '<p class="wo-foot">Tap the contact icon to open that client’s profile.</p>' : ''}</div>`;
+    sbars(bg);
+  };
+  bg.addEventListener('click', e => {
+    if (e.target === bg) return close();
+    const b = e.target.closest('[data-wo]'); if (!b) return;
+    if (b.dataset.wo === 'x') close();
+    else if (b.dataset.wo === 'sort') { S.woSort = b.dataset.k; draw(); }
+    else if (b.dataset.wo === 'p') { const c = S.riders.find(p => p.id === b.dataset.id); close(); if (c) personForm('riders', c); }
+  });
+  document.body.appendChild(bg); draw(); pushNav(() => close(true));
 }
 
 /* ---------------- LIVE RIDES (driver link open, trip going on) ---------------- */
@@ -1674,7 +1807,9 @@ const liveSub = r => [statusLine(r) || (r.driver_started_at ? 'Started ' + tm(r.
 function fillLive() {
   const box = $('#livebox'); if (!box) return;
   const list = liveList();
-  box.innerHTML = `<div class="hd"><span class="live-dot${list.length ? ' on' : ''}"></span>Live now${list.length ? ' · ' + list.length : ''}</div><div class="grp">${list.length ? list.map(r => `<button class="cell ico-row" data-act="live" data-id="${esc(r.ride_no)}"><span class="ic live-ic${r.driver_started_at ? "" : " wait"}">${I.pin}</span><span class="grow"><span style="display:block">${esc(driverName(r.driver_id))} <span class="sec f15">· ${esc(riderName(r.rider_id))}</span></span><span class="sec f13">${esc(liveSub(r))}</span>${(r.driver_status || {}).route_at ? `<span class="route-mark">Route changed by driver ${esc(tm(r.driver_status.route_at))}</span>` : ''}</span>${chev}</button>`).join('') : '<div class="cell sec f15">No rides going on right now</div>'}</div>`;
+  const ly = box.querySelector('.cin') ? box.querySelector('.cin').scrollTop : 0;
+  box.innerHTML = `<div class="ch"><span><span class="live-dot${list.length ? ' on' : ''}"></span>Live now${list.length ? ' · ' + list.length : ''}</span></div><div class="cin cap" style="--cap:136px">${list.length ? list.map(r => `<button class="cell ico-row" data-act="live" data-id="${esc(r.ride_no)}"><span class="ic live-ic${r.driver_started_at ? "" : " wait"}">${I.pin}</span><span class="grow"><span style="display:block">${esc(driverName(r.driver_id))} <span class="sec f15">· ${esc(riderName(r.rider_id))}</span></span><span class="sec f13">${esc(liveSub(r))}</span>${(r.driver_status || {}).route_at ? `<span class="route-mark">Route changed by driver ${esc(tm(r.driver_status.route_at))}</span>` : ''}</span>${chev}</button>`).join('') : '<div class="cell sec f15">No rides going on right now</div>'}</div>`;
+  const ci = box.querySelector('.cin'); ci.scrollTop = ly; sbarFit(ci);
 }
 let liveT = null, liveOpen = null;
 function startLivePoll() {
@@ -2973,6 +3108,16 @@ function loginForm(p, mode) {
   }
 }
 
+/* 1.17: on Settings, sub-pages and pop-ups, a section title above a group moves into the same card (the New Ride form keeps its own tight layout) */
+function cardify(root) {
+  root.querySelectorAll('.hd').forEach(h => {
+    const g = h.nextElementSibling;
+    if (!g || !g.classList.contains('grp') || h.parentElement.classList.contains('card') || h.closest('.cform, .tpage, .app.fx main, .as')) return;
+    const c = document.createElement('div'); c.className = 'card'; h.before(c); c.append(h, g);
+  });
+}
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && (n.querySelector('.hd') || n.classList.contains('hd'))) { cardify(n.parentElement || n); } }).observe(document.documentElement, {childList: true, subtree: true});
+
 /* ---------------- TAPS ---------------- */
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -2985,8 +3130,11 @@ document.addEventListener('click', async e => {
   else if (a === 'look') { setLook(el.dataset.k); render(true); }
   else if (a === 'refresh') refresh();
   else if (a === 'home') { clearNav(); const was = S.tab === 'home' && !S.sub; S.tab = 'home'; S.sub = null; S.q = ''; top0(); if (was) refresh(); else { render(); refresh(); } }
-  else if (a === 'unpaid') { clearNav(); S.tab = 'rides'; S.sub = null; S.q = ''; S.filter = el.dataset.k || 'all'; render(); top0(); }
+  else if (a === 'unpaid') { clearNav(); S.tab = 'rides'; S.sub = null; S.q = ''; S.filter = el.dataset.k || 'all'; S.rmode = 'all'; render(); top0(); }
   else if (a === 'filter') { S.filter = el.dataset.k; render(true); }
+  else if (a === 'rmode') { S.rmode = el.dataset.k; if (S.rmode === 'month' && !S.rideMonth) S.rideMonth = monthKey(new Date()); render(true); }
+  else if (a === 'dsort') { S.dsort = el.dataset.k; viewBook(S.tab); sbars($('#main')); }
+  else if (a === 'whoowes') whoOwes();
   else if (a === 'newride') rideForm();
   else if (a === 'editdraft') { const d = S.drafts.find(x => x.ride_no === +el.dataset.no); if (d) rideForm(d); }
   else if (a === 'deldraft') { const no = +el.dataset.no; ask(`Draft ${code(no)} will be deleted. Its number can be used again.`, 'Delete Draft', async () => { await api.delDraft(no); S.drafts = S.drafts.filter(x => x.ride_no !== no); render(true); toast(`Draft ${code(no)} deleted`); }); }
@@ -3246,7 +3394,7 @@ function renderTrip(token) {
       const result = (got, full) => {
         if (!hasPrice) return `<p class="sec">${got ? `${You} got ${money(got)}.` : 'Nothing was collected.'} The office will work out the pay.</p>`;
         const due = r2(pay - got);
-        const line = due > 0 ? `The office owes ${you} <b class="lbl">${money(due)}</b>` : due < 0 ? `${You} owe${admin ? 's' : ''} the office <b class="orange">${money(-due)}</b>` : 'Nobody owes anything';
+        const line = due > 0 ? `The office owes ${you} <b class="lbl">${money(due)}</b>` : due < 0 ? `${You} owe${admin ? 's' : ''} the office <b class="orange">${money(-due)}</b>` : 'Nothing to settle with the office';
         return `<div class="grp"><div class="cell"><span class="grow">Client paid</span><span class="money">${money(got)}${full ? '' : ` of ${money(total)}`}</span></div>
           <div class="cell"><span class="grow">${admin ? "Driver's pay" : 'Your pay'}</span><span class="money">${money(pay)}</span></div>
           <div class="cell"><span class="grow b">${line}</span></div></div>${!full ? `<p class="ft">The client still owes ${money(Math.max(0, total - got))}. The ride stays as not paid.</p>` : ''}`;
@@ -3272,7 +3420,7 @@ function renderTrip(token) {
         try {
           await api.tripFinish(token, report, x); if (!admin) stopLocation(); localStorage.removeItem(okKey); L.close(); S.trip = null;
           const due = hasPrice ? r2(pay - pick.got) : null;
-          closed('Trip finished', (due == null ? '' : due > 0 ? `The office owes ${you} ${money(due)}. ` : due < 0 ? `${You} owe${admin ? 's' : ''} the office ${money(-due)}. ` : 'Nobody owes anything. ') + (admin ? 'The ride is updated in the app.' : 'Thank you. The office has your trip log. This link is now closed.'));
+          closed('Trip finished', (due == null ? '' : due > 0 ? `The office owes ${you} ${money(due)}. ` : due < 0 ? `${You} owe${admin ? 's' : ''} the office ${money(-due)}. ` : 'Nothing to settle with the office. ') + (admin ? 'The ride is updated in the app.' : 'Thank you. The office has your trip log. This link is now closed.'));
           if (admin) { const box = $('.trip-end'); if (box) box.insertAdjacentHTML('beforeend', `<a class="big-btn" style="margin-top:22px" href="${esc(location.pathname)}">Open the App</a>`); }
         } catch (e) { q('m_ok').disabled = false; fail(e); }
       };
@@ -3339,7 +3487,7 @@ function renderSetPassword(err) {
    APP_VERSION is the version inside this file. version.json (next to index.html) says which version is live.
    When version.json is newer, the app offers "Download new version": it downloads the new app, then restarts into it.
    To release: raise APP_VERSION here AND "version" in version.json to the same number, and write the notes. */
-const APP_VERSION = '1.15';
+const APP_VERSION = '1.16';
 const UPD = {found: null, later: null, timer: null, at: 0};
 const verNum = v => String(v || '0').split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
