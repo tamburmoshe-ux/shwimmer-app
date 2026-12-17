@@ -1,16 +1,8 @@
 {
-  "version": "1.15",
+  "version": "1.16",
   "notes": [
-    "New Ride button always shows on the Home screen too",
-    "Addresses are only suggested, never typed in for you",
-    "Phone keyboard no longer covers the boxes at the bottom, and the form no longer jumps while you add the route",
-    "Tapping a box that shows 0 clears it, so 55 stays 55 (not 055)",
-    "Drivers can be paid a fixed amount per hour (Per ride is no longer offered)",
-    "Send the driver link by WhatsApp",
-    "Driver link: \"Paid for client\" is now \"Layout money for client\"",
-    "Airport rides: New Ride asks for the flight number, with suggestions as you type",
-    "Flight card on the ride and on the driver's link: when it lands or leaves, how far along, gate and terminal",
-    "Drivers: pick the car model from a list of typical US cars (Suburban, Escalade, Sprinter, Camry and more), or type any other model",
-    "Search drivers by car model, in the Drivers list and in New Ride"
+    "Waiting time no longer counts by itself from Drive to Pickup until Picked Up. It only counts at stops once the client is in the car",
+    "Trip history on every ride: when the link was opened, trip started, arrived, picked up, each stop, dropped off and finished, with times, addresses and how long each part took",
+    "Trip history also shows on the Live screen while the trip is going"
   ]
 }
